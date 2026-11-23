@@ -54,9 +54,8 @@ jooq {
           name = "org.jooq.codegen.JavaGenerator"
           database.apply {
             name = "org.jooq.meta.extensions.ddl.DDLDatabase"
-            inputSchema = "PUBLIC"
             properties.addAll(listOf(
-              Property().withKey("scripts").withValue("../migration/sql/*.sql"),
+              Property().withKey("scripts").withValue("${file("../migration/sql").absolutePath}/*.sql"),
               Property().withKey("sort").withValue("semantic"),
               Property().withKey("unqualifiedSchema").withValue("none"),
               Property().withKey("defaultNameCase").withValue("lower")
