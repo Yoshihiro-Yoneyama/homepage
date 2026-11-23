@@ -1,4 +1,6 @@
 .git
+.env
+.idea
 backend/build
 backend/.gradle
 backend/.idea
