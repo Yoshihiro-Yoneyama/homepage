@@ -47,8 +47,6 @@ jooq {
   version.set("3.21.9")
   configurations {
     create("main") {
-      // コンパイル時には生成しない(Docker のビルドで動かさないため)
-      generateSchemaSourceOnCompilation.set(false)
       jooqConfiguration.apply {
         generator.apply {
           name = "org.jooq.codegen.JavaGenerator"
@@ -63,10 +61,16 @@ jooq {
           }
           target.apply {
             packageName = "yoneyama.dev.homepage.jooq"
-            directory = "src/main/generated"
           }
         }
       }
     }
   }
+}
+
+tasks.named<nu.studer.gradle.jooq.JooqGenerate>("generateJooq") {
+  inputs.files(fileTree("../migration/sql"))
+    .withPropertyName("migrations")
+    .withPathSensitivity(PathSensitivity.RELATIVE)
+  allInputsDeclared.set(true)
 }
