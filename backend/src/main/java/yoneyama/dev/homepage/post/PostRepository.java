@@ -16,7 +16,8 @@ public class PostRepository {
 
   public List<PostResponse> findAll() {
     return dsl.selectFrom(POSTS)
-        .orderBy(POSTS.CREATED_AT.desc())
+        // created_at が同じ行(同じトランザクションで登録した行など)は、id で順番を決める
+        .orderBy(POSTS.CREATED_AT.desc(), POSTS.ID.desc())
         .fetch(PostRepository::toResponse);
   }
 

@@ -35,12 +35,29 @@ dependencies {
   testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
   testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
   testCompileOnly("org.projectlombok:lombok")
+  // テスト時だけ本物の PostgreSQL をコンテナで立てる
+  testImplementation("org.springframework.boot:spring-boot-testcontainers")
+  testImplementation("org.testcontainers:testcontainers-postgresql")
+  // テスト用の DB に migration/sql を適用する(本番は migrate コンテナが適用する)
+  testImplementation("org.springframework.boot:spring-boot-starter-flyway")
+  testRuntimeOnly("org.flywaydb:flyway-database-postgresql")
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
   testAnnotationProcessor("org.projectlombok:lombok")
 }
 
+// テストで使う PostgreSQL のイメージを、docker-compose.yaml の db から読み取る。
+// バージョンは compose の 1 か所だけで管理し、本番とテストを常にそろえる。
+val composeFile = file("../docker-compose.yaml")
+val postgresImage = Regex("""^\s*image:\s*(postgres:\S+)\s*$""", RegexOption.MULTILINE)
+  .find(composeFile.readText())?.groupValues?.get(1)
+  ?: error("docker-compose.yaml に postgres の image が見つかりません")
+
 tasks.withType<Test> {
   useJUnitPlatform()
+  inputs.file(composeFile).withPropertyName("composeFile").withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty("test.postgres.image", postgresImage)
+  // テストの Flyway が読む SQL の場所。jOOQ の生成と同じ migration/sql を指す
+  systemProperty("spring.flyway.locations", "filesystem:${file("../migration/sql").absolutePath}")
 }
 
 jooq {
