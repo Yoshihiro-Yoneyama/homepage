@@ -99,6 +99,7 @@ sequenceDiagram
 - 環境変数を変えても、作成済みの管理者のパスワードは変わりません
 - セッションは、Spring Session JDBC で PostgreSQL に保存します。backend を複数動かしても、どの backend でも同じセッションを読めます。backend を再起動しても、管理者はログアウトされません
 - セッションのテーブル（`spring_session`、`spring_session_attributes`）は、ほかのテーブルと同じく `migration/sql` のマイグレーションで作ります。Spring Session にテーブルを自動で作らせる設定は使いません
+- セッションは、30 分のあいだ操作がなければ期限が切れます（`server.servlet.session.timeout: 30m`）。セッションは再起動しても消えないので、盗まれたときに使われる期間を短くするためです
 - 期限の切れたセッションは、Spring Session が定期的に削除します
 - ブラウザからは nginx を通して同じオリジンで呼ぶので、本番では CORS の設定は不要です
 
