@@ -1,3 +1,4 @@
+import org.jooq.meta.jaxb.ForcedType
 import org.jooq.meta.jaxb.Property
 
 plugins {
@@ -79,6 +80,7 @@ jooq {
               Property().withKey("unqualifiedSchema").withValue("none"),
               Property().withKey("defaultNameCase").withValue("lower")
             ))
+            forcedTypes.add(ForcedType().withName("JSONB").withIncludeTypes("JSON"))
           }
           target.apply {
             packageName = "yoneyama.dev.homepage.jooq"
