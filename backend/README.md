@@ -1,0 +1,330 @@
+# homepage-backend
+
+homepage のバックエンドです。Java と Spring Boot（Spring MVC）で作っています。構成には、ドメイン駆動設計（DDD）のオニオンアーキテクチャと、コマンドとクエリを分ける CQRS を採用しています。記事の集約だけは、イベントソーシングで実装します。
+
+> この README は設計方針です。ここに書いた構成は、これから実装します。今ある `post` パッケージ（`/api/posts`）と `posts` テーブルは、DB との接続を確かめるための仮の実装です。この方針に沿って置き換え、`posts` テーブルは新しいマイグレーションで削除します。
+
+| 対象 | バージョン |
+|---|---|
+| Java（toolchain） | 25 |
+| Spring Boot | 4.2（Spring Framework 7、Spring Security 7、Jackson 3） |
+| jOOQ | 3.21（`nu.studer.jooq` プラグインで、`migration/sql` からコード生成） |
+| PostgreSQL | 18 |
+| Flyway | 13（`migrate` コンテナで適用） |
+| Gradle | 9.9（wrapper） |
+| テスト | JUnit、Testcontainers 2 |
+| その他 | Lombok、Bean Validation、Spring Session JDBC |
+
+## 参考にしている書籍
+
+- ドメイン駆動設計 モデリング/実装ガイド
+- 実践ドメイン駆動設計
+- ドメイン駆動設計をはじめよう
+- ドメイン駆動設計 サンプルコード&FAQ
+
+## 起動
+
+リポジトリのルートで、すべてのコンテナを起動します。API は nginx を通して http://localhost:8080/api/ で呼べます。
+
+```shell
+docker compose up -d --build
+```
+
+起動の順序は `db`（healthy）→ `migrate`（マイグレーションを適用して終了）→ `backend` です。マイグレーションはアプリでは行いません。`migrate` コンテナ（Flyway）が `migration/sql` を適用します。
+
+## テスト
+
+```shell
+./gradlew test
+```
+
+- テストは Testcontainers で PostgreSQL を起動するので、Docker が必要です
+- PostgreSQL のイメージは、ルートの `docker-compose.yaml` の `db` から読み取ります。バージョンは compose の 1 か所だけで管理し、本番とテストをそろえます
+- テスト用の DB には、Flyway が `migration/sql` を適用します（Flyway の依存はテストだけにあります）
+- Rancher Desktop（VZ）では、`TESTCONTAINERS_HOST_OVERRIDE` に VM のアドレスを設定する必要があります。IntelliJ から実行するときは、実行設定のテンプレートの環境変数に設定します
+
+## 用語
+
+| 用語 | 意味 |
+|---|---|
+| コマンド | 状態を変更するユースケース。`application/command` に置く |
+| 振る舞い | 集約のメソッドのうち、状態を変更するもの（例：`publish()`）。ドメインイベントを発生させる |
+| 適用する | ドメインイベントの内容で、集約の状態を更新すること（`apply`） |
+| 復元する | イベントストアから読んだイベントを、古い順にすべて適用して集約を組み立てること |
+| プロジェクション | ドメインイベントを読んで、リードモデルを更新する処理 |
+| 公開ページ | だれでも見られるページ |
+| 管理画面 | 管理者だけが使えるページ。管理者はサイトの持ち主 1 人です |
+
+## API（予定）
+
+| メソッド | パス | 認証 | 内容 |
+|---|---|---|---|
+| POST | `/api/login` | 不要 | 管理者のログイン。成功するとセッションを作り、CSRF トークン `{ headerName, token }` を返す。失敗は 401 |
+| POST | `/api/logout` | 必要 | ログアウト（セッションを破棄） |
+| GET | `/api/admin/session` | 必要 | ログイン中かを確かめ、CSRF トークン `{ headerName, token }` を返す。管理画面を読み込み直したときに使う |
+| GET | `/api/...` | 不要 | 公開ページ用の参照。リードモデルを読む |
+| POST / PUT / DELETE | `/api/admin/...` | 必要 | 管理画面用のコマンド |
+
+- API のパスは `/api` で始めます。管理用の API は `/api/admin` の下に置き、まとめて認証で守ります
+- 未認証のリクエストは 401、CSRF トークンが無いか正しくないリクエストは 403 を返します
+- 具体的なエンドポイントは、実装するときに決めます
+
+### 認証の流れ
+
+認証はセッション（Cookie）で行います。ログインに成功すると、API はセッションを作り、CSRF トークンを返します。以降の状態を変更するリクエストでは、セッション Cookie と CSRF トークンのヘッダーの両方が必要です。
+
+```mermaid
+sequenceDiagram
+  participant W as web（管理画面）
+  participant S as Spring Security<br/>（SecurityConfig）
+  participant M as AdminAuthenticationManager
+  participant R as AdminAccountRepository
+
+  W->>S: POST /api/login { loginId, password }
+  S->>M: 認証
+  M->>R: findByLoginId
+  R-->>M: AdminAccount
+  M-->>S: 成功（principal = admin_id）
+  S-->>W: 200 { headerName, token }<br/>Set-Cookie: SESSION
+
+  W->>S: POST /api/admin/...<br/>Cookie: SESSION<br/>X-CSRF-TOKEN: token
+  S->>S: セッションと CSRF トークンを検証
+  S-->>W: コントローラーの結果（未認証なら 401、CSRF トークンが不正なら 403）
+```
+
+- `/api/login` だけは CSRF トークンなしで受け付けます
+- 認証の失敗は、アカウントが存在しない場合も含めてすべて 401 にします。アカウントの有無を外から区別させないためです
+- アカウントが存在しない場合も、パスワードのハッシュを計算します。応答時間の差からアカウントの有無がわかるのを防ぐためです
+- 最初の管理者は、backend の起動時に環境変数 `ADMIN_LOGIN_ID` と `ADMIN_PASSWORD_HASH` から作ります。管理者が 1 人もいないときだけ作り、すでにいるときは何もしません。環境変数には平文のパスワードではなく、ハッシュを渡します。パスワードのハッシュをマイグレーションに書くと、Git に残るためです
+- 環境変数を変えても、作成済みの管理者のパスワードは変わりません
+- セッションは、Spring Session JDBC で PostgreSQL に保存します。backend を複数動かしても、どの backend でも同じセッションを読めます。backend を再起動しても、管理者はログアウトされません
+- セッションのテーブル（`spring_session`、`spring_session_attributes`）は、ほかのテーブルと同じく `migration/sql` のマイグレーションで作ります。Spring Session にテーブルを自動で作らせる設定は使いません
+- 期限の切れたセッションは、Spring Session が定期的に削除します
+- ブラウザからは nginx を通して同じオリジンで呼ぶので、本番では CORS の設定は不要です
+
+## ドメインモデル
+
+公開ページと管理画面の違いは、ドメインでは分けません。リードモデルで分けます。公開ページ用のリードモデルには公開中の記事だけを入れ、管理画面用のリードモデルには下書きも入れます。
+
+| 対象 | 保存のしかた |
+|---|---|
+| 記事 | イベントソーシング |
+| プロフィール | 通常のテーブル（1 行だけ） |
+| 管理者アカウント | 通常のテーブル |
+
+プロフィールと管理者アカウントには、個人情報が入ります。イベントは削除できないので、個人情報を持つものはイベントソーシングの対象にしません。
+
+### 記事
+
+Zenn や Qiita のような技術ブログの記事です。本文は Markdown で書きます。
+
+```mermaid
+stateDiagram-v2
+  [*] --> 下書き: PostDrafted
+  下書き --> 公開中: PostPublished
+  公開中 --> 非公開: PostUnpublished
+  非公開 --> 公開中: PostPublished
+  下書き --> 削除済み: PostDeleted
+  公開中 --> 削除済み: PostDeleted
+  非公開 --> 削除済み: PostDeleted
+```
+
+| イベント | 起きたこと |
+|---|---|
+| `PostDrafted` | 記事が下書きとして作られた。slug、タイトル、本文、タグを持つ |
+| `PostEdited` | slug、タイトル、本文、タグのどれかが変わった。変更後の全体を持つ |
+| `PostPublished` | 記事が公開された |
+| `PostUnpublished` | 記事が非公開に戻った |
+| `PostDeleted` | 記事が削除された |
+
+| 項目 | 制約 |
+|---|---|
+| slug | URL に使う記事の名前（例：`/posts/onion-architecture-intro`）。英小文字、数字、ハイフンで 3〜50 文字。全記事で重複しない。一度公開したら変更できない |
+| タイトル | 1〜100 文字 |
+| 本文 | Markdown。1〜100,000 文字 |
+| タグ | 1 記事に 0〜5 個。同じタグは重複しない |
+
+- 記事は必ず下書きとして作ります。下書きの画面がない最初の版では、管理画面の「公開」で、作成と公開を続けて行います。最初から下書きの状態があるので、下書きの画面を足してもイベントの形は変わりません
+- 削除済みの記事は、編集も公開もできません。削除しても、本文はイベントストアに残ります
+- slug の重複は、集約だけでは検査できません。集約は、ほかの記事の slug を知らないためです。`homepage_command.post_slugs` テーブル（`slug` が主キー）に、イベントの追記と同じトランザクションで slug を登録します。重複した場合は一意制約に違反し、409 を返します
+- slug を一度公開したら変えないのは、公開した URL を切らないためです
+- Markdown から HTML への変換は、表示する側で行います。変換した HTML はサニタイズします。本文に書いたスクリプトが公開ページで動くのを防ぐためです
+- 画像はイベントストアの外に保存し、本文からは URL で参照します。画像を扱うようになっても、イベントの形は変わりません
+- 予約投稿は、あとから `PostScheduled` を足して実装します
+
+### ID
+
+集約の ID は、Java で UUID v7 を生成します。JDK 25 には UUID v7 を生成する API がないので、自前で実装します。ID は集約ごとに型を分け、別の集約の ID を渡すとコンパイルエラーになるようにします。
+
+```java
+Id<Post> id = Id.generate();
+Id<Post> parsed = Id.of("01a22916-1e8d-792d-bc48-b77efaa4ba3c");
+```
+
+- `Id` と、型の上限に使う `Aggregate` は domain に置きます。presentation と application はプリミティブな型を使うので、`Id` を使うのは domain と infrastructure だけです
+- ID は DB ではなく Java で生成します。集約を作るイベントは ID を持つので、保存する前に ID が決まっている必要があります
+- Java はジェネリクスの型を実行時に消すので、`Id<Post>` と `Id<Image>` を引数にとる同じ名前のメソッドは定義できません。実行時に ID から集約の種類はわからないので、イベントストアの `aggregate_type` で区別します
+
+## アーキテクチャ
+
+### レイヤーの依存（オニオンアーキテクチャ）
+
+レイヤーは同心円の形に並びます。中心が domain で、依存は必ず外側から内側に向かいます。domain は他のどのレイヤーにも依存しません。
+
+```mermaid
+flowchart TB
+  subgraph outer["外側"]
+    P["presentation<br/>コントローラー、DTO、認証"]
+    I["infrastructure<br/>イベントストア、リードモデル（jOOQ）"]
+    subgraph app["application"]
+      A["ユースケース<br/>command / query / projection"]
+      subgraph dom["domain（中心）"]
+        D["集約、値オブジェクト、ドメインイベント<br/>リポジトリのインターフェース"]
+      end
+    end
+  end
+
+  P --> A
+  A --> D
+  I -. 実装する .-> D
+  I -. 実装する .-> A
+```
+
+| レイヤー | パッケージ | 置くもの |
+|---|---|---|
+| presentation | `yoneyama.dev.homepage.presentation` | コントローラー、リクエストとレスポンスの DTO、認証・セキュリティの設定 |
+| application | `yoneyama.dev.homepage.application` | ユースケース（`command`、`query`、`projection`）と、プロジェクションとクエリが使うインターフェース（イベントの読み出し、リードモデルの読み書き） |
+| domain | `yoneyama.dev.homepage.domain` | 集約、値オブジェクト、ドメインイベント、リポジトリのインターフェース、`Id` |
+| infrastructure | `yoneyama.dev.homepage.infrastructure` | domain と application のインターフェースの実装（jOOQ）、イベントのシリアライズ、Bean の設定 |
+| lib | `yoneyama.dev.homepage.lib` | レイヤーに依存しない汎用の型。どのレイヤーからも使える |
+
+### 依存のルール
+
+- **domain は他のレイヤーに依存しません。** Spring や jOOQ のクラスも使いません。リポジトリはインターフェースだけを domain に置き、infrastructure で実装します
+- **presentation と application では、プリミティブな型を使います。** ドメインの型を外に出しません。presentation はリクエストを application の Input に変換し、application が Input をドメインの値オブジェクトに変換します
+- **入力の形式は presentation で検証します。** 必須の項目が欠けていないかといった検証は、DTO で Bean Validation（`@NotNull` など）を使って行います。Java には Kotlin のような非 null 型がないためです
+- **値の制約は domain で検証します。** 文字数の上限などは、値オブジェクトが生成時（record のコンパクトコンストラクタなど）に検証します
+- **集約の外から状態を書き換えません。** 状態は、集約の振る舞いがドメインイベントを発生させることでだけ変わります
+
+### 型の変換
+
+リクエストは、レイヤーを 1 つ進むごとに、そのレイヤーの型に変換します。
+
+```mermaid
+flowchart LR
+  J["JSON"] --> R["Request<br/>（presentation の DTO）"]
+  R --> IN["Input<br/>（application、プリミティブな型）"]
+  IN --> C["値オブジェクト<br/>（domain）"]
+  C --> AG["集約の振る舞い"]
+  AG --> E["ドメインイベント"]
+```
+
+## イベントソーシング
+
+記事の集約は、「今の状態」を保存しません。集約に起きた出来事（ドメインイベント）を、起きた順にイベントストアへ追記していきます。集約の状態は、イベントを古い順にすべて適用して復元します。
+
+### 集約の書き方
+
+- **振る舞い**（例：`publish()`）：不変条件を検証し、問題がなければドメインイベントを作って適用します。状態を直接は書き換えません
+- **`apply(event)`**：イベントの内容で状態を更新します。検証は行いません。イベントは過去に起きた事実なので、必ず適用できる必要があります
+- 集約は、まだ保存していないイベントの一覧と、自分のバージョン（適用したイベントの数）を持ちます
+
+### コマンドの流れ
+
+```mermaid
+sequenceDiagram
+  participant C as Controller<br/>（presentation）
+  participant S as CommandService<br/>（application）
+  participant R as Repository<br/>（infrastructure）
+  participant ES as イベントストア<br/>（homepage_command）
+  participant A as 集約<br/>（domain）
+
+  C->>S: 実行(Input)
+  S->>R: findById(id)
+  R->>ES: 集約の ID でイベントを古い順に読む
+  ES-->>R: イベントの一覧
+  R->>A: イベントを古い順に適用して復元
+  R-->>S: 集約（version = n）
+  S->>A: 振る舞いを呼ぶ
+  A-->>S: 新しいイベント
+  S->>R: save(集約)
+  R->>ES: 新しいイベントを追記（期待するバージョン = n）
+  S-->>C: Output
+```
+
+### イベントストア
+
+イベントは `homepage_command.events` テーブルに保存します。
+
+| 列 | 型 | 内容 |
+|---|---|---|
+| `position` | `BIGINT`（identity） | イベントストア全体での通し番号。プロジェクションがどこまで読んだかの目印に使う |
+| `aggregate_type` | `VARCHAR` | 集約の種類 |
+| `aggregate_id` | `UUID` | 集約の ID |
+| `version` | `INTEGER` | 集約の中での通し番号（1, 2, 3, ...） |
+| `event_type` | `VARCHAR` | イベントの種類の名前 |
+| `event_version` | `INTEGER` | イベントの形の版（形を変えたときに増やす） |
+| `payload` | `JSONB` | イベントの中身 |
+| `occurred_at` | `TIMESTAMPTZ` | イベントが起きた時刻 |
+
+- **追記だけ**：イベントの行は更新も削除もしません。過去の事実を書き換えないためです
+- **追記の直列化**：追記するトランザクションは、最初に `pg_advisory_xact_lock` でロックを取ります。identity の採番順とコミットの順は一致しないので、ロックがないと、プロジェクションが後からコミットされたイベントを読み飛ばします。ロックを取ると、コミットの順が `position` の順と一致します。書き込むのは管理者 1 人なので、直列化しても性能は問題になりません
+- **楽観ロック**：`(aggregate_id, version)` に一意制約を付けます。同じ集約に同時に書き込まれた場合、後から書いた方は一意制約に違反し、409 を返します
+- **イベントの種類の名前**：Java のクラス名をそのまま使わず、変わらない名前（例：`PostPublished`）を付けます。クラス名を変えても、過去のイベントを読めるようにするためです
+- **イベントの形を変えるとき**：過去のイベントは書き換えず、`event_version` を上げます。読み込むときに、古い版を新しい版に変換（アップキャスト）します
+- **シリアライズ**：payload は Jackson 3 で JSON にします。日時は UTC の ISO 8601 の文字列にします。値が null の項目も省かずに出力します
+- **スナップショット**：最初は使いません。1 つの集約のイベントが多くなり、復元が遅くなったら検討します
+
+## コマンドとクエリの分離（CQRS）
+
+書き込みと読み取りで、モデルとテーブルを分けています。書き込みは集約を通してイベントストアに追記します。読み取りは、画面に合わせた形のリードモデルを使います。リードモデルは、プロジェクションがイベントから作ります。
+
+```mermaid
+flowchart LR
+  subgraph cmd["コマンド側"]
+    CS["application/command"] --> AG["domain<br/>集約"]
+    AG --> ESR["infrastructure/command<br/>イベントストア"]
+    ESR --> CDB[("homepage_command")]
+  end
+
+  subgraph qry["クエリ側"]
+    PJ["application/projection"] --> QR["infrastructure/query"]
+    QR --> QDB[("homepage_query")]
+    QS["application/query"] --> QR
+  end
+
+  CDB -- イベント --> PJ
+```
+
+- リードモデルは `homepage_query` スキーマに置きます。クエリ側は、集約を組み立てずにリードモデルを直接読みます
+- リードモデルは、イベントから何度でも作り直せる「使い捨て」のデータです。形を変えたいときは、テーブルとチェックポイントを作り直し、イベントを最初から適用し直します
+- プロフィールと管理者アカウントは通常のテーブルなので、この流れを通りません
+
+### プロジェクションの実行
+
+プロジェクションは、コマンドとは別のトランザクションで、非同期に実行します。
+
+- **読む順序**：イベントストアを `position` の順に読みます。どこまで処理したかは、`homepage_query.projection_checkpoints` テーブルにプロジェクションごとに記録します
+- **トランザクション**：リードモデルの更新とチェックポイントの更新は、同じトランザクションで行います。途中で落ちても、再実行すると同じ状態になります
+- **起動のきっかけ**：コマンドがコミットした直後に、同じプロセスのプロジェクションを起こします。取りこぼしに備えて、定期的なポーリングも行います
+- **失敗したとき**：イベントを処理できなかったら、そのプロジェクションを止めてログを出します。イベントを飛ばすと、リードモデルが気づかないうちに壊れるためです
+- **実行する数**：backend を複数動かしても、1 つのプロジェクションを同時に処理するのは 1 つの backend だけです。処理のトランザクションの最初に、チェックポイントの行を `SELECT ... FOR UPDATE SKIP LOCKED` で取ります。行を取れなかった backend は、何もせずに次の機会を待ちます。ロックはトランザクションの終わりに外れるので、backend が落ちても残りません
+- **保存した直後の表示**：プロジェクションは非同期なので、保存した直後はリードモデルがまだ古いことがあります。コマンドは、追記したイベントの `position` を返します。管理画面用のクエリは、その `position` を受け取り、リードモデルが追いつくまで短い時間だけ待ってから返します。追いついたかどうかは DB のチェックポイントで判断するので、コマンドとクエリが別の backend に届いても動きます
+
+## jOOQ のコード生成
+
+jOOQ のクラスは、ビルドのたびに `migration/sql` の SQL から生成します（DDLDatabase）。DB は不要です。
+
+- 生成先は `build/generated-src/jooq/main`、パッケージは `yoneyama.dev.homepage.jooq` です。Git では管理していません
+- Docker のビルドでも生成するので、`backend/Dockerfile` は `migration/sql` をイメージにコピーしています
+- jOOQ のコード生成の版は、Spring Boot が管理する jOOQ の版に合わせて、`build.gradle.kts` に `3.21.9` と書いています。Spring Boot を上げるときは、合わせて確認します
+
+DDLDatabase は内部で H2 を使うので、マイグレーションの SQL には次の制約があります。
+
+- 主キーや一意制約を付ける文字列の列は、`TEXT` ではなく `VARCHAR` にします。H2 は `TEXT` を CLOB として扱い、インデックスを作れません
+- `JSONB` の列は、`JSONB` ではなく `JSON` の型で生成されます。forcedType で `JSONB` を指定します
+- `XID8` 型は使えません。H2 がこの型を知らないためです
+
+## 未決事項
+
+- **画像の保存先**：画像を扱うときに決めます
