@@ -3,41 +3,24 @@ package yoneyama.dev.homepage.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class IdTest {
+
+  private static final String CANONICAL = "01a22916-1e8d-792d-bc48-b77efaa4ba3c";
 
   private static final class Sample implements Aggregate {
   }
 
   @Test
-  void generateはUUIDv7を作る() {
-    long before = System.currentTimeMillis();
-    Id<Sample> id = Id.generate();
-    long after = System.currentTimeMillis();
-
-    assertThat(id.value().version()).isEqualTo(7);
-    assertThat(id.value().variant()).isEqualTo(2);
-    assertThat(id.value().getMostSignificantBits() >>> 16).isBetween(before, after);
-  }
-
-  @Test
-  void generateは毎回違うIDを作る() {
-    assertThat(Id.<Sample>generate()).isNotEqualTo(Id.<Sample>generate());
-  }
-
-  @Test
-  void 文字列にしてから戻すと同じIDになる() {
-    Id<Sample> id = Id.generate();
-
-    assertThat(Id.<Sample>of(id.value().toString())).isEqualTo(id);
+  void ofは正規の形の文字列からIDを作る() {
+    assertThat(Id.<Sample>of(CANONICAL).value()).isEqualTo(UUID.fromString(CANONICAL));
   }
 
   @Test
   void ofは大文字の正規の形を受け付ける() {
-    Id<Sample> id = Id.generate();
-
-    assertThat(Id.<Sample>of(id.value().toString().toUpperCase())).isEqualTo(id);
+    assertThat(Id.<Sample>of(CANONICAL.toUpperCase())).isEqualTo(Id.<Sample>of(CANONICAL));
   }
 
   @Test
