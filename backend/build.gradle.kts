@@ -27,6 +27,7 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-validation")
   implementation("org.springframework.boot:spring-boot-starter-webmvc")
   implementation("org.springframework.boot:spring-boot-starter-jooq")
+  implementation("org.jspecify:jspecify")
   runtimeOnly("org.postgresql:postgresql")
   compileOnly("org.projectlombok:lombok")
   annotationProcessor("org.projectlombok:lombok")
@@ -42,6 +43,7 @@ dependencies {
   // テスト用の DB に migration/sql を適用する(本番は migrate コンテナが適用する)
   testImplementation("org.springframework.boot:spring-boot-starter-flyway")
   testRuntimeOnly("org.flywaydb:flyway-database-postgresql")
+  testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
   testAnnotationProcessor("org.projectlombok:lombok")
 }
