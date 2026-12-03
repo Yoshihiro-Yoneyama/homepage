@@ -5,3 +5,15 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/postgres}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
     password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  session:
+    jdbc:
+      table-name: homepage_auth.spring_session
+      initialize-schema: never
+server:
+  servlet:
+    session:
+      timeout: 30m
+homepage:
+  initial-admin:
+    login-id: ${ADMIN_LOGIN_ID:}
+    password-hash: ${ADMIN_PASSWORD_HASH:}

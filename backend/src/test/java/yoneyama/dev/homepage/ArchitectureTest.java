@@ -6,8 +6,12 @@ import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nam
 import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -17,10 +21,12 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.jspecify.annotations.NullMarked;
+import org.springframework.stereotype.Service;
 
 @AnalyzeClasses(packages = "yoneyama.dev.homepage", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -56,6 +62,49 @@ class ArchitectureTest {
   static final ArchRule jOOQの生成コードはinfrastructureだけが使う = noClasses()
       .that().resideOutsideOfPackages("yoneyama.dev.homepage.infrastructure..", "yoneyama.dev.homepage.jooq..")
       .should().dependOnClassesThat().resideInAPackage("yoneyama.dev.homepage.jooq..");
+
+  @ArchTest
+  static final ArchRule レイヤーの依存は外側から内側に向かう = layeredArchitecture()
+      .consideringOnlyDependenciesInLayers()
+      .layer("presentation").definedBy("yoneyama.dev.homepage.presentation..")
+      .layer("application").definedBy("yoneyama.dev.homepage.application..")
+      .layer("domain").definedBy("yoneyama.dev.homepage.domain..")
+      .layer("infrastructure").definedBy("yoneyama.dev.homepage.infrastructure..")
+      .whereLayer("presentation").mayNotBeAccessedByAnyLayer()
+      .whereLayer("application").mayOnlyBeAccessedByLayers("presentation", "infrastructure")
+      .whereLayer("domain").mayOnlyBeAccessedByLayers("application", "infrastructure")
+      .whereLayer("infrastructure").mayNotBeAccessedByAnyLayer();
+
+  @ArchTest
+  static final ArchRule ユースケースどうしは依存しない = slices()
+      .matching("yoneyama.dev.homepage.application.(*).(*).(*)..")
+      .should().notDependOnEachOther();
+
+  @ArchTest
+  static final ArchRule ユースケースはcommandかqueryの下のディレクトリに置く = classes()
+      .that().resideInAPackage("yoneyama.dev.homepage.application..")
+      .and().areAnnotatedWith(Service.class)
+      .should().resideInAnyPackage("yoneyama.dev.homepage.application.*.command.*", "yoneyama.dev.homepage.application.*.query.*");
+
+  @ArchTest
+  static final ArchRule ユースケースの公開メソッドはexecuteだけ = classes()
+      .that().resideInAPackage("yoneyama.dev.homepage.application..")
+      .and().areAnnotatedWith(Service.class)
+      .should(haveOnlyExecuteAsPublicMethod());
+
+  private static ArchCondition<JavaClass> haveOnlyExecuteAsPublicMethod() {
+    return new ArchCondition<>("have only execute as public method") {
+      @Override
+      public void check(JavaClass javaClass, ConditionEvents events) {
+        List<String> publicMethods = javaClass.getMethods().stream()
+            .filter(method -> method.getModifiers().contains(JavaModifier.PUBLIC))
+            .map(JavaMethod::getName)
+            .toList();
+        events.add(new SimpleConditionEvent(javaClass, publicMethods.equals(List.of("execute")),
+            javaClass.getName() + " の公開メソッドが execute だけではない: " + publicMethods));
+      }
+    };
+  }
 
   private static ArchCondition<JavaClass> beInNullMarkedPackage() {
     return new ArchCondition<>("be in a @NullMarked package") {

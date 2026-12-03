@@ -1,0 +1,63 @@
+package yoneyama.dev.homepage.presentation.auth;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import java.util.Objects;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.context.SecurityContextHolderStrategy;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequiredArgsConstructor
+public class AuthController {
+
+  private final AuthenticationManager authenticationManager;
+  private final SecurityContextRepository securityContextRepository;
+  private final CsrfTokenRepository csrfTokenRepository;
+  private final SecurityContextHolderStrategy securityContextHolderStrategy = SecurityContextHolder.getContextHolderStrategy();
+
+  @PostMapping("/api/login")
+  public ResponseEntity<CsrfTokenResponse> login(@Valid @RequestBody LoginRequest login, CsrfToken csrfToken,
+      HttpServletRequest request, HttpServletResponse response) {
+    Authentication authentication;
+    try {
+      authentication = authenticationManager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(
+          Objects.requireNonNull(login.loginId()), Objects.requireNonNull(login.password())));
+    } catch (AuthenticationException e) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    }
+    if (request.getSession(false) != null) {
+      request.changeSessionId();
+    }
+    SecurityContext context = securityContextHolderStrategy.createEmptyContext();
+    context.setAuthentication(authentication);
+    securityContextHolderStrategy.setContext(context);
+    securityContextRepository.saveContext(context, request, response);
+    csrfTokenRepository.saveToken(null, request, response);
+    return ResponseEntity.ok(toResponse(csrfToken));
+  }
+
+  @GetMapping("/api/admin/session")
+  public CsrfTokenResponse session(CsrfToken csrfToken) {
+    return toResponse(csrfToken);
+  }
+
+  private static CsrfTokenResponse toResponse(CsrfToken csrfToken) {
+    return new CsrfTokenResponse(csrfToken.getHeaderName(), csrfToken.getToken());
+  }
+}

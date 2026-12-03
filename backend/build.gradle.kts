@@ -27,6 +27,8 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-validation")
   implementation("org.springframework.boot:spring-boot-starter-webmvc")
   implementation("org.springframework.boot:spring-boot-starter-jooq")
+  implementation("org.springframework.boot:spring-boot-starter-security")
+  implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
   implementation("org.jspecify:jspecify")
   runtimeOnly("org.postgresql:postgresql")
   compileOnly("org.projectlombok:lombok")
@@ -82,6 +84,7 @@ jooq {
               Property().withKey("unqualifiedSchema").withValue("none"),
               Property().withKey("defaultNameCase").withValue("lower")
             ))
+            excludes = "spring_session|spring_session_attributes"
             forcedTypes.add(ForcedType().withName("JSONB").withIncludeTypes("JSON"))
           }
           target.apply {
