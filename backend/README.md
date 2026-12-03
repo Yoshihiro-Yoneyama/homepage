@@ -56,19 +56,74 @@ docker compose up -d --build
 | 公開ページ | だれでも見られるページ |
 | 管理画面 | 管理者だけが使えるページ。管理者はサイトの持ち主 1 人です |
 
-## API（予定）
+## API
 
-| メソッド | パス | 認証 | 内容 |
-|---|---|---|---|
-| POST | `/api/login` | 不要 | 管理者のログイン。成功するとセッションを作り、CSRF トークン `{ headerName, token }` を返す。失敗は 401 |
-| POST | `/api/logout` | 必要 | ログアウト（セッションを破棄） |
-| GET | `/api/admin/session` | 必要 | ログイン中かを確かめ、CSRF トークン `{ headerName, token }` を返す。管理画面を読み込み直したときに使う |
-| GET | `/api/...` | 不要 | 公開ページ用の参照。リードモデルを読む |
-| POST / PUT / DELETE | `/api/admin/...` | 必要 | 管理画面用のコマンド |
+| メソッド | パス | 認証 | 内容 | 成功 |
+|---|---|---|---|---|
+| POST | `/api/login` | 不要 | 管理者のログイン。セッションを作り、CSRF トークン `{ headerName, token }` を返す | 200 |
+| POST | `/api/logout` | 必要 | ログアウト（セッションを破棄） | 204 |
+| GET | `/api/admin/session` | 必要 | ログイン中かを確かめ、CSRF トークン `{ headerName, token }` を返す。管理画面を読み込み直したときに使う | 200 |
+| POST | `/api/admin/posts` | 必要 | 記事を下書きとして作る。本文は `{ slug, title, body, tags }` | 201 |
+| PUT | `/api/admin/posts/{id}` | 必要 | 記事を編集する。本文は `{ version, slug, title, body, tags }` | 200 |
+| POST | `/api/admin/posts/{id}/publish` | 必要 | 記事を公開する。本文は `{ version }` | 200 |
+| POST | `/api/admin/posts/{id}/unpublish` | 必要 | 記事を非公開にする。本文は `{ version }` | 200 |
+| DELETE | `/api/admin/posts/{id}?version={version}` | 必要 | 記事を削除する | 200 |
+| GET | `/api/...` | 不要 | 公開ページ用の参照。リードモデルを読む（これから作る） | 200 |
 
 - API のパスは `/api` で始めます。管理用の API は `/api/admin` の下に置き、まとめて認証で守ります
-- 未認証のリクエストは 401、CSRF トークンが無いか正しくないリクエストは 403 を返します
-- 具体的なエンドポイントは、実装するときに決めます
+- 記事のコマンドは、成功すると `{ id, version }` を返します。`version` は操作したあとの記事のバージョンです
+- 記事の作成以外のコマンドには、画面が表示している記事のバージョンを渡します。表示したあとにほかで変更されていれば、`VERSION_CONFLICT` になります。古い画面のまま保存して、新しい内容を黙って上書きするのを防ぐためです。画面は、コマンドが返した `version` を次の操作で渡します
+- 削除のバージョンは、クエリパラメーターで渡します。DELETE の本文は、プロキシなどで捨てられることがあるためです
+- 状態を変える操作は、`/publish` のように操作ごとのパスにします。パスが、ユースケースとイベントの名前に対応します
+- 失敗したときの応答は、「エラー」の節を参照してください
+
+## エラー
+
+エラーは、RFC 9457 の Problem Details（`application/problem+json`）で返します。エラーの種類は `code` で表します。
+
+```json
+{ "type": "about:blank", "title": "Bad Request", "status": 400, "code": "VALIDATION_FAILED",
+  "errors": [{ "field": "title", "code": "INVALID" }] }
+```
+
+- 利用者に見せるメッセージは、画面の責務です。バックエンドは `detail` を返さず、画面は `code` からメッセージを作ります
+- 項目ごとのエラーは `errors` で返します。項目のコードは、必須の項目がない `REQUIRED` と、値の制約に反する `INVALID` の 2 つです。文字数の上限などの具体的な制約は、画面も入力の検査のために知っています
+- 値オブジェクトは 1 つずつ作るので、`errors` に入るのは最初に違反した項目だけです。必須の項目の欠け（Bean Validation）は、まとめて返します
+
+| ステータス | コード | 起きるとき |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | 必須の項目がない、値の制約に反する |
+| 400 | `MALFORMED_REQUEST` | JSON として読めない |
+| 400 | `BAD_REQUEST` | そのほかの不正なリクエスト |
+| 401 | `AUTHENTICATION_REQUIRED` | ログインしていない、セッションの期限が切れた |
+| 401 | `LOGIN_FAILED` | ログイン ID かパスワードが違う |
+| 403 | `CSRF_TOKEN_INVALID` | ログインしているが、CSRF トークンがない、または不正 |
+| 403 | `ACCESS_DENIED` | そのほかの権限の不足 |
+| 404 | `NOT_FOUND` | パスが存在しない |
+| 404 | `POST_NOT_FOUND` | 記事がない。ID が UUID の形式でない場合も含む |
+| 405 | `METHOD_NOT_ALLOWED` | 許可していない HTTP メソッド |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | 受け付けない Content-Type |
+| 409 | `POST_SLUG_DUPLICATED` | ほかの記事が使っている slug |
+| 409 | `POST_SLUG_LOCKED` | 公開したことのある記事の slug を変えようとした |
+| 409 | `POST_NOT_PUBLISHED` | 下書きの記事を非公開にしようとした |
+| 409 | `POST_DELETED` | 削除した記事を操作しようとした |
+| 409 | `VERSION_CONFLICT` | 画面が表示したあとに、ほかで変更された |
+| 500 | `INTERNAL_ERROR` | 予期しないエラー。詳細はログにだけ残す |
+
+- CSRF の検査で失敗しても、ログインしていなければ `AUTHENTICATION_REQUIRED` を返します。Spring Security は、ログインを確かめる前に CSRF トークンを確かめます。セッションの期限が切れると CSRF トークンも消えるので、そのままでは期限切れが 403 になり、画面がログインし直しを促せないためです
+- 存在しない記事と、形式の違う ID は、どちらも `POST_NOT_FOUND` にします。外から区別させないためです
+
+### エラーの変換の流れ
+
+| 順 | レイヤー | 役割 |
+|---|---|---|
+| 1 | domain | 違反の内容を持つ例外を投げる。`InvalidValueException` はどの値かを、`PostRuleViolationException` は理由の enum を持つ |
+| 2 | application | `UseCaseFailures.classify` が、domain と application の例外を、domain の型を含まない失敗の種類（`UseCaseFailureKind`）に分類する |
+| 3 | presentation | `ApiExceptionHandler` が、失敗の種類をステータスとコード（`ApiError`）に変換する。Spring Security の 401 と 403 も、同じ部品で書き出す |
+
+- presentation は domain に依存しないので、domain の例外を直接は見ません。分類を application に置くのはそのためです
+- 分類できない例外は、JDK のライブラリが投げた `IllegalArgumentException` も含めて、すべて `INTERNAL_ERROR` にします。内部のメッセージが応答に出ないようにするためです
+- 理由の enum と失敗の種類は、`switch` 式で変換します。理由を足して変換を書き忘れると、コンパイルエラーになります
 
 ### 認証の流れ
 
@@ -187,7 +242,7 @@ stateDiagram-v2
 - 文字数は、Unicode のコードポイントで数えます。絵文字も 1 文字です
 - すでにその状態になっている操作では、イベントを発生させません。公開中の記事の公開、非公開の記事の非公開、削除済みの記事の削除、内容が変わらない編集がこれにあたります。同じ操作を繰り返しても、結果が変わらないようにするためです
 - 下書きの記事は、非公開にできません。まだ公開していないためです
-- slug の重複は、集約だけでは検査できません。集約は、ほかの記事の slug を知らないためです。`homepage_command.post_slugs` テーブル（`slug` が主キー）に、イベントの追記と同じトランザクションで slug を登録します。ほかの記事が使っている slug なら `DuplicateSlugException` を投げ、409 を返します
+- slug の重複は、集約だけでは検査できません。集約は、ほかの記事の slug を知らないためです。`homepage_command.post_slugs` テーブル（`slug` が主キー）に、イベントの追記と同じトランザクションで slug を登録します。ほかの記事が使っている slug なら `DuplicateSlugException` を投げ、409 の `POST_SLUG_DUPLICATED` を返します
 - slug を変更すると、元の slug はほかの記事が使えるようになります。削除した記事の slug は、登録したまま残ります。削除した記事の URL を、別の記事が引き継がないようにするためです
 - slug を一度公開したら変えないのは、公開した URL を切らないためです
 - Markdown から HTML への変換は、表示する側で行います。変換した HTML はサニタイズします。本文に書いたスクリプトが公開ページで動くのを防ぐためです
@@ -360,7 +415,7 @@ application/
 - **presentation と application では、プリミティブな型を使います。** ドメインの型を外に出しません。presentation はリクエストを application の Input に変換し、application が Input をドメインの値オブジェクトに変換します
 - **入力の形式は presentation で検証します。** 必須の項目が欠けていないかといった検証は、DTO で Bean Validation（`@NotNull` など）を使って行います。Java には Kotlin のような非 null 型がないためです
 - **値の制約は domain で検証します。** 文字数の上限などは、値オブジェクトが生成時（record のコンパクトコンストラクタなど）に検証します
-- **domain の例外は 2 種類です。** 値の制約に違反したら `IllegalArgumentException`、状態に合わない操作をしたら `IllegalStateException` を投げます。presentation は、前者を 400、後者を 409 に変換します
+- **domain の例外は、違反の内容を持ちます。** 値の制約の違反は `InvalidValueException`（どの値か）、記事の状態に合わない操作は `PostRuleViolationException`（理由）で表します。プログラムの誤りを表す検査（例：復元するイベントの順序）は、`IllegalArgumentException` のままにし、500 になります。API の応答への変換は「エラー」の節を参照してください
 - **状態はイベントでだけ変わります。** 集約の振る舞いが返したイベントを追記し、そのイベントを適用して次の状態を作ります
 
 ### アーキテクチャテスト
@@ -454,7 +509,7 @@ sequenceDiagram
   3. slug を登録する
   4. イベントを、バージョンを 1 ずつ増やしながら書き込む
 - **トランザクションの強制**：`append` は `@Transactional(propagation = MANDATORY)` です。トランザクションの外で呼ぶと例外になります。advisory lock は、トランザクションの外ではすぐに外れてしまうためです。トランザクションは、application のコマンドが始めます
-- **楽観ロック**：期待するバージョンと今のバージョンが違えば、`VersionConflictException` を投げ、409 を返します。ロックの中で確かめるので、確かめてから書くまでの間に、ほかの書き込みは割り込めません。`(aggregate_id, version)` の一意制約は、確認をすり抜けたときの最後の安全策として残します
+- **楽観ロック**：期待するバージョンと今のバージョンが違えば、`VersionConflictException` を投げ、409 の `VERSION_CONFLICT` を返します。ロックの中で確かめるので、確かめてから書くまでの間に、ほかの書き込みは割り込めません。`(aggregate_id, version)` の一意制約は、確認をすり抜けたときの最後の安全策として残します
 - **イベントの種類の名前**：Java のクラス名をそのまま使わず、変わらない名前（例：`PostPublished`）を付けます。クラス名を変えても、過去のイベントを読めるようにするためです
 - **イベントの形を変えるとき**：過去のイベントは書き換えず、`event_version` を上げます。読み込むときに、古い版を新しい版に変換（アップキャスト）します
 - **シリアライズ**：payload は Jackson 3 で JSON にします。domain のイベントをそのまま JSON にはせず、infrastructure の payload 専用の record（プリミティブな項目だけを持つ）に変換してから JSON にします。domain のクラスを変えても、保存した JSON の形が変わらないようにするためです
