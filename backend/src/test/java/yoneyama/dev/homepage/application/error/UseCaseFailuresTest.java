@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import yoneyama.dev.homepage.application.post.command.PostNotFoundException;
 import yoneyama.dev.homepage.domain.Id;
 import yoneyama.dev.homepage.domain.InvalidValueException;
 import yoneyama.dev.homepage.domain.VersionConflictException;
@@ -23,6 +24,7 @@ class UseCaseFailuresTest {
 
   static Stream<Arguments> domainExceptions() {
     return Stream.of(
+        Arguments.of(new PostNotFoundException(), UseCaseFailureKind.POST_NOT_FOUND),
         Arguments.of(new DuplicateSlugException(new Slug("taken")), UseCaseFailureKind.POST_SLUG_DUPLICATED),
         Arguments.of(new VersionConflictException(ID, 1, 2), UseCaseFailureKind.VERSION_CONFLICT),
         Arguments.of(new PostRuleViolationException(Reason.SLUG_LOCKED, "m"), UseCaseFailureKind.POST_SLUG_LOCKED),
