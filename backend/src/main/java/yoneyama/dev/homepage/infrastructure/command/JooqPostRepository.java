@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.jooq.Query;
 import org.jooq.impl.DSL;
@@ -28,6 +29,7 @@ import yoneyama.dev.homepage.domain.post.PostRepository;
 import yoneyama.dev.homepage.domain.post.Slug;
 
 @Repository
+@RequiredArgsConstructor
 public class JooqPostRepository implements PostRepository {
 
   static final String AGGREGATE_TYPE = "Post";
@@ -35,10 +37,6 @@ public class JooqPostRepository implements PostRepository {
 
   private final DSLContext dsl;
   private final PostEventSerializer serializer = new PostEventSerializer();
-
-  public JooqPostRepository(DSLContext dsl) {
-    this.dsl = dsl;
-  }
 
   @Override
   public Optional<Post> findById(Id<Post> id) {
