@@ -1,6 +1,11 @@
 package yoneyama.dev.homepage.presentation.error;
 
+import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import yoneyama.dev.homepage.application.error.UseCaseFailureKind;
 
 public enum ApiError {
   VALIDATION_FAILED(HttpStatus.BAD_REQUEST),
@@ -29,5 +34,50 @@ public enum ApiError {
 
   public HttpStatus status() {
     return status;
+  }
+
+  public ResponseEntity<Object> response() {
+    return response(List.of());
+  }
+
+  public ResponseEntity<Object> response(List<InvalidField> invalidFields) {
+    return ResponseEntity.status(status).body(problem(invalidFields));
+  }
+
+  public ProblemDetail problem() {
+    return problem(List.of());
+  }
+
+  private ProblemDetail problem(List<InvalidField> invalidFields) {
+    ProblemDetail problem = ProblemDetail.forStatus(status);
+    problem.setProperty("code", name());
+    if (!invalidFields.isEmpty()) {
+      problem.setProperty("errors", invalidFields);
+    }
+    return problem;
+  }
+
+  public static ApiError from(UseCaseFailureKind kind) {
+    return switch (kind) {
+      case VALUE_INVALID -> VALIDATION_FAILED;
+      case POST_NOT_FOUND -> POST_NOT_FOUND;
+      case POST_SLUG_DUPLICATED -> POST_SLUG_DUPLICATED;
+      case POST_SLUG_LOCKED -> POST_SLUG_LOCKED;
+      case POST_NOT_PUBLISHED -> POST_NOT_PUBLISHED;
+      case POST_DELETED -> POST_DELETED;
+      case VERSION_CONFLICT -> VERSION_CONFLICT;
+    };
+  }
+
+  public static ApiError fallbackFor(HttpStatusCode status) {
+    return switch (status.value()) {
+      case 400 -> BAD_REQUEST;
+      case 401 -> AUTHENTICATION_REQUIRED;
+      case 403 -> ACCESS_DENIED;
+      case 404 -> NOT_FOUND;
+      case 405 -> METHOD_NOT_ALLOWED;
+      case 415 -> UNSUPPORTED_MEDIA_TYPE;
+      default -> status.is4xxClientError() ? BAD_REQUEST : INTERNAL_ERROR;
+    };
   }
 }

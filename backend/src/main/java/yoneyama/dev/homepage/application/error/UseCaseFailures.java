@@ -6,6 +6,7 @@ import yoneyama.dev.homepage.domain.InvalidValueException;
 import yoneyama.dev.homepage.domain.VersionConflictException;
 import yoneyama.dev.homepage.domain.post.DuplicateSlugException;
 import yoneyama.dev.homepage.domain.post.PostRuleViolationException;
+import yoneyama.dev.homepage.domain.post.PostRuleViolationException.Reason;
 
 public final class UseCaseFailures {
 
@@ -18,12 +19,16 @@ public final class UseCaseFailures {
       case PostNotFoundException _ -> Optional.of(UseCaseFailure.of(UseCaseFailureKind.POST_NOT_FOUND));
       case DuplicateSlugException _ -> Optional.of(UseCaseFailure.of(UseCaseFailureKind.POST_SLUG_DUPLICATED));
       case VersionConflictException _ -> Optional.of(UseCaseFailure.of(UseCaseFailureKind.VERSION_CONFLICT));
-      case PostRuleViolationException violation -> Optional.of(UseCaseFailure.of(switch (violation.reason()) {
-        case SLUG_LOCKED -> UseCaseFailureKind.POST_SLUG_LOCKED;
-        case NOT_PUBLISHED -> UseCaseFailureKind.POST_NOT_PUBLISHED;
-        case DELETED -> UseCaseFailureKind.POST_DELETED;
-      }));
+      case PostRuleViolationException violation -> Optional.of(UseCaseFailure.of(kindOf(violation.reason())));
       default -> Optional.empty();
+    };
+  }
+
+  private static UseCaseFailureKind kindOf(Reason reason) {
+    return switch (reason) {
+      case SLUG_LOCKED -> UseCaseFailureKind.POST_SLUG_LOCKED;
+      case NOT_PUBLISHED -> UseCaseFailureKind.POST_NOT_PUBLISHED;
+      case DELETED -> UseCaseFailureKind.POST_DELETED;
     };
   }
 }
