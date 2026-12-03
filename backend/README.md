@@ -47,7 +47,8 @@ docker compose up -d --build
 
 | 用語 | 意味 |
 |---|---|
-| コマンド | 状態を変更するユースケース。`application/command` に置く |
+| コマンド | 状態を変更するユースケース。`application/<集約>/command` の下に置く |
+| クエリ | 状態を変更しない読み取りのユースケース。`application/<集約>/query` の下に置く |
 | 振る舞い | 集約のメソッドのうち、状態を変更するもの（例：`publish()`）。ドメインイベントを発生させる |
 | 適用する | ドメインイベントの内容で、集約の状態を更新すること（`apply`） |
 | 復元する | イベントストアから読んだイベントを、古い順にすべて適用して集約を組み立てること |
@@ -76,32 +77,68 @@ docker compose up -d --build
 ```mermaid
 sequenceDiagram
   participant W as web（管理画面）
-  participant S as Spring Security<br/>（SecurityConfig）
-  participant M as AdminAuthenticationManager
-  participant R as AdminAccountRepository
+  participant C as AuthController<br/>（presentation）
+  participant M as AuthenticationManager<br/>（DaoAuthenticationProvider）
+  participant L as AdminCredentialLookup<br/>（application）
+  participant R as AdminAccountRepository<br/>（infrastructure）
 
-  W->>S: POST /api/login { loginId, password }
-  S->>M: 認証
-  M->>R: findByLoginId
-  R-->>M: AdminAccount
-  M-->>S: 成功（principal = admin_id）
-  S-->>W: 200 { headerName, token }<br/>Set-Cookie: SESSION
+  W->>C: POST /api/login { loginId, password }
+  C->>M: 認証
+  M->>L: findByLoginId
+  L->>R: findByLoginId
+  R-->>L: AdminAccount
+  L-->>M: 管理者の ID とパスワードのハッシュ
+  M-->>C: 成功（principal = 管理者の ID）
+  C->>C: セッション ID を付け替え、CSRF トークンを作り直す
+  C-->>W: 200 { headerName, token }<br/>Set-Cookie: SESSION
 
-  W->>S: POST /api/admin/...<br/>Cookie: SESSION<br/>X-CSRF-TOKEN: token
-  S->>S: セッションと CSRF トークンを検証
-  S-->>W: コントローラーの結果（未認証なら 401、CSRF トークンが不正なら 403）
+  W->>C: POST /api/admin/...<br/>Cookie: SESSION<br/>X-CSRF-TOKEN: token
+  Note over C: Spring Security がセッションと CSRF トークンを検証
+  C-->>W: コントローラーの結果（未認証なら 401、CSRF トークンが不正なら 403）
 ```
 
+#### ログイン
+
 - `/api/login` だけは CSRF トークンなしで受け付けます
-- 認証の失敗は、アカウントが存在しない場合も含めてすべて 401 にします。アカウントの有無を外から区別させないためです
-- アカウントが存在しない場合も、パスワードのハッシュを計算します。応答時間の差からアカウントの有無がわかるのを防ぐためです
-- 最初の管理者は、backend の起動時に環境変数 `ADMIN_LOGIN_ID` と `ADMIN_PASSWORD_HASH` から作ります。管理者が 1 人もいないときだけ作り、すでにいるときは何もしません。環境変数には平文のパスワードではなく、ハッシュを渡します。パスワードのハッシュをマイグレーションに書くと、Git に残るためです
-- 環境変数を変えても、作成済みの管理者のパスワードは変わりません
+- 認証の失敗は、アカウントが存在しない場合も含めてすべて 401 にします。アカウントの有無を外から区別させないためです。形式が正しくないログイン ID（空白だけ、100 文字を超えるなど）も、400 ではなく 401 にします
+- 認証には Spring Security の `DaoAuthenticationProvider` を使います。アカウントが存在しない場合も、ダミーのパスワードでハッシュを計算するので、応答時間の差からアカウントの有無はわかりません
+- ログインに成功したら、セッション ID を付け替えます。ログイン前のセッション ID を攻撃者に固定される攻撃（セッション固定攻撃）を防ぐためです
+- ログインに成功したら、CSRF トークンも作り直します。ログインし直すと、古いトークンは使えなくなります
+- 返す CSRF トークンは、毎回違う値でマスクしたものです。レスポンスの圧縮を使ってトークンを推測する攻撃（BREACH）を防ぐためです
+- 未認証のリクエストをセッションに保存する機能（リクエストキャッシュ）は使いません
+
+#### セッション
+
 - セッションは、Spring Session JDBC で PostgreSQL に保存します。backend を複数動かしても、どの backend でも同じセッションを読めます。backend を再起動しても、管理者はログアウトされません
-- セッションのテーブル（`spring_session`、`spring_session_attributes`）は、ほかのテーブルと同じく `migration/sql` のマイグレーションで作ります。Spring Session にテーブルを自動で作らせる設定は使いません
+- セッションのテーブル（`homepage_auth.spring_session`、`homepage_auth.spring_session_attributes`）は、ほかのテーブルと同じく `migration/sql` のマイグレーションで作ります。Spring Session にテーブルを自動で作らせる設定は使いません。アプリのコードからは使わないので、jOOQ の生成からは外しています
 - セッションは、30 分のあいだ操作がなければ期限が切れます（`server.servlet.session.timeout: 30m`）。セッションは再起動しても消えないので、盗まれたときに使われる期間を短くするためです
 - 期限の切れたセッションは、Spring Session が定期的に削除します
+- セッションの Cookie には、`HttpOnly`、`Secure`、`SameSite=Strict` を付けます。この属性は、設定ファイルではなく、コードの `CookieSerializer` で指定します。Spring Boot は、組み込みサーバーで動くときと、そうでないとき（テストの MOCK 環境や WAR の配備）で、Cookie の設定を読む場所が変わるためです。コードで指定すれば、どの環境でも同じ属性になります
 - ブラウザからは nginx を通して同じオリジンで呼ぶので、本番では CORS の設定は不要です
+
+#### 最初の管理者
+
+最初の管理者は、backend の起動時に環境変数 `ADMIN_LOGIN_ID` と `ADMIN_PASSWORD_HASH` から作ります。
+
+- 管理者が 1 人もいないときだけ作り、すでにいるときは何もしません。同じログイン ID がすでにあれば何もしないので、backend を同時に複数起動しても二重には作られません
+- 環境変数には平文のパスワードではなく、bcrypt のハッシュを `{bcrypt}` を付けて渡します。パスワードのハッシュをマイグレーションに書くと、Git に残るためです
+- 片方だけを指定したときや、ハッシュの形式が違うときは、backend は起動しません
+- 2 つとも空なら、管理者は作りません
+- 環境変数を変えても、作成済みの管理者のパスワードは変わりません
+- ハッシュの方式は bcrypt です。Argon2id は、暗号ライブラリ（BouncyCastle）の追加が必要なので使っていません
+
+ハッシュは次のコマンドで作ります。パスワードは対話式で入力するので、シェルの履歴に残りません。
+
+```shell
+docker run --rm -it httpd:2.4-alpine htpasswd -nBC 12 ""
+```
+
+出力された文字列から先頭の `:` を除き、`{bcrypt}` を付けて `.env` に書きます。値は必ず一重引用符で囲みます。囲まないと、Docker Compose がハッシュの中の `$` を変数として解釈し、ハッシュが壊れます。二重引用符でも壊れます。
+
+```shell
+ADMIN_LOGIN_ID=admin
+ADMIN_PASSWORD_HASH='{bcrypt}$2y$12$...'
+```
 
 ## ドメインモデル
 
@@ -201,7 +238,6 @@ Id<Post> parsed = Id.of("01a22916-1e8d-792d-bc48-b77efaa4ba3c");
 - 空を許さない値は、値オブジェクトのコンストラクタで検査します（例：`Title` は空白だけの文字列を拒否する）。その型を使うことで、null でも空でもないことが保証されます
 - あってもなくてもよい値は `Optional` で表します。record の要素と戻り値には使ってよく、メソッドの引数には使いません。ただし、値がないことを状態として表せるなら、状態ごとに型を分けることを先に考えます
 - Bean Validation の `@NotBlank` などは、presentation の DTO でだけ使います。バリデーターを呼ばないと検査されないので、domain の保証には使えません
-- domain では Lombok を使いません。生成されたコードが見えないことと、`@With` がコンストラクタの引数の順序を取り違えても、コンパイルが通ってしまうためです
 
 ### 参照透過
 
@@ -211,6 +247,22 @@ domain のメソッドは、同じ引数なら必ず同じ結果を返すよう�
 - 現在時刻と ID は、application が `Clock` と `IdGenerator` から取得して渡します
 - 業務の規則に反したときは例外を投げます。同じ入力なら必ず同じ例外になるので、結果が入力だけで決まる性質は保たれます
 - application と infrastructure は、DB の読み書きなどの副作用を扱う場所なので、参照透過にすることは求めません
+
+### Lombok
+
+Lombok は、業務の意味を持たない定型のコードを消すためにだけ使います。
+
+| 注釈 | domain 以外 | domain |
+|---|---|---|
+| `@RequiredArgsConstructor` | 使う。Spring の Bean のコンストラクタインジェクションに使う | 使わない |
+| `@Slf4j` | 使う | 使わない |
+| そのほかすべて（`@Getter`、`@Builder`、`@With`、`@Value`、`@Data`、`@NonNull` など） | 使わない | 使わない |
+
+- domain で使わないのは、生成されたコードが見えないと、完全コンストラクタで保証している内容を読み取れなくなるためです
+- `@Builder` を使わないのは、必須の項目を書き忘れてもコンパイルが通り、実行するまで気づけないためです。引数の取り違えは、引数を値オブジェクトの型に分けることで、コンパイル時に防ぎます
+- `@With` を使わないのは、手で書いたコンストラクタの引数の順序とフィールドの順序が違うと、同じ型の値を黙って取り違えるためです
+- この規則は、`lombok.config` で守らせます。`backend/lombok.config` は、許可していない注釈をコンパイルエラーにします。`domain` のディレクトリの `lombok.config` は、`@RequiredArgsConstructor` とロガーの注釈もコンパイルエラーにします
+- 設定に載っていない注釈が増えたときに備えて、domain のソースに `lombok` の文字列がないことを `DomainSourceTest` でも確かめます
 
 ### コメント
 
@@ -248,10 +300,59 @@ flowchart TB
 | レイヤー | パッケージ | 置くもの |
 |---|---|---|
 | presentation | `yoneyama.dev.homepage.presentation` | コントローラー、リクエストとレスポンスの DTO、認証・セキュリティの設定 |
-| application | `yoneyama.dev.homepage.application` | ユースケース（`command`、`query`、`projection`）と、プロジェクションとクエリが使うインターフェース（イベントの読み出し、リードモデルの読み書き） |
+| application | `yoneyama.dev.homepage.application` | ユースケースと、プロジェクションとクエリが使うインターフェース（イベントの読み出し、リードモデルの読み書き）。構成は「application の構成」を参照 |
 | domain | `yoneyama.dev.homepage.domain` | 集約、値オブジェクト、ドメインイベント、リポジトリのインターフェース、`Id`、`IdGenerator` |
 | infrastructure | `yoneyama.dev.homepage.infrastructure` | domain と application のインターフェースの実装（jOOQ、UUID v7 の生成）、イベントのシリアライズ、Bean の設定 |
 | lib | `yoneyama.dev.homepage.lib` | レイヤーに依存しない汎用の型。どのレイヤーからも使える |
+
+### application の構成
+
+application は、一番上を集約で分け、その下を `command`、`query`、`projection` に分けます。ユースケースごとにディレクトリを作ります。
+
+```
+application/
+  post/
+    command/
+      draftpost/
+        DraftPost.java          ユースケース
+        DraftPostInput.java     入力
+        DraftPostOutput.java    出力
+    query/
+      PostReadModels.java       query の中で共有するもの
+      listpublishedposts/
+    projection/
+  admin/
+    command/
+      registerinitialadmin/
+    query/
+      findadmincredentials/
+```
+
+- 一番上を集約で分けるのは、集約ごとに作りが違うためです。記事はイベントソーシングで、リードモデルとプロジェクションがあります。管理者は通常のテーブルで、プロジェクションはありません
+- ユースケースのクラス名は「動詞＋目的語」にします（例：`DraftPost`、`FindAdminCredentials`）。`Service` は付けません
+- ユースケースが公開するメソッドは `execute` だけです
+- Input と Output は、そのユースケースのディレクトリに置き、ほかのユースケースと共有しません。値を返さないユースケースは、Output を作りません
+- ユースケースどうしは互いに使いません。共有したいものは、1 つ上の階層（例：`post/query/`）に置きます
+- query は、状態を変更しない読み取りです。記事の query は、リードモデルだけを読みます。管理者のように、リードモデルがない集約の query は、domain のリポジトリから読みます
+
+### リポジトリ
+
+リポジトリは、集約を入れておくコレクションに見立てたものです。インターフェースは domain に置き、infrastructure で実装します。
+
+- リポジトリは、集約の出し入れだけをします。業務の判断は、集約かユースケースが行います
+- 画面に合わせた検索（例：公開中の記事をタグで絞って新しい順に並べる）は、リポジトリに足しません。リードモデルを読む query が担当します
+
+メソッドの名前は、集約の保存の方式で決まります。
+
+| 保存の方式 | 対象 | 読み出し | 作成と変更 | 削除 |
+|---|---|---|---|---|
+| イベントソーシング | 記事 | `findById` | `append` | `append` |
+| 通常のテーブル | 管理者、プロフィール | `findById`、`findBy<キー>` | `save` | 必要になったら `remove` |
+
+- **イベントソーシング**：イベントストアの行は更新も削除もしないので、作成、変更、削除はすべて `append` でイベントを書き足します。記事を削除しても、`PostDeleted` が 1 つ増えるだけです。`append` には、読んだときのバージョンを渡します（「イベントストア」の節を参照）。`save` という名前にしないのは、上書きではなく書き足すことと、楽観ロックを効かせることが、名前から読み取れなくなるためです
+- **通常のテーブル**：行が集約の今の状態そのものです。`save` は、行がなければ追加し、あれば集約の全体で上書きします。集約を引くキーごとに `findBy<キー>` を作ります（例：管理者の `findByLoginId`）。削除は、必要な集約にだけ `remove` を作ります
+- 管理者の `addIfLoginIdIsUnused` は、最初の管理者を作るための例外的なメソッドです。同じログイン ID があればエラーにせず何もしないという振る舞いを、名前で示しています。管理者の情報を変更する機能を作るときに `save` を足し、そのときにこのメソッドを残すかを見直します
+- プロジェクションがリードモデルを書き換える処理は、リポジトリではありません。application の `<集約>/projection` に置くインターフェースとして作ります。リードモデルは作り直せる使い捨てのデータなので、集約のリポジトリと同じ規則は当てはめません
 
 ### 依存のルール
 
@@ -270,10 +371,15 @@ flowchart TB
 |---|---|
 | `@NullMarked` の付け忘れ | jOOQ の生成コードを除くすべてのパッケージに、`@NullMarked` が付いている |
 | domain の独立 | domain は、ほかのレイヤー、jOOQ の生成コード、Spring、jOOQ、Bean Validation、Lombok に依存しない |
+| レイヤーの依存の向き | presentation は application だけを使う。application は presentation と infrastructure から、domain は application と infrastructure から使われる。presentation と infrastructure は、どのレイヤーからも使われない |
+| ユースケースどうしの独立 | `application.<集約>.<command か query>.<ユースケース>` のパッケージは、互いに依存しない |
+| ユースケースの置き場所 | application の `@Service` は、`command` か `query` の下のユースケースのディレクトリに置く |
+| ユースケースの形 | ユースケースの公開メソッドは `execute` だけ |
 | jOOQ の生成コードの範囲 | jOOQ の生成コードを使えるのは、infrastructure だけ |
 | domain の参照透過 | domain は、`java.time` の `now`、`System.currentTimeMillis`、`System.nanoTime`、`UUID.randomUUID` を呼ばず、`Clock` と乱数のクラスを使わない |
 
-- レイヤー間の依存の向きのルールは、application、infrastructure、presentation のパッケージを作ったときに足します。ArchUnit は、対象のクラスが 1 つもないルールを失敗として扱うためです
+- infrastructure が application を使えるのは、起動時に最初の管理者を作る処理が、application のユースケースを呼ぶためです
+- Lombok の注釈の多くはクラスファイルに残らないので、ArchUnit では検出できません。Lombok の規則は、`lombok.config` と `DomainSourceTest` で守らせます（「Lombok」の節を参照）
 
 ### 型の変換
 
@@ -363,21 +469,21 @@ sequenceDiagram
 ```mermaid
 flowchart LR
   subgraph cmd["コマンド側"]
-    CS["application/command"] --> AG["domain<br/>集約"]
+    CS["application/*/command"] --> AG["domain<br/>集約"]
     AG --> ESR["infrastructure/command<br/>イベントストア"]
     ESR --> CDB[("homepage_command")]
   end
 
   subgraph qry["クエリ側"]
-    PJ["application/projection"] --> QR["infrastructure/query"]
+    PJ["application/*/projection"] --> QR["infrastructure/query"]
     QR --> QDB[("homepage_query")]
-    QS["application/query"] --> QR
+    QS["application/*/query"] --> QR
   end
 
   CDB -- イベント --> PJ
 ```
 
-- リードモデルは `homepage_query` スキーマに置きます。クエリ側は、集約を組み立てずにリードモデルを直接読みます
+- リードモデルは `homepage_query` スキーマに置きます。記事のクエリは、集約を組み立てずにリードモデルを直接読みます
 - リードモデルは、イベントから何度でも作り直せる「使い捨て」のデータです。形を変えたいときは、テーブルとチェックポイントを作り直し、イベントを最初から適用し直します
 - プロフィールと管理者アカウントは通常のテーブルなので、この流れを通りません
 
