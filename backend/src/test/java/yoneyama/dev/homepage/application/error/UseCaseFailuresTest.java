@@ -2,11 +2,16 @@ package yoneyama.dev.homepage.application.error;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import yoneyama.dev.homepage.application.post.command.PostNotFoundException;
 import yoneyama.dev.homepage.domain.Id;
@@ -22,26 +27,48 @@ class UseCaseFailuresTest {
 
   private static final Id<Post> ID = Id.of("01a22916-1e8d-792d-bc48-b77efaa4ba3c");
 
-  static Stream<Arguments> domainExceptions() {
-    return Stream.of(
-        Arguments.of(new PostNotFoundException(), UseCaseFailureKind.POST_NOT_FOUND),
-        Arguments.of(new DuplicateSlugException(new Slug("taken")), UseCaseFailureKind.POST_SLUG_DUPLICATED),
-        Arguments.of(new VersionConflictException(ID, 1, 2), UseCaseFailureKind.VERSION_CONFLICT),
-        Arguments.of(new PostRuleViolationException(Reason.SLUG_LOCKED, "m"), UseCaseFailureKind.POST_SLUG_LOCKED),
-        Arguments.of(new PostRuleViolationException(Reason.NOT_PUBLISHED, "m"), UseCaseFailureKind.POST_NOT_PUBLISHED),
-        Arguments.of(new PostRuleViolationException(Reason.DELETED, "m"), UseCaseFailureKind.POST_DELETED));
+  private static final List<Classification> CLASSIFIED = List.of(
+      new Classification(new InvalidValueException("title", "m"), new UseCaseFailure(UseCaseFailureKind.VALUE_INVALID, Optional.of("title"))),
+      new Classification(new PostNotFoundException(), UseCaseFailure.of(UseCaseFailureKind.POST_NOT_FOUND)),
+      new Classification(new DuplicateSlugException(new Slug("taken")), UseCaseFailure.of(UseCaseFailureKind.POST_SLUG_DUPLICATED)),
+      new Classification(new VersionConflictException(ID, 1, 2), UseCaseFailure.of(UseCaseFailureKind.VERSION_CONFLICT)),
+      new Classification(new PostRuleViolationException(Reason.SLUG_LOCKED, "m"), UseCaseFailure.of(UseCaseFailureKind.POST_SLUG_LOCKED)),
+      new Classification(new PostRuleViolationException(Reason.NOT_PUBLISHED, "m"), UseCaseFailure.of(UseCaseFailureKind.POST_NOT_PUBLISHED)),
+      new Classification(new PostRuleViolationException(Reason.DELETED, "m"), UseCaseFailure.of(UseCaseFailureKind.POST_DELETED)));
+
+  private static final Set<Class<? extends Throwable>> INTENTIONALLY_UNCLASSIFIED = Set.of();
+
+  private record Classification(RuntimeException exception, UseCaseFailure expected) {
+  }
+
+  static Stream<Classification> classified() {
+    return CLASSIFIED.stream();
   }
 
   @ParameterizedTest
-  @MethodSource("domainExceptions")
-  void domainの例外を失敗の種類に分類する(RuntimeException exception, UseCaseFailureKind kind) {
-    assertThat(UseCaseFailures.classify(exception)).hasValue(UseCaseFailure.of(kind));
+  @MethodSource("classified")
+  void domainとapplicationの例外を失敗の種類に分類する(Classification classification) {
+    assertThat(UseCaseFailures.classify(classification.exception())).hasValue(classification.expected());
   }
 
   @Test
-  void 値の制約の違反は値の名前を持つ() {
-    assertThat(UseCaseFailures.classify(new InvalidValueException("title", "m")))
-        .hasValue(new UseCaseFailure(UseCaseFailureKind.VALUE_INVALID, Optional.of("title")));
+  void domainとapplicationの例外はすべて分類の対象になっている() {
+    Set<String> exceptionsInCode = new ClassFileImporter()
+        .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+        .importPackages("yoneyama.dev.homepage.domain", "yoneyama.dev.homepage.application")
+        .stream()
+        .filter(javaClass -> javaClass.isAssignableTo(Throwable.class))
+        .map(JavaClass::getName)
+        .collect(Collectors.toSet());
+    Set<String> covered = Stream.concat(
+            CLASSIFIED.stream().map(classification -> classification.exception().getClass()),
+            INTENTIONALLY_UNCLASSIFIED.stream())
+        .map(Class::getName)
+        .collect(Collectors.toSet());
+
+    assertThat(exceptionsInCode).isNotEmpty();
+    assertThat(covered).as("テストの対応に、存在しない例外がある").isSubsetOf(exceptionsInCode);
+    assertThat(exceptionsInCode).as("分類の対応がない例外がある。UseCaseFailures.classify とこのテストに足す").isSubsetOf(covered);
   }
 
   @Test

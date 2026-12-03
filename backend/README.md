@@ -124,6 +124,7 @@ docker compose up -d --build
 - presentation は domain に依存しないので、domain の例外を直接は見ません。分類を application に置くのはそのためです
 - 分類できない例外は、JDK のライブラリが投げた `IllegalArgumentException` も含めて、すべて `INTERNAL_ERROR` にします。内部のメッセージが応答に出ないようにするためです
 - 理由の enum と失敗の種類は、`switch` 式で変換します。理由を足して変換を書き忘れると、コンパイルエラーになります
+- 例外のクラスを足して `UseCaseFailures.classify` に書き忘れると、何も言われずに `INTERNAL_ERROR` になります。例外の種類が閉じていないので、`switch` に `default` が必要になり、コンパイラが検出できないためです。そこで `UseCaseFailuresTest` が、domain と application にあるすべての例外のクラスに、分類の対応があるかを確かめます。分類しないことが正しい例外は、テストの `INTENTIONALLY_UNCLASSIFIED` に並べます
 
 ### 認証の流れ
 
