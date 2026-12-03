@@ -52,6 +52,11 @@ class ArchitectureTest {
       .orShould().callMethod(UUID.class, "randomUUID")
       .orShould().dependOnClassesThat().belongToAnyOf(Clock.class, Random.class, SecureRandom.class, ThreadLocalRandom.class);
 
+  @ArchTest
+  static final ArchRule jOOQの生成コードはinfrastructureだけが使う = noClasses()
+      .that().resideOutsideOfPackages("yoneyama.dev.homepage.infrastructure..", "yoneyama.dev.homepage.jooq..")
+      .should().dependOnClassesThat().resideInAPackage("yoneyama.dev.homepage.jooq..");
+
   private static ArchCondition<JavaClass> beInNullMarkedPackage() {
     return new ArchCondition<>("be in a @NullMarked package") {
       @Override
