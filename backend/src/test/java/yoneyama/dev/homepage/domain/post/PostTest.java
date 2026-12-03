@@ -12,6 +12,7 @@ import yoneyama.dev.homepage.domain.post.PostEvent.PostDrafted;
 import yoneyama.dev.homepage.domain.post.PostEvent.PostEdited;
 import yoneyama.dev.homepage.domain.post.PostEvent.PostPublished;
 import yoneyama.dev.homepage.domain.post.PostEvent.PostUnpublished;
+import yoneyama.dev.homepage.domain.post.PostRuleViolationException.Reason;
 
 class PostTest {
 
@@ -63,7 +64,7 @@ class PostTest {
 
   @Test
   void 下書きは非公開にできない() {
-    assertThatThrownBy(() -> post(DRAFTED).unpublish(NOW)).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> post(DRAFTED).unpublish(NOW)).isInstanceOfSatisfying(PostRuleViolationException.class, e -> assertThat(e.reason()).isEqualTo(Reason.NOT_PUBLISHED));
   }
 
   @Test
@@ -78,7 +79,7 @@ class PostTest {
   void 公開したことのある記事はslugを変更できない() {
     Post post = post(DRAFTED, PUBLISHED, UNPUBLISHED);
 
-    assertThatThrownBy(() -> post.edit(new Slug("renamed-post"), TITLE, BODY, TAGS, NOW)).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> post.edit(new Slug("renamed-post"), TITLE, BODY, TAGS, NOW)).isInstanceOfSatisfying(PostRuleViolationException.class, e -> assertThat(e.reason()).isEqualTo(Reason.SLUG_LOCKED));
   }
 
   @Test
@@ -110,9 +111,9 @@ class PostTest {
   void 削除した記事は編集も公開も非公開もできない() {
     Post post = post(DRAFTED, PUBLISHED, DELETED);
 
-    assertThatThrownBy(() -> post.edit(SLUG, new Title("x"), BODY, TAGS, NOW)).isInstanceOf(IllegalStateException.class);
-    assertThatThrownBy(() -> post.publish(NOW)).isInstanceOf(IllegalStateException.class);
-    assertThatThrownBy(() -> post.unpublish(NOW)).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> post.edit(SLUG, new Title("x"), BODY, TAGS, NOW)).isInstanceOfSatisfying(PostRuleViolationException.class, e -> assertThat(e.reason()).isEqualTo(Reason.DELETED));
+    assertThatThrownBy(() -> post.publish(NOW)).isInstanceOfSatisfying(PostRuleViolationException.class, e -> assertThat(e.reason()).isEqualTo(Reason.DELETED));
+    assertThatThrownBy(() -> post.unpublish(NOW)).isInstanceOfSatisfying(PostRuleViolationException.class, e -> assertThat(e.reason()).isEqualTo(Reason.DELETED));
   }
 
   @Test

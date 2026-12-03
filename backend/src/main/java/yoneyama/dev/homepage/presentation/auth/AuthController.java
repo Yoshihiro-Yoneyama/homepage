@@ -5,7 +5,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -21,6 +20,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import yoneyama.dev.homepage.presentation.error.ApiError;
+import yoneyama.dev.homepage.presentation.error.ApiException;
 
 @RestController
 @RequiredArgsConstructor
@@ -39,7 +40,7 @@ public class AuthController {
       authentication = authenticationManager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(
           Objects.requireNonNull(login.loginId()), Objects.requireNonNull(login.password())));
     } catch (AuthenticationException e) {
-      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+      throw new ApiException(ApiError.LOGIN_FAILED);
     }
     if (request.getSession(false) != null) {
       request.changeSessionId();

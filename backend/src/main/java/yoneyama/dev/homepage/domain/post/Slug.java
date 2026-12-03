@@ -2,6 +2,7 @@ package yoneyama.dev.homepage.domain.post;
 
 import java.util.Objects;
 import java.util.regex.Pattern;
+import yoneyama.dev.homepage.domain.InvalidValueException;
 
 public record Slug(String value) {
 
@@ -12,7 +13,7 @@ public record Slug(String value) {
   public Slug {
     Objects.requireNonNull(value, "value");
     if (value.length() < MIN_LENGTH || value.length() > MAX_LENGTH || !FORMAT.matcher(value).matches()) {
-      throw new IllegalArgumentException("slug は英小文字と数字をハイフンでつないだ 3〜50 文字にします");
+      throw new InvalidValueException("slug", "slug は英小文字と数字をハイフンでつないだ 3〜50 文字にします");
     }
   }
 }

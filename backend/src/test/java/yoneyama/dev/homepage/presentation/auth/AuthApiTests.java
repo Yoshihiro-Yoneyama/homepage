@@ -3,6 +3,7 @@ package yoneyama.dev.homepage.presentation.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -62,22 +63,48 @@ class AuthApiTests {
 
   @Test
   void 間違ったパスワードではログインできない() throws Exception {
-    login(LOGIN_ID, "wrong-password").andExpect(status().isUnauthorized());
+    login(LOGIN_ID, "wrong-password").andExpect(status().isUnauthorized()).andExpect(code("LOGIN_FAILED"));
   }
 
   @Test
   void 存在しないログインIDでもパスワード違いと同じ401を返す() throws Exception {
-    login("nobody", PASSWORD).andExpect(status().isUnauthorized());
+    login("nobody", PASSWORD).andExpect(status().isUnauthorized()).andExpect(code("LOGIN_FAILED"));
   }
 
   @Test
   void 形式が正しくないログインIDでも400ではなく401を返す() throws Exception {
-    login("   ", PASSWORD).andExpect(status().isUnauthorized());
+    login("   ", PASSWORD).andExpect(status().isUnauthorized()).andExpect(code("LOGIN_FAILED"));
+  }
+
+  @Test
+  void JSONとして読めないログインのリクエストは400を返す() throws Exception {
+    mockMvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON).content("{not json"))
+        .andExpect(status().isBadRequest())
+        .andExpect(code("MALFORMED_REQUEST"));
+  }
+
+  @Test
+  void ログインIDが欠けていると項目ごとのエラーを返す() throws Exception {
+    mockMvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"x\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(code("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.errors[0].field").value("loginId"))
+        .andExpect(jsonPath("$.errors[0].code").value("REQUIRED"));
+  }
+
+  @Test
+  void 存在しないパスはNOT_FOUNDを返す() throws Exception {
+    mockMvc.perform(get("/api/no-such-path")).andExpect(status().isNotFound()).andExpect(code("NOT_FOUND"));
   }
 
   @Test
   void ログインしていなければ管理用のAPIは401を返す() throws Exception {
-    mockMvc.perform(get("/api/admin/session")).andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/admin/session"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(code("AUTHENTICATION_REQUIRED"))
+        .andExpect(jsonPath("$.status").value(401))
+        .andExpect(jsonPath("$.detail").doesNotExist());
   }
 
   @Test
@@ -93,7 +120,7 @@ class AuthApiTests {
   void CSRFトークンがなければログアウトできない() throws Exception {
     Session session = loginSession();
 
-    mockMvc.perform(post("/api/logout").cookie(session.cookie())).andExpect(status().isForbidden());
+    mockMvc.perform(post("/api/logout").cookie(session.cookie())).andExpect(status().isForbidden()).andExpect(code("CSRF_TOKEN_INVALID"));
   }
 
   @Test
@@ -118,7 +145,8 @@ class AuthApiTests {
 
     assertThat(second.cookie().getValue()).isNotEqualTo(first.cookie().getValue());
     mockMvc.perform(post("/api/logout").cookie(second.cookie()).header("X-CSRF-TOKEN", first.csrfToken()))
-        .andExpect(status().isForbidden());
+        .andExpect(status().isForbidden())
+        .andExpect(code("CSRF_TOKEN_INVALID"));
     mockMvc.perform(post("/api/logout").cookie(second.cookie()).header("X-CSRF-TOKEN", second.csrfToken()))
         .andExpect(status().isNoContent());
   }
@@ -157,6 +185,10 @@ class AuthApiTests {
     String value = setCookie.substring(SESSION_COOKIE.length() + 1, setCookie.indexOf(';'));
     String token = JsonPath.read(result.getResponse().getContentAsString(), "$.token");
     return new Session(new Cookie(SESSION_COOKIE, value), token);
+  }
+
+  private static org.springframework.test.web.servlet.ResultMatcher code(String code) {
+    return jsonPath("$.code").value(code);
   }
 
   private record Session(Cookie cookie, String csrfToken) {

@@ -1,5 +1,6 @@
 package yoneyama.dev.homepage.presentation.auth;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -14,7 +15,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -23,6 +23,7 @@ import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.session.web.http.DefaultCookieSerializer;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import yoneyama.dev.homepage.application.admin.query.findadmincredentials.FindAdminCredentials;
 import yoneyama.dev.homepage.application.admin.query.findadmincredentials.FindAdminCredentialsInput;
 
@@ -33,7 +34,7 @@ public class SecurityConfiguration {
 
   @Bean
   SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository securityContextRepository,
-      CsrfTokenRepository csrfTokenRepository) {
+      CsrfTokenRepository csrfTokenRepository, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
     return http
         .authorizeHttpRequests(authorize -> authorize
             .requestMatchers("/api/admin/**", "/api/logout").hasRole(ADMIN_ROLE)
@@ -42,7 +43,9 @@ public class SecurityConfiguration {
             .csrfTokenRepository(csrfTokenRepository)
             .ignoringRequestMatchers("/api/login"))
         .securityContext(context -> context.securityContextRepository(securityContextRepository))
-        .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+        .exceptionHandling(exceptions -> exceptions
+            .authenticationEntryPoint((request, response, exception) -> exceptionResolver.resolveException(request, response, null, exception))
+            .accessDeniedHandler((request, response, exception) -> exceptionResolver.resolveException(request, response, null, exception)))
         .logout(logout -> logout
             .logoutUrl("/api/logout")
             .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))

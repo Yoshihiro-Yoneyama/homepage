@@ -25,11 +25,11 @@ class IdTest {
 
   @Test
   void ofは省略した形を受け付けない() {
-    assertThatThrownBy(() -> Id.of("1-1-1-1-1")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> Id.of("1-1-1-1-1")).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("id"));
   }
 
   @Test
   void ofはUUIDでない文字列を受け付けない() {
-    assertThatThrownBy(() -> Id.of("not-a-uuid")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> Id.of("not-a-uuid")).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("id"));
   }
 }

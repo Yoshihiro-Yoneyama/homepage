@@ -1,6 +1,7 @@
 package yoneyama.dev.homepage.domain.post;
 
 import java.util.Objects;
+import yoneyama.dev.homepage.domain.InvalidValueException;
 
 public record Body(String markdown) {
 
@@ -9,7 +10,7 @@ public record Body(String markdown) {
   public Body {
     Objects.requireNonNull(markdown, "markdown");
     if (markdown.isBlank() || markdown.codePointCount(0, markdown.length()) > MAX_LENGTH) {
-      throw new IllegalArgumentException("本文は 1〜100,000 文字にします");
+      throw new InvalidValueException("body", "本文は 1〜100,000 文字にします");
     }
   }
 }

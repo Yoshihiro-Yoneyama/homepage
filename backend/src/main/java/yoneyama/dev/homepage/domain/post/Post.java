@@ -11,6 +11,7 @@ import yoneyama.dev.homepage.domain.post.PostEvent.PostDrafted;
 import yoneyama.dev.homepage.domain.post.PostEvent.PostEdited;
 import yoneyama.dev.homepage.domain.post.PostEvent.PostPublished;
 import yoneyama.dev.homepage.domain.post.PostEvent.PostUnpublished;
+import yoneyama.dev.homepage.domain.post.PostRuleViolationException.Reason;
 
 public final class Post implements Aggregate {
 
@@ -51,7 +52,7 @@ public final class Post implements Aggregate {
       case DRAFT -> editEvents(slug, title, body, tags, now);
       case PUBLISHED, UNPUBLISHED -> {
         if (!slug.equals(this.slug)) {
-          throw new IllegalStateException("公開したことのある記事の slug は変更できません");
+          throw new PostRuleViolationException(Reason.SLUG_LOCKED, "公開したことのある記事の slug は変更できません");
         }
         yield editEvents(slug, title, body, tags, now);
       }
@@ -71,7 +72,7 @@ public final class Post implements Aggregate {
     return switch (status) {
       case PUBLISHED -> List.of(new PostUnpublished(id, now));
       case UNPUBLISHED -> List.of();
-      case DRAFT -> throw new IllegalStateException("下書きの記事は非公開にできません");
+      case DRAFT -> throw new PostRuleViolationException(Reason.NOT_PUBLISHED, "下書きの記事は非公開にできません");
       case DELETED -> throw deleted();
     };
   }
@@ -102,8 +103,8 @@ public final class Post implements Aggregate {
     return unchanged ? List.of() : List.of(new PostEdited(id, slug, title, body, tags, now));
   }
 
-  private static IllegalStateException deleted() {
-    return new IllegalStateException("削除した記事は操作できません");
+  private static PostRuleViolationException deleted() {
+    return new PostRuleViolationException(Reason.DELETED, "削除した記事は操作できません");
   }
 
   private Post(Id<Post> id, int version, PostStatus status, Slug slug, Title title, Body body, Tags tags) {
