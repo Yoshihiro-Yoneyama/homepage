@@ -17,3 +17,6 @@ homepage:
   initial-admin:
     login-id: ${ADMIN_LOGIN_ID:}
     password-hash: ${ADMIN_PASSWORD_HASH:}
+  projection:
+    auto-run: true
+    polling-interval: 5s

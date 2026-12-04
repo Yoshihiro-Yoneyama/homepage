@@ -46,6 +46,7 @@ dependencies {
   testImplementation("org.springframework.boot:spring-boot-starter-flyway")
   testRuntimeOnly("org.flywaydb:flyway-database-postgresql")
   testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
+  testImplementation("org.awaitility:awaitility")
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
   testAnnotationProcessor("org.projectlombok:lombok")
 }

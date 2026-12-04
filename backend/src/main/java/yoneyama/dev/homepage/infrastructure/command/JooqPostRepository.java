@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.jooq.Query;
 import org.jooq.impl.DSL;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +37,7 @@ public class JooqPostRepository implements PostRepository {
   static final long APPEND_LOCK_KEY = 1L;
 
   private final DSLContext dsl;
+  private final ApplicationEventPublisher eventPublisher;
   private final PostEventSerializer serializer = new PostEventSerializer();
 
   @Override
@@ -67,6 +69,7 @@ public class JooqPostRepository implements PostRepository {
         .mapToObj(index -> insertEvent(id, expectedVersion + index + 1, events.get(index)))
         .toList();
     dsl.batch(inserts).execute();
+    eventPublisher.publishEvent(new PostEventsAppended());
   }
 
   private void registerSlug(Id<Post> id, PostEvent event) {
