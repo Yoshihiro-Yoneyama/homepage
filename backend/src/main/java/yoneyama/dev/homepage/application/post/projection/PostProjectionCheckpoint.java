@@ -5,6 +5,8 @@ import java.util.OptionalLong;
 
 public interface PostProjectionCheckpoint {
 
+  OptionalLong readIfRunnable();
+
   OptionalLong lockIfRunnable();
 
   void advanceTo(long position);

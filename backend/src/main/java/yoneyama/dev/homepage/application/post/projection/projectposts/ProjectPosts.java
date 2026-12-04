@@ -20,6 +20,7 @@ import yoneyama.dev.homepage.domain.post.PostEvent.PostUnpublished;
 public class ProjectPosts {
 
   static final int BATCH_SIZE = 100;
+  private static final ProjectPostsOutput NOTHING_PROJECTED = new ProjectPostsOutput(0, false);
 
   private final PostProjectionCheckpoint checkpoint;
   private final PostEventStream eventStream;
@@ -27,9 +28,12 @@ public class ProjectPosts {
 
   @Transactional
   public ProjectPostsOutput execute() {
+    if (!hasEventsToProject()) {
+      return NOTHING_PROJECTED;
+    }
     OptionalLong position = checkpoint.lockIfRunnable();
     if (position.isEmpty()) {
-      return new ProjectPostsOutput(0, false);
+      return NOTHING_PROJECTED;
     }
     List<StoredPostEvent> events = eventStream.readAfter(position.getAsLong(), BATCH_SIZE);
     events.forEach(this::project);
@@ -37,6 +41,11 @@ public class ProjectPosts {
       checkpoint.advanceTo(events.getLast().position());
     }
     return new ProjectPostsOutput(events.size(), events.size() == BATCH_SIZE);
+  }
+
+  private boolean hasEventsToProject() {
+    OptionalLong position = checkpoint.readIfRunnable();
+    return position.isPresent() && eventStream.hasEventsAfter(position.getAsLong());
   }
 
   private void project(StoredPostEvent stored) {

@@ -19,4 +19,4 @@ homepage:
     password-hash: ${ADMIN_PASSWORD_HASH:}
   projection:
     auto-run: true
-    polling-interval: 5s
+    polling-interval: 30s

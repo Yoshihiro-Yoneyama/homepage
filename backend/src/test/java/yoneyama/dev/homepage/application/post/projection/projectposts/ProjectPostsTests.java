@@ -179,6 +179,15 @@ class ProjectPostsTests {
   }
 
   @Test
+  void 新しいイベントがなければチェックポイントの行をロックしない() {
+    String lockerBefore = checkpointRowLocker();
+
+    assertThat(projectPosts.execute()).isEqualTo(new ProjectPostsOutput(0, false));
+
+    assertThat(checkpointRowLocker()).isEqualTo(lockerBefore);
+  }
+
+  @Test
   void 一度に処理するのは100件までで残りがあることを返す() {
     transaction.executeWithoutResult(status -> IntStream.rangeClosed(1, ProjectPosts.BATCH_SIZE + 1).forEach(index -> {
       Id<Post> id = idGenerator.generate();
@@ -280,6 +289,10 @@ class ProjectPostsTests {
 
   private ProjectionCheckpointsRecord checkpointRow() {
     return dsl.selectFrom(PROJECTION_CHECKPOINTS).where(PROJECTION_CHECKPOINTS.NAME.eq("posts")).fetchSingle();
+  }
+
+  private String checkpointRowLocker() {
+    return dsl.resultQuery("select xmax::text from homepage_query.projection_checkpoints where name = 'posts'").fetchSingle().get(0, String.class);
   }
 
   private static void await(CountDownLatch latch) {

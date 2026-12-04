@@ -4,9 +4,12 @@ import static yoneyama.dev.homepage.jooq.homepage_query.Tables.PROJECTION_CHECKP
 
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 import java.util.OptionalLong;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
+import org.jooq.Record1;
+import org.jooq.SelectConditionStep;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,15 +26,13 @@ public class JooqPostProjectionCheckpoint implements PostProjectionCheckpoint {
   private final DSLContext dsl;
 
   @Override
+  public OptionalLong readIfRunnable() {
+    return toOptionalLong(selectRunnablePosition().fetchOptional(PROJECTION_CHECKPOINTS.POSITION));
+  }
+
+  @Override
   public OptionalLong lockIfRunnable() {
-    return dsl.select(PROJECTION_CHECKPOINTS.POSITION)
-        .from(PROJECTION_CHECKPOINTS)
-        .where(PROJECTION_CHECKPOINTS.NAME.eq(NAME).and(PROJECTION_CHECKPOINTS.FAILED_AT.isNull()))
-        .forUpdate()
-        .skipLocked()
-        .fetchOptional(PROJECTION_CHECKPOINTS.POSITION)
-        .map(OptionalLong::of)
-        .orElseGet(OptionalLong::empty);
+    return toOptionalLong(selectRunnablePosition().forUpdate().skipLocked().fetchOptional(PROJECTION_CHECKPOINTS.POSITION));
   }
 
   @Override
@@ -59,5 +60,15 @@ public class JooqPostProjectionCheckpoint implements PostProjectionCheckpoint {
         .where(PROJECTION_CHECKPOINTS.NAME.eq(NAME).and(PROJECTION_CHECKPOINTS.FAILED_AT.isNotNull()))
         .execute();
     return resumed == 1;
+  }
+
+  private SelectConditionStep<Record1<Long>> selectRunnablePosition() {
+    return dsl.select(PROJECTION_CHECKPOINTS.POSITION)
+        .from(PROJECTION_CHECKPOINTS)
+        .where(PROJECTION_CHECKPOINTS.NAME.eq(NAME).and(PROJECTION_CHECKPOINTS.FAILED_AT.isNull()));
+  }
+
+  private static OptionalLong toOptionalLong(Optional<Long> position) {
+    return position.map(OptionalLong::of).orElseGet(OptionalLong::empty);
   }
 }
