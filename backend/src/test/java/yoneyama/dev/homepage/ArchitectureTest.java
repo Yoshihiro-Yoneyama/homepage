@@ -81,10 +81,13 @@ class ArchitectureTest {
       .should().notDependOnEachOther();
 
   @ArchTest
-  static final ArchRule ユースケースはcommandかqueryの下のディレクトリに置く = classes()
+  static final ArchRule ユースケースはcommandかqueryかprojectionの下のディレクトリに置く = classes()
       .that().resideInAPackage("yoneyama.dev.homepage.application..")
       .and().areAnnotatedWith(Service.class)
-      .should().resideInAnyPackage("yoneyama.dev.homepage.application.*.command.*", "yoneyama.dev.homepage.application.*.query.*");
+      .should().resideInAnyPackage(
+          "yoneyama.dev.homepage.application.*.command.*",
+          "yoneyama.dev.homepage.application.*.query.*",
+          "yoneyama.dev.homepage.application.*.projection.*");
 
   @ArchTest
   static final ArchRule ユースケースの公開メソッドはexecuteだけ = classes()
