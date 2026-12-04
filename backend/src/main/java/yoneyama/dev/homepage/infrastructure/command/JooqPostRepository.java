@@ -43,8 +43,7 @@ public class JooqPostRepository implements PostRepository {
     List<PostEvent> history = dsl.selectFrom(EVENTS)
         .where(EVENTS.AGGREGATE_TYPE.eq(AGGREGATE_TYPE).and(EVENTS.AGGREGATE_ID.eq(id.value())))
         .orderBy(EVENTS.VERSION)
-        .fetch(row -> serializer.deserialize(id, row.getOccurredAt().toInstant(),
-            new SerializedEvent(row.getEventType(), row.getEventVersion(), row.getPayload())));
+        .fetch(serializer::deserialize);
     return history.isEmpty() ? Optional.empty() : Optional.of(Post.reconstitute(history));
   }
 

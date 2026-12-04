@@ -18,6 +18,7 @@ import yoneyama.dev.homepage.domain.post.Slug;
 import yoneyama.dev.homepage.domain.post.Tag;
 import yoneyama.dev.homepage.domain.post.Tags;
 import yoneyama.dev.homepage.domain.post.Title;
+import yoneyama.dev.homepage.jooq.homepage_command.tables.records.EventsRecord;
 
 class PostEventSerializer {
 
@@ -46,6 +47,11 @@ class PostEventSerializer {
       case PostUnpublished _ -> new SerializedEvent("PostUnpublished", CURRENT_VERSION, EMPTY_PAYLOAD);
       case PostDeleted _ -> new SerializedEvent("PostDeleted", CURRENT_VERSION, EMPTY_PAYLOAD);
     };
+  }
+
+  PostEvent deserialize(EventsRecord row) {
+    return deserialize(new Id<>(row.getAggregateId()), row.getOccurredAt().toInstant(),
+        new SerializedEvent(row.getEventType(), row.getEventVersion(), row.getPayload()));
   }
 
   PostEvent deserialize(Id<Post> postId, Instant occurredAt, SerializedEvent event) {
