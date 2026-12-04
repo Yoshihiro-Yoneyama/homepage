@@ -377,6 +377,10 @@ application/
       PostReadModels.java       query の中で共有するもの
       listpublishedposts/
     projection/
+      PostEventStream.java      projection の中で共有するインターフェース
+      projectposts/
+      haltpostprojection/
+      resumepostprojection/
   admin/
     command/
       registerinitialadmin/
@@ -428,13 +432,13 @@ application/
 | `@NullMarked` の付け忘れ | jOOQ の生成コードを除くすべてのパッケージに、`@NullMarked` が付いている |
 | domain の独立 | domain は、ほかのレイヤー、jOOQ の生成コード、Spring、jOOQ、Bean Validation、Lombok に依存しない |
 | レイヤーの依存の向き | presentation は application だけを使う。application は presentation と infrastructure から、domain は application と infrastructure から使われる。presentation と infrastructure は、どのレイヤーからも使われない |
-| ユースケースどうしの独立 | `application.<集約>.<command か query>.<ユースケース>` のパッケージは、互いに依存しない |
-| ユースケースの置き場所 | application の `@Service` は、`command` か `query` の下のユースケースのディレクトリに置く |
+| ユースケースどうしの独立 | `application.<集約>.<command か query か projection>.<ユースケース>` のパッケージは、互いに依存しない |
+| ユースケースの置き場所 | application の `@Service` は、`command`、`query`、`projection` のどれかの下のユースケースのディレクトリに置く |
 | ユースケースの形 | ユースケースの公開メソッドは `execute` だけ |
 | jOOQ の生成コードの範囲 | jOOQ の生成コードを使えるのは、infrastructure だけ |
 | domain の参照透過 | domain は、`java.time` の `now`、`System.currentTimeMillis`、`System.nanoTime`、`UUID.randomUUID` を呼ばず、`Clock` と乱数のクラスを使わない |
 
-- infrastructure が application を使えるのは、起動時に最初の管理者を作る処理が、application のユースケースを呼ぶためです
+- infrastructure が application を使えるのは、起動時に最初の管理者を作る処理と、プロジェクションを起動する処理が、application のユースケースを呼ぶためです
 - Lombok の注釈の多くはクラスファイルに残らないので、ArchUnit では検出できません。Lombok の規則は、`lombok.config` と `DomainSourceTest` で守らせます（「Lombok」の節を参照）
 
 ### 型の変換
@@ -550,9 +554,50 @@ flowchart LR
 - **読む順序**：イベントストアを `position` の順に読みます。どこまで処理したかは、`homepage_query.projection_checkpoints` テーブルにプロジェクションごとに記録します
 - **トランザクション**：リードモデルの更新とチェックポイントの更新は、同じトランザクションで行います。途中で落ちても、再実行すると同じ状態になります
 - **起動のきっかけ**：コマンドがコミットした直後に、同じプロセスのプロジェクションを起こします。取りこぼしに備えて、定期的なポーリングも行います
-- **失敗したとき**：イベントを処理できなかったら、そのプロジェクションを止めてログを出します。イベントを飛ばすと、リードモデルが気づかないうちに壊れるためです
+- **失敗したとき**：イベントを処理できなかったら、そのプロジェクションを止めてログを出します。イベントを飛ばすと、リードモデルが気づかないうちに壊れるためです。止めたことはチェックポイントの行の `failed_at` と `failure` に記録するので、どの backend でも止まります。DB に接続できないといった一時的な失敗では止めず、次の機会に再開します
 - **実行する数**：backend を複数動かしても、1 つのプロジェクションを同時に処理するのは 1 つの backend だけです。処理のトランザクションの最初に、チェックポイントの行を `SELECT ... FOR UPDATE SKIP LOCKED` で取ります。行を取れなかった backend は、何もせずに次の機会を待ちます。ロックはトランザクションの終わりに外れるので、backend が落ちても残りません
+- **一度に処理する数**：1 つのトランザクションで処理するイベントは 100 件までです。残りがあれば、続けて次のトランザクションで処理します
+- **ポーリングの間隔**：`homepage.projection.polling-interval`（既定は 5 秒）で決めます。`homepage.projection.auto-run` を `false` にすると、コミット直後の起動もポーリングも行いません。テストで、プロジェクションを手で実行するときに使います
 - **保存した直後の表示**：プロジェクションは非同期なので、保存した直後はリードモデルがまだ古いことがあります。コマンドは、追記したイベントの `position` を返します。管理画面用のクエリは、その `position` を受け取り、リードモデルが追いつくまで短い時間だけ待ってから返します。追いついたかどうかは DB のチェックポイントで判断するので、コマンドとクエリが別の backend に届いても動きます
+
+### 記事のリードモデル
+
+`homepage_query.posts` に、削除されていない記事を 1 行ずつ持ちます。公開用と管理用のクエリは、同じテーブルを読みます。
+
+| 列 | 型 | 内容 |
+|---|---|---|
+| `id` | `UUID` | 記事の ID |
+| `version` | `INTEGER` | 最後に適用したイベントの、集約の中での通し番号 |
+| `status` | `VARCHAR` | `DRAFT`、`PUBLISHED`、`UNPUBLISHED` のどれか |
+| `slug`、`title`、`body` | `VARCHAR`、`TEXT` | 記事の内容 |
+| `tags` | `TEXT[]` | タグ。付けた順に並ぶ。GIN インデックスで、`tags @> ARRAY[?]` の絞り込みを速くする |
+| `created_at` | `TIMESTAMPTZ` | 下書きを作った日時 |
+| `updated_at` | `TIMESTAMPTZ` | 内容を最後に変えた日時。公開や非公開では変わらない |
+| `first_published_at` | `TIMESTAMPTZ` | 最初に公開した日時。公開を取り消して公開し直しても変わらない |
+
+- **イベントとの対応**：`PostDrafted` で行を作り、`PostEdited` で内容を書き換え、`PostPublished` と `PostUnpublished` で状態を変え、`PostDeleted` で行を消します
+- **食い違いの検出**：行を書き換えるときは、`version` が 1 つ前のイベントの番号と一致する行だけを対象にします。対象の行がなければ例外にして、プロジェクションを止めます。イベントの取りこぼしや、リードモデルの手での変更に気づくためです
+- **タグを配列で持つ理由**：タグは 1 記事に 5 個までで、読み方は「タグで絞る」と「記事と一緒に表示する」だけです。別のテーブルに分けるより、書き込みも読み取りも単純になります。タグごとの件数が必要になったら、作り直します
+
+### 止めたプロジェクションの再開
+
+backend が起動したときに、`failed_at` と `failure` を `NULL` に戻して再開します。DB を手で変更する必要はありません。
+
+- プロジェクションが止まる原因（プロジェクションのバグ、読めないイベント）は、同じイベントを何度処理しても同じ結果になります。時間がたっても直らないので、直すにはコードを直してデプロイします。デプロイで backend が起動するので、そこが再開に適したタイミングです
+- 直っていないまま再開しても、同じイベントでまた失敗し、ロールバックして止まるだけです。リードモデルは壊れません
+- 管理画面から再開する API は作りません。外から呼べる操作を増やさないためです
+- 止まったことに気づく手段は、今はエラーのログだけです
+
+リードモデルを作り直すときは、同じトランザクションでチェックポイントを 0 に戻してから行を消します。先にチェックポイントの行を更新してロックを取るので、作り直している間は、どの backend のプロジェクションも動きません。
+
+```sql
+BEGIN;
+UPDATE homepage_query.projection_checkpoints SET position = 0, failed_at = NULL, failure = NULL WHERE name = 'posts';
+DELETE FROM homepage_query.posts;
+COMMIT;
+```
+
+- `failure` に例外のメッセージを入れないのは、メッセージに記事の内容や SQL の値が混ざることがあるためです。詳しい内容はログで見ます
 
 ## jOOQ のコード生成
 
@@ -567,8 +612,10 @@ DDLDatabase は内部で H2 を使うので、マイグレーションの SQL �
 - 主キーや一意制約を付ける文字列の列は、`TEXT` ではなく `VARCHAR` にします。H2 は `TEXT` を CLOB として扱い、インデックスを作れません
 - `JSONB` の列は、`JSONB` ではなく `JSON` の型で生成されます。forcedType で `JSONB` を指定します
 - `XID8` 型は使えません。H2 がこの型を知らないためです
-- H2 が読めない SQL（PL/pgSQL の関数やトリガーなど）は、`-- [jooq ignore start]` と `-- [jooq ignore stop]` で囲みます。コード生成のときだけ読み飛ばされます
+- H2 が読めない SQL（PL/pgSQL の関数やトリガー、配列の列の GIN インデックスなど）は、`-- [jooq ignore start]` と `-- [jooq ignore stop]` で囲みます。コード生成のときだけ読み飛ばされます
 
 ## 未決事項
 
 - **画像の保存先**：画像を扱うときに決めます
+- **リードモデルの自動の作り直し**：コードにプロジェクションの版の番号を持たせ、起動時に DB の記録と違えば作り直す仕組みです。リードモデルの列を変えたくなったときに作ります。それまでは、作り直しの SQL を手で流します
+- **プロジェクションが止まったことの通知**：今はエラーのログだけです
