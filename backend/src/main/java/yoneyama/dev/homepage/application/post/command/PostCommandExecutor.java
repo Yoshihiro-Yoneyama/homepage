@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import yoneyama.dev.homepage.application.post.PostNotFoundException;
 import yoneyama.dev.homepage.domain.Id;
 import yoneyama.dev.homepage.domain.InvalidValueException;
 import yoneyama.dev.homepage.domain.post.Post;

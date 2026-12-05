@@ -1,7 +1,7 @@
 package yoneyama.dev.homepage.application.error;
 
 import java.util.Optional;
-import yoneyama.dev.homepage.application.post.command.PostNotFoundException;
+import yoneyama.dev.homepage.application.post.PostNotFoundException;
 import yoneyama.dev.homepage.domain.InvalidValueException;
 import yoneyama.dev.homepage.domain.VersionConflictException;
 import yoneyama.dev.homepage.domain.post.DuplicateSlugException;

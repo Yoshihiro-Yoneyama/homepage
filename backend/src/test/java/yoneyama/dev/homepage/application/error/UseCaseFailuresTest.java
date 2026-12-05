@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import yoneyama.dev.homepage.application.post.command.PostNotFoundException;
+import yoneyama.dev.homepage.application.post.PostNotFoundException;
 import yoneyama.dev.homepage.domain.Id;
 import yoneyama.dev.homepage.domain.InvalidValueException;
 import yoneyama.dev.homepage.domain.VersionConflictException;

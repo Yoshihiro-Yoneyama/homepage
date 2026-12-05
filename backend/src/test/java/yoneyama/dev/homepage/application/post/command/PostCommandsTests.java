@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 import yoneyama.dev.homepage.TestcontainersConfiguration;
+import yoneyama.dev.homepage.application.post.PostNotFoundException;
 import yoneyama.dev.homepage.application.post.command.deletepost.DeletePost;
 import yoneyama.dev.homepage.application.post.command.deletepost.DeletePostInput;
 import yoneyama.dev.homepage.application.post.command.draftpost.DraftPost;

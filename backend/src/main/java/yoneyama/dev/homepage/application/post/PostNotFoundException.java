@@ -1,4 +1,4 @@
-package yoneyama.dev.homepage.application.post.command;
+package yoneyama.dev.homepage.application.post;
 
 public class PostNotFoundException extends RuntimeException {
 
