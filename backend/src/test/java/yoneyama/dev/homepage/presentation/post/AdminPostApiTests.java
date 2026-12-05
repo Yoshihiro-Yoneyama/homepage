@@ -184,6 +184,13 @@ class AdminPostApiTests {
         .andExpect(code("VERSION_CONFLICT"));
   }
 
+  @Test
+  void コマンドは追記したイベントのpositionを返す() throws Exception {
+    perform(post("/api/admin/posts").content(draftJson("api-position")))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.position").value(org.hamcrest.Matchers.greaterThan(0)));
+  }
+
   private String draft(String slug) throws Exception {
     String response = perform(post("/api/admin/posts").content(draftJson(slug)))
         .andExpect(status().isCreated())

@@ -46,31 +46,31 @@ public class AdminPostController {
     DraftPostOutput output = draftPost.execute(new DraftPostInput(
         requireNonNull(request.slug()), requireNonNull(request.title()), requireNonNull(request.body()), requireNonNull(request.tags())));
     return ResponseEntity.created(URI.create("/api/admin/posts/" + output.postId()))
-        .body(new PostCommandResponse(output.postId(), output.version()));
+        .body(new PostCommandResponse(output.postId(), output.version(), output.position()));
   }
 
   @PutMapping("/{id}")
   public PostCommandResponse edit(@PathVariable String id, @Valid @RequestBody EditPostRequest request) {
     EditPostOutput output = editPost.execute(new EditPostInput(id, requireNonNull(request.version()),
         requireNonNull(request.slug()), requireNonNull(request.title()), requireNonNull(request.body()), requireNonNull(request.tags())));
-    return new PostCommandResponse(output.postId(), output.version());
+    return new PostCommandResponse(output.postId(), output.version(), output.position());
   }
 
   @PostMapping("/{id}/publish")
   public PostCommandResponse publish(@PathVariable String id, @Valid @RequestBody VersionRequest request) {
     PublishPostOutput output = publishPost.execute(new PublishPostInput(id, requireNonNull(request.version())));
-    return new PostCommandResponse(output.postId(), output.version());
+    return new PostCommandResponse(output.postId(), output.version(), output.position());
   }
 
   @PostMapping("/{id}/unpublish")
   public PostCommandResponse unpublish(@PathVariable String id, @Valid @RequestBody VersionRequest request) {
     UnpublishPostOutput output = unpublishPost.execute(new UnpublishPostInput(id, requireNonNull(request.version())));
-    return new PostCommandResponse(output.postId(), output.version());
+    return new PostCommandResponse(output.postId(), output.version(), output.position());
   }
 
   @DeleteMapping("/{id}")
   public PostCommandResponse delete(@PathVariable String id, @RequestParam int version) {
     DeletePostOutput output = deletePost.execute(new DeletePostInput(id, version));
-    return new PostCommandResponse(output.postId(), output.version());
+    return new PostCommandResponse(output.postId(), output.version(), output.position());
   }
 }

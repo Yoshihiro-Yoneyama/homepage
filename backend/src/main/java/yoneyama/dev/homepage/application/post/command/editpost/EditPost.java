@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import yoneyama.dev.homepage.application.post.command.PostCommandExecutor;
+import yoneyama.dev.homepage.application.post.command.PostCommandResult;
 import yoneyama.dev.homepage.domain.post.Body;
 import yoneyama.dev.homepage.domain.post.Slug;
 import yoneyama.dev.homepage.domain.post.Tag;
@@ -24,7 +25,7 @@ public class EditPost {
     Title title = new Title(input.title());
     Body body = new Body(input.body());
     Tags tags = new Tags(input.tags().stream().map(Tag::new).toList());
-    int version = executor.execute(input.postId(), input.expectedVersion(), post -> post.edit(slug, title, body, tags, clock.instant()));
-    return new EditPostOutput(input.postId(), version);
+    PostCommandResult result = executor.execute(input.postId(), input.expectedVersion(), post -> post.edit(slug, title, body, tags, clock.instant()));
+    return new EditPostOutput(input.postId(), result.version(), result.position());
   }
 }

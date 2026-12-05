@@ -17,12 +17,12 @@ public class PostCommandExecutor {
 
   private final PostRepository repository;
 
-  public int execute(String postId, int expectedVersion, Function<Post, List<PostEvent>> behavior) {
+  public PostCommandResult execute(String postId, int expectedVersion, Function<Post, List<PostEvent>> behavior) {
     Id<Post> id = parse(postId);
     Post post = repository.findById(id).orElseThrow(PostNotFoundException::new);
     List<PostEvent> events = behavior.apply(post);
-    repository.append(id, expectedVersion, events);
-    return post.version() + events.size();
+    long position = repository.append(id, expectedVersion, events);
+    return new PostCommandResult(post.version() + events.size(), position);
   }
 
   private static Id<Post> parse(String postId) {

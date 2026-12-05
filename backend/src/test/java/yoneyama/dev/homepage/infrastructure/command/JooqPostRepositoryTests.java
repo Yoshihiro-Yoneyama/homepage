@@ -22,6 +22,7 @@ import yoneyama.dev.homepage.domain.post.Post;
 import yoneyama.dev.homepage.domain.post.PostEvent.PostDrafted;
 import yoneyama.dev.homepage.domain.post.PostEvent.PostEdited;
 import yoneyama.dev.homepage.domain.post.PostEvent.PostPublished;
+import yoneyama.dev.homepage.domain.post.PostEvent.PostUnpublished;
 import yoneyama.dev.homepage.domain.post.PostRepository;
 import yoneyama.dev.homepage.domain.post.Slug;
 import yoneyama.dev.homepage.domain.post.Tag;
@@ -43,6 +44,22 @@ class JooqPostRepositoryTests {
 
   @Autowired
   IdGenerator idGenerator;
+
+  @Test
+  void 追記すると最後に書いたイベントのpositionを返す() {
+    Id<Post> id = idGenerator.generate();
+
+    long drafted = repository.append(id, 0, List.of(drafted(id, "positioned-post")));
+    long published = repository.append(id, 1, List.of(new PostPublished(id, NOW), new PostUnpublished(id, NOW)));
+
+    assertThat(drafted).isPositive();
+    assertThat(published).isEqualTo(drafted + 2);
+  }
+
+  @Test
+  void 追記するイベントがなければpositionは0を返す() {
+    assertThat(repository.append(idGenerator.generate(), 0, List.of())).isZero();
+  }
 
   @Test
   void 保存した記事を読み込むと保存した状態に戻る() {

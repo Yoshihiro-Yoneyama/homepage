@@ -10,7 +10,6 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
-import org.jooq.Query;
 import org.jooq.impl.DSL;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Repository;
@@ -35,6 +34,7 @@ public class JooqPostRepository implements PostRepository {
 
   static final String AGGREGATE_TYPE = "Post";
   static final long APPEND_LOCK_KEY = 1L;
+  static final long NOTHING_APPENDED = 0L;
 
   private final DSLContext dsl;
   private final ApplicationEventPublisher eventPublisher;
@@ -51,9 +51,9 @@ public class JooqPostRepository implements PostRepository {
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
-  public void append(Id<Post> id, int expectedVersion, List<PostEvent> events) {
+  public long append(Id<Post> id, int expectedVersion, List<PostEvent> events) {
     if (events.isEmpty()) {
-      return;
+      return NOTHING_APPENDED;
     }
     dsl.execute("select pg_advisory_xact_lock(?)", APPEND_LOCK_KEY);
     int currentVersion = dsl.select(DSL.coalesce(DSL.max(EVENTS.VERSION), 0))
@@ -65,11 +65,12 @@ public class JooqPostRepository implements PostRepository {
       throw new VersionConflictException(id, expectedVersion, currentVersion);
     }
     events.forEach(event -> registerSlug(id, event));
-    List<Query> inserts = IntStream.range(0, events.size())
-        .mapToObj(index -> insertEvent(id, expectedVersion + index + 1, events.get(index)))
-        .toList();
-    dsl.batch(inserts).execute();
+    long lastPosition = IntStream.range(0, events.size())
+        .mapToLong(index -> insertEvent(id, expectedVersion + index + 1, events.get(index)))
+        .max()
+        .orElseThrow();
     eventPublisher.publishEvent(new PostEventsAppended());
+    return lastPosition;
   }
 
   private void registerSlug(Id<Post> id, PostEvent event) {
@@ -98,7 +99,7 @@ public class JooqPostRepository implements PostRepository {
         .execute();
   }
 
-  private Query insertEvent(Id<Post> id, int version, PostEvent event) {
+  private long insertEvent(Id<Post> id, int version, PostEvent event) {
     SerializedEvent serialized = serializer.serialize(event);
     return dsl.insertInto(EVENTS)
         .set(EVENTS.AGGREGATE_TYPE, AGGREGATE_TYPE)
@@ -107,6 +108,9 @@ public class JooqPostRepository implements PostRepository {
         .set(EVENTS.EVENT_TYPE, serialized.type())
         .set(EVENTS.EVENT_VERSION, serialized.version())
         .set(EVENTS.PAYLOAD, serialized.payload())
-        .set(EVENTS.OCCURRED_AT, event.occurredAt().atOffset(ZoneOffset.UTC));
+        .set(EVENTS.OCCURRED_AT, event.occurredAt().atOffset(ZoneOffset.UTC))
+        .returningResult(EVENTS.POSITION)
+        .fetchSingle()
+        .value1();
   }
 }

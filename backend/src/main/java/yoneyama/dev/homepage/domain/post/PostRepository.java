@@ -8,5 +8,5 @@ public interface PostRepository {
 
   Optional<Post> findById(Id<Post> id);
 
-  void append(Id<Post> id, int expectedVersion, List<PostEvent> events);
+  long append(Id<Post> id, int expectedVersion, List<PostEvent> events);
 }
