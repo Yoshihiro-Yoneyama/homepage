@@ -2,6 +2,7 @@ package yoneyama.dev.homepage.presentation.error;
 
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.TypeMismatchException;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import yoneyama.dev.homepage.application.error.UseCaseFailure;
 import yoneyama.dev.homepage.application.error.UseCaseFailures;
@@ -64,6 +66,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
       HttpHeaders headers, HttpStatusCode status, WebRequest request) {
     return ApiError.VALIDATION_FAILED.response(exception.getBindingResult().getFieldErrors().stream()
         .map(ApiExceptionHandler::toInvalidField)
+        .toList());
+  }
+
+  @Override
+  protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException exception,
+      HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    return ApiError.VALIDATION_FAILED.response(exception.getParameterValidationResults().stream()
+        .map(result -> new InvalidField(Objects.requireNonNullElse(result.getMethodParameter().getParameterName(), ""), InvalidField.INVALID))
         .toList());
   }
 

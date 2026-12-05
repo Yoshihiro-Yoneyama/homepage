@@ -1,6 +1,7 @@
 package yoneyama.dev.homepage.presentation.post;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -189,6 +190,62 @@ class AdminPostApiTests {
     perform(post("/api/admin/posts").content(draftJson("api-position")))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.position").value(org.hamcrest.Matchers.greaterThan(0)));
+  }
+
+  @Test
+  void 保存した直後にpositionを付けて読むと反映済みの内容を返す() throws Exception {
+    String response = draftResponse("api-read-after-write");
+    String id = JsonPath.read(response, "$.id");
+    long position = ((Number) JsonPath.read(response, "$.position")).longValue();
+
+    perform(get("/api/admin/posts/" + id).param("minPosition", String.valueOf(position)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.post.id").value(id))
+        .andExpect(jsonPath("$.post.version").value(1))
+        .andExpect(jsonPath("$.post.status").value("DRAFT"))
+        .andExpect(jsonPath("$.post.body").value("# Hello"))
+        .andExpect(jsonPath("$.readModel.status").value("CAUGHT_UP"));
+    perform(get("/api/admin/posts").param("minPosition", String.valueOf(position)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.posts[?(@.id == '%s')]".formatted(id)).exists())
+        .andExpect(jsonPath("$.readModel.status").value("CAUGHT_UP"));
+    perform(get("/api/admin/read-models/posts").param("minPosition", String.valueOf(position)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("CAUGHT_UP"));
+  }
+
+  @Test
+  void まだ反映されていない位置を指定すると状態の確認はLAGGINGを返す() throws Exception {
+    perform(get("/api/admin/read-models/posts").param("minPosition", String.valueOf(Long.MAX_VALUE)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("LAGGING"));
+  }
+
+  @Test
+  void 反映を待っても見つからない記事は503を返す() throws Exception {
+    perform(get("/api/admin/posts/" + UNKNOWN_ID).param("minPosition", String.valueOf(Long.MAX_VALUE)))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(code("READ_MODEL_LAGGING"));
+  }
+
+  @Test
+  void 反映済みなのに見つからない記事は404を返す() throws Exception {
+    perform(get("/api/admin/posts/" + UNKNOWN_ID))
+        .andExpect(status().isNotFound())
+        .andExpect(code("POST_NOT_FOUND"));
+  }
+
+  @Test
+  void ログインしていなければ管理用の一覧は401を返す() throws Exception {
+    mockMvc.perform(get("/api/admin/posts"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(code("AUTHENTICATION_REQUIRED"));
+  }
+
+  private String draftResponse(String slug) throws Exception {
+    return perform(post("/api/admin/posts").content(draftJson(slug)))
+        .andExpect(status().isCreated())
+        .andReturn().getResponse().getContentAsString();
   }
 
   private String draft(String slug) throws Exception {

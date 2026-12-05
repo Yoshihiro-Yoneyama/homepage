@@ -27,6 +27,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.stereotype.Service;
+import yoneyama.dev.homepage.domain.post.PostRepository;
 
 @AnalyzeClasses(packages = "yoneyama.dev.homepage", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -74,6 +75,11 @@ class ArchitectureTest {
       .whereLayer("application").mayOnlyBeAccessedByLayers("presentation", "infrastructure")
       .whereLayer("domain").mayOnlyBeAccessedByLayers("application", "infrastructure")
       .whereLayer("infrastructure").mayNotBeAccessedByAnyLayer();
+
+  @ArchTest
+  static final ArchRule 記事のqueryはリードモデルだけを読みリポジトリを使わない = noClasses()
+      .that().resideInAPackage("yoneyama.dev.homepage.application.post.query..")
+      .should().dependOnClassesThat().belongToAnyOf(PostRepository.class);
 
   @ArchTest
   static final ArchRule ユースケースどうしは依存しない = slices()

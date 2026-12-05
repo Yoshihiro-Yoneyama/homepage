@@ -3,10 +3,13 @@ package yoneyama.dev.homepage.presentation.post;
 import static java.util.Objects.requireNonNull;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -29,6 +32,13 @@ import yoneyama.dev.homepage.application.post.command.publishpost.PublishPostOut
 import yoneyama.dev.homepage.application.post.command.unpublishpost.UnpublishPost;
 import yoneyama.dev.homepage.application.post.command.unpublishpost.UnpublishPostInput;
 import yoneyama.dev.homepage.application.post.command.unpublishpost.UnpublishPostOutput;
+import yoneyama.dev.homepage.application.post.query.Page;
+import yoneyama.dev.homepage.application.post.query.findadminpost.FindAdminPost;
+import yoneyama.dev.homepage.application.post.query.findadminpost.FindAdminPostInput;
+import yoneyama.dev.homepage.application.post.query.findadminpost.FindAdminPostOutput;
+import yoneyama.dev.homepage.application.post.query.listadminposts.ListAdminPosts;
+import yoneyama.dev.homepage.application.post.query.listadminposts.ListAdminPostsInput;
+import yoneyama.dev.homepage.application.post.query.listadminposts.ListAdminPostsOutput;
 
 @RestController
 @RequestMapping("/api/admin/posts")
@@ -40,6 +50,23 @@ public class AdminPostController {
   private final PublishPost publishPost;
   private final UnpublishPost unpublishPost;
   private final DeletePost deletePost;
+  private final ListAdminPosts listAdminPosts;
+  private final FindAdminPost findAdminPost;
+
+  @GetMapping
+  public AdminPostListResponse list(
+      @RequestParam(defaultValue = "1") @Min(1) @Max(Page.MAX_NUMBER) int page,
+      @RequestParam(defaultValue = "0") @Min(0) long minPosition) {
+    ListAdminPostsOutput output = listAdminPosts.execute(new ListAdminPostsInput(page, minPosition));
+    return new AdminPostListResponse(output.posts().stream().map(AdminPostSummaryResponse::from).toList(), output.hasNext(),
+        ReadModelResponse.from(output.readModelStatus()));
+  }
+
+  @GetMapping("/{id}")
+  public AdminPostDetailResponse find(@PathVariable String id, @RequestParam(defaultValue = "0") @Min(0) long minPosition) {
+    FindAdminPostOutput output = findAdminPost.execute(new FindAdminPostInput(id, minPosition));
+    return new AdminPostDetailResponse(AdminPostResponse.from(output.post()), ReadModelResponse.from(output.readModelStatus()));
+  }
 
   @PostMapping
   public ResponseEntity<PostCommandResponse> draft(@Valid @RequestBody DraftPostRequest request) {

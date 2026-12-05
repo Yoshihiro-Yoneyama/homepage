@@ -2,6 +2,8 @@ package yoneyama.dev.homepage.application.error;
 
 import java.util.Optional;
 import yoneyama.dev.homepage.application.post.PostNotFoundException;
+import yoneyama.dev.homepage.application.post.query.ReadModelNotReadyException;
+import yoneyama.dev.homepage.application.post.query.ReadModelStatus;
 import yoneyama.dev.homepage.domain.InvalidValueException;
 import yoneyama.dev.homepage.domain.VersionConflictException;
 import yoneyama.dev.homepage.domain.post.DuplicateSlugException;
@@ -20,7 +22,16 @@ public final class UseCaseFailures {
       case DuplicateSlugException _ -> Optional.of(UseCaseFailure.of(UseCaseFailureKind.POST_SLUG_DUPLICATED));
       case VersionConflictException _ -> Optional.of(UseCaseFailure.of(UseCaseFailureKind.VERSION_CONFLICT));
       case PostRuleViolationException violation -> Optional.of(UseCaseFailure.of(kindOf(violation.reason())));
+      case ReadModelNotReadyException notReady -> Optional.of(UseCaseFailure.of(kindOf(notReady.status())));
       default -> Optional.empty();
+    };
+  }
+
+  private static UseCaseFailureKind kindOf(ReadModelStatus status) {
+    return switch (status) {
+      case LAGGING -> UseCaseFailureKind.READ_MODEL_LAGGING;
+      case HALTED -> UseCaseFailureKind.READ_MODEL_HALTED;
+      case CAUGHT_UP -> throw new IllegalArgumentException("追いついているときは失敗ではありません");
     };
   }
 

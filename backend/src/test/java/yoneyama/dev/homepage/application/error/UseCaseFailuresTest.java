@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import yoneyama.dev.homepage.application.post.PostNotFoundException;
+import yoneyama.dev.homepage.application.post.query.ReadModelNotReadyException;
+import yoneyama.dev.homepage.application.post.query.ReadModelStatus;
 import yoneyama.dev.homepage.domain.Id;
 import yoneyama.dev.homepage.domain.InvalidValueException;
 import yoneyama.dev.homepage.domain.VersionConflictException;
@@ -34,7 +36,9 @@ class UseCaseFailuresTest {
       new Classification(new VersionConflictException(ID, 1, 2), UseCaseFailure.of(UseCaseFailureKind.VERSION_CONFLICT)),
       new Classification(new PostRuleViolationException(Reason.SLUG_LOCKED, "m"), UseCaseFailure.of(UseCaseFailureKind.POST_SLUG_LOCKED)),
       new Classification(new PostRuleViolationException(Reason.NOT_PUBLISHED, "m"), UseCaseFailure.of(UseCaseFailureKind.POST_NOT_PUBLISHED)),
-      new Classification(new PostRuleViolationException(Reason.DELETED, "m"), UseCaseFailure.of(UseCaseFailureKind.POST_DELETED)));
+      new Classification(new PostRuleViolationException(Reason.DELETED, "m"), UseCaseFailure.of(UseCaseFailureKind.POST_DELETED)),
+      new Classification(new ReadModelNotReadyException(ReadModelStatus.LAGGING), UseCaseFailure.of(UseCaseFailureKind.READ_MODEL_LAGGING)),
+      new Classification(new ReadModelNotReadyException(ReadModelStatus.HALTED), UseCaseFailure.of(UseCaseFailureKind.READ_MODEL_HALTED)));
 
   private static final Set<Class<? extends Throwable>> INTENTIONALLY_UNCLASSIFIED = Set.of();
 

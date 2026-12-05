@@ -1,0 +1,20 @@
+package yoneyama.dev.homepage.application.post.query;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+
+public record AdminPostSummary(String id, int version, String status, String slug, String title, List<String> tags,
+    Instant createdAt, Instant updatedAt, @Nullable Instant firstPublishedAt) {
+
+  public AdminPostSummary {
+    Objects.requireNonNull(id, "id");
+    Objects.requireNonNull(status, "status");
+    Objects.requireNonNull(slug, "slug");
+    Objects.requireNonNull(title, "title");
+    tags = List.copyOf(Objects.requireNonNull(tags, "tags"));
+    Objects.requireNonNull(createdAt, "createdAt");
+    Objects.requireNonNull(updatedAt, "updatedAt");
+  }
+}
