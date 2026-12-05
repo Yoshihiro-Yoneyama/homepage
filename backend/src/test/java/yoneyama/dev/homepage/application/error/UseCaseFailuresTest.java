@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import yoneyama.dev.homepage.application.post.PostNotFoundException;
 import yoneyama.dev.homepage.application.post.query.ReadModelNotReadyException;
 import yoneyama.dev.homepage.application.post.query.ReadModelStatus;
+import yoneyama.dev.homepage.application.profile.ProfileNotFoundException;
 import yoneyama.dev.homepage.domain.Id;
 import yoneyama.dev.homepage.domain.InvalidValueException;
 import yoneyama.dev.homepage.domain.VersionConflictException;
@@ -32,6 +33,7 @@ class UseCaseFailuresTest {
   private static final List<Classification> CLASSIFIED = List.of(
       new Classification(new InvalidValueException("title", "m"), new UseCaseFailure(UseCaseFailureKind.VALUE_INVALID, Optional.of("title"))),
       new Classification(new PostNotFoundException(), UseCaseFailure.of(UseCaseFailureKind.POST_NOT_FOUND)),
+      new Classification(new ProfileNotFoundException(), UseCaseFailure.of(UseCaseFailureKind.PROFILE_NOT_FOUND)),
       new Classification(new DuplicateSlugException(new Slug("taken")), UseCaseFailure.of(UseCaseFailureKind.POST_SLUG_DUPLICATED)),
       new Classification(new VersionConflictException(ID, 1, 2), UseCaseFailure.of(UseCaseFailureKind.VERSION_CONFLICT)),
       new Classification(new PostRuleViolationException(Reason.SLUG_LOCKED, "m"), UseCaseFailure.of(UseCaseFailureKind.POST_SLUG_LOCKED)),
