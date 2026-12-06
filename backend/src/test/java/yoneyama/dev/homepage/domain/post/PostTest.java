@@ -154,6 +154,7 @@ class PostTest {
   }
 
   @Test
+  @SuppressWarnings("NullAway")
   void イベントは必須の値が欠けていると作れない() {
     assertThatThrownBy(() -> new PostPublished(null, NOW)).isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> new PostEdited(ID, SLUG, null, BODY, TAGS, NOW)).isInstanceOf(NullPointerException.class);

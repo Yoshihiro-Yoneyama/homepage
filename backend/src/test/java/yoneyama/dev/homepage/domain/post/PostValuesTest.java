@@ -79,6 +79,7 @@ class PostValuesTest {
   }
 
   @Test
+  @SuppressWarnings("NullAway")
   void 値オブジェクトはnullを受け付けない() {
     assertThatThrownBy(() -> new Slug(null)).isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> new Title(null)).isInstanceOf(NullPointerException.class);

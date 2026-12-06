@@ -1,3 +1,5 @@
+import net.ltgt.gradle.errorprone.CheckSeverity
+import net.ltgt.gradle.errorprone.errorprone
 import org.jooq.meta.jaxb.ForcedType
 import org.jooq.meta.jaxb.Property
 
@@ -6,6 +8,7 @@ plugins {
   id("org.springframework.boot") version "4.2.0"
   id("io.spring.dependency-management") version "1.1.7"
   id("nu.studer.jooq") version "10.2.1"
+  id("net.ltgt.errorprone") version "5.2.0"
 }
 
 group = "yoneyama.dev"
@@ -34,6 +37,8 @@ dependencies {
   compileOnly("org.projectlombok:lombok")
   annotationProcessor("org.projectlombok:lombok")
   jooqGenerator("org.jooq:jooq-meta-extensions:3.21.9")
+  errorprone("com.google.errorprone:error_prone_core:2.53.0")
+  errorprone("com.uber.nullaway:nullaway:0.14.4")
 
   testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
   testImplementation("org.springframework.boot:spring-boot-starter-validation-test")
@@ -59,6 +64,18 @@ fun postgresImageFromCompose(): String =
   Regex("""^\s*image:\s*(postgres:\S+)\s*$""", RegexOption.MULTILINE)
     .find(composeFile.readText())?.groupValues?.get(1)
     ?: error("docker-compose.yaml に postgres の image が見つかりません")
+
+tasks.withType<JavaCompile>().configureEach {
+  options.errorprone {
+    disableAllChecks = true
+    check("NullAway", CheckSeverity.ERROR)
+    option("NullAway:JSpecifyMode", "true")
+    option("NullAway:OnlyNullMarked", "true")
+    option("NullAway:CheckOptionalEmptiness", "true")
+    option("NullAway:HandleTestAssertionLibraries", "true")
+    excludedPaths = ".*/build/generated-src/.*"
+  }
+}
 
 tasks.withType<Test> {
   useJUnitPlatform()
