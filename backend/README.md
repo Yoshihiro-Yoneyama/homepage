@@ -347,11 +347,31 @@ Id<Post> parsed = Id.of("01a22916-1e8d-792d-bc48-b77efaa4ba3c");
 
 ### null と空
 
-- パッケージごとに、`package-info.java` で JSpecify の `@NullMarked` を付けます。そのパッケージでは、null を許さないことが既定になります。null を許す箇所にだけ `@Nullable` を付けます。付け忘れは、アーキテクチャテストが検出します
-- 注釈は、コンパイル時と IDE で警告を出すだけで、実行時に null を止めません。そのため、domain のコンストラクタでは `Objects.requireNonNull` で null を拒否します。JSON の変換などで入った null も、ここで止まります
+目指すのは、Kotlin の `String` と `String?` のように、null になり得るかどうかを型で区別し、コンパイルのときに誤りを止めることです。Java では、次の 4 つを組み合わせて実現します。
+
+| 道具 | 役割 |
+|---|---|
+| JSpecify（`@NullMarked`、`@Nullable`） | null を許さないことを既定にし、許す場所にだけ印を付ける |
+| NullAway | その約束を、コンパイルのときに守らせる。違反はコンパイルエラーになる |
+| `Optional` | domain と application で、あってもなくてもよい値を型で表す |
+| `Objects.requireNonNull` | 実行時の最後の守り。JSON の変換などで入る null を止める |
+
+- パッケージごとに、`package-info.java` で JSpecify の `@NullMarked` を付けます。付け忘れは、アーキテクチャテストが検出します
+- NullAway は、Error Prone の仕組みの上で、`@NullMarked` のパッケージだけを検査します（JSpecify モード）。null を返す、`@Nullable` の値を確かめずに使う、空かもしれない `Optional` に `get()` を呼ぶ、といった誤りをコンパイルエラーにします。jOOQ の生成コードは検査しません。テストでは、AssertJ の `isNotNull()` などの検査も、null の確認として扱います
+- 注釈と NullAway は、実行時には働きません。そのため、domain のコンストラクタでは `Objects.requireNonNull` で null を拒否します。null を渡して、この守りを確かめるテストでは、そのテストのメソッドにだけ `@SuppressWarnings("NullAway")` を付けます
 - 空を許さない値は、値オブジェクトのコンストラクタで検査します（例：`Title` は空白だけの文字列を拒否する）。その型を使うことで、null でも空でもないことが保証されます
-- あってもなくてもよい値は `Optional` で表します。record の要素と戻り値には使ってよく、メソッドの引数には使いません。ただし、値がないことを状態として表せるなら、状態ごとに型を分けることを先に考えます
 - Bean Validation の `@NotBlank` などは、presentation の DTO でだけ使います。バリデーターを呼ばないと検査されないので、domain の保証には使えません
+
+あってもなくてもよい値の書き方は、層によって分けます。
+
+| 場所 | 書き方 | 理由 |
+|---|---|---|
+| domain、application の Input と Output | `Optional`（record の要素と戻り値） | 値がないかもしれないことを型に出し、使う側に扱いを書かせるため。ただし、値がないことを状態として表せるなら、状態ごとに型を分けることを先に考えます |
+| メソッドの引数 | `Optional` を使わない | 呼ぶ側が `Optional` で包む手間が増え、null の `Optional` も渡せてしまうため。必要なら、メソッドを分けます |
+| presentation の DTO（リクエストとレスポンス） | `@Nullable` | JSON の null とそのまま対応させるため。Bean Validation の `@NotNull` で必須を検査するため（`@NotNull @Nullable String` は、「読み込んだ直後は null かもしれないが、検査で必須にする」という意味です）。OpenAPI の仕様書に、必須かどうかを正しく出すため |
+| 外部との境界（設定の読み込み、保存する JSON の形、jOOQ の列） | `@Nullable` | Spring、Jackson、jOOQ が null を入れてくるため |
+
+境界では、層を進むときに変換します。controller は `Optional.ofNullable(request.end())` で Input に渡し、Output の `Optional` は `orElse(null)` でレスポンスに変えます。
 
 ### 参照透過
 
