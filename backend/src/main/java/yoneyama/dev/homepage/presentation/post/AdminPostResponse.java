@@ -10,6 +10,6 @@ public record AdminPostResponse(String id, int version, String status, String sl
 
   static AdminPostResponse from(AdminPost post) {
     return new AdminPostResponse(post.id(), post.version(), post.status(), post.slug(), post.title(), post.body(), post.tags(),
-        post.createdAt(), post.updatedAt(), post.firstPublishedAt());
+        post.createdAt(), post.updatedAt(), post.firstPublishedAt().orElse(null));
   }
 }

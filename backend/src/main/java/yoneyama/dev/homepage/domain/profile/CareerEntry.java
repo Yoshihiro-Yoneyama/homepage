@@ -2,10 +2,10 @@ package yoneyama.dev.homepage.domain.profile;
 
 import java.time.YearMonth;
 import java.util.Objects;
-import org.jspecify.annotations.Nullable;
+import java.util.Optional;
 import yoneyama.dev.homepage.domain.InvalidValueException;
 
-public record CareerEntry(YearMonth start, @Nullable YearMonth end, String organization, String role, String description) {
+public record CareerEntry(YearMonth start, Optional<YearMonth> end, String organization, String role, String description) {
 
   private static final int ORGANIZATION_MAX_LENGTH = 100;
   private static final int ROLE_MAX_LENGTH = 100;
@@ -13,12 +13,13 @@ public record CareerEntry(YearMonth start, @Nullable YearMonth end, String organ
 
   public CareerEntry {
     Objects.requireNonNull(start, "start");
+    Objects.requireNonNull(end, "end");
     Objects.requireNonNull(organization, "organization");
     Objects.requireNonNull(role, "role");
     Objects.requireNonNull(description, "description");
     organization = organization.strip();
     role = role.strip();
-    if (end != null && end.isBefore(start)) {
+    if (end.filter(month -> month.isBefore(start)).isPresent()) {
       throw new InvalidValueException("career", "経歴の終わりは始まりより前にできません");
     }
     if (organization.isEmpty() || organization.codePointCount(0, organization.length()) > ORGANIZATION_MAX_LENGTH) {

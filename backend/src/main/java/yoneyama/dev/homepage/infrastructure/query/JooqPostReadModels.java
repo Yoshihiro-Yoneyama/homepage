@@ -58,7 +58,7 @@ public class JooqPostReadModels implements PostReadModels {
         .offset(offset)
         .limit(limit)
         .fetch(row -> new AdminPostSummary(row.getId().toString(), row.getVersion(), row.getStatus(), row.getSlug(), row.getTitle(),
-            List.of(row.getTags()), row.getCreatedAt().toInstant(), row.getUpdatedAt().toInstant(), toNullableInstant(row.getFirstPublishedAt())));
+            List.of(row.getTags()), row.getCreatedAt().toInstant(), row.getUpdatedAt().toInstant(), toOptionalInstant(row.getFirstPublishedAt())));
   }
 
   @Override
@@ -67,7 +67,7 @@ public class JooqPostReadModels implements PostReadModels {
         .where(POSTS.ID.eq(id.value()))
         .fetchOptional(row -> new AdminPost(row.getId().toString(), row.getVersion(), row.getStatus(), row.getSlug(), row.getTitle(),
             row.getBody(), List.of(row.getTags()), row.getCreatedAt().toInstant(), row.getUpdatedAt().toInstant(),
-            toNullableInstant(row.getFirstPublishedAt())));
+            toOptionalInstant(row.getFirstPublishedAt())));
   }
 
   @Override
@@ -98,7 +98,7 @@ public class JooqPostReadModels implements PostReadModels {
     return publishedAt.toInstant();
   }
 
-  private static @Nullable Instant toNullableInstant(@Nullable OffsetDateTime dateTime) {
-    return dateTime == null ? null : dateTime.toInstant();
+  private static Optional<Instant> toOptionalInstant(@Nullable OffsetDateTime dateTime) {
+    return Optional.ofNullable(dateTime).map(OffsetDateTime::toInstant);
   }
 }

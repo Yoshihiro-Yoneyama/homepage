@@ -10,7 +10,7 @@ public record ProfileResponse(String name, String bio, List<Link> links, List<Ca
   static ProfileResponse from(FindProfileOutput profile) {
     return new ProfileResponse(profile.name(), profile.bio(),
         profile.links().stream().map(link -> new Link(link.label(), link.url())).toList(),
-        profile.career().stream().map(entry -> new CareerEntry(entry.start(), entry.end(), entry.organization(), entry.role(), entry.description())).toList(),
+        profile.career().stream().map(entry -> new CareerEntry(entry.start(), entry.end().orElse(null), entry.organization(), entry.role(), entry.description())).toList(),
         profile.updatedAt());
   }
 

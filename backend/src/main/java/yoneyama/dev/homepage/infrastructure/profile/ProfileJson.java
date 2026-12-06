@@ -2,6 +2,7 @@ package yoneyama.dev.homepage.infrastructure.profile;
 
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Optional;
 import org.jooq.JSONB;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.type.TypeReference;
@@ -31,7 +32,7 @@ class ProfileJson {
 
   JSONB toJson(Career career) {
     return write(career.entries().stream()
-        .map(entry -> new CareerEntryPayload(entry.start().toString(), entry.end() == null ? null : entry.end().toString(),
+        .map(entry -> new CareerEntryPayload(entry.start().toString(), entry.end().map(YearMonth::toString).orElse(null),
             entry.organization(), entry.role(), entry.description()))
         .toList());
   }
@@ -44,7 +45,7 @@ class ProfileJson {
   Career toCareer(JSONB json) {
     List<CareerEntryPayload> payloads = mapper.readValue(json.data(), new TypeReference<List<CareerEntryPayload>>() { });
     return new Career(payloads.stream()
-        .map(payload -> new CareerEntry(YearMonth.parse(payload.start()), payload.end() == null ? null : YearMonth.parse(payload.end()),
+        .map(payload -> new CareerEntry(YearMonth.parse(payload.start()), Optional.ofNullable(payload.end()).map(YearMonth::parse),
             payload.organization(), payload.role(), payload.description()))
         .toList());
   }

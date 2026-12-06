@@ -10,6 +10,6 @@ public record AdminPostSummaryResponse(String id, int version, String status, St
 
   static AdminPostSummaryResponse from(AdminPostSummary post) {
     return new AdminPostSummaryResponse(post.id(), post.version(), post.status(), post.slug(), post.title(), post.tags(),
-        post.createdAt(), post.updatedAt(), post.firstPublishedAt());
+        post.createdAt(), post.updatedAt(), post.firstPublishedAt().orElse(null));
   }
 }

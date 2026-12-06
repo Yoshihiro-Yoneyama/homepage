@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -43,8 +44,8 @@ class ProfileUseCasesTests {
     assertThat(profile.bio()).isEqualTo("# 自己紹介");
     assertThat(profile.links()).containsExactly(new FindProfileOutput.Link("GitHub", "https://github.com/Yoshihiro-Yoneyama"));
     assertThat(profile.career()).containsExactly(
-        new FindProfileOutput.CareerEntry("2018-04", "2021-03", "前の会社", "エンジニア", "Java"),
-        new FindProfileOutput.CareerEntry("2021-04", null, "今の会社", "リード", ""));
+        new FindProfileOutput.CareerEntry("2018-04", Optional.of("2021-03"), "前の会社", "エンジニア", "Java"),
+        new FindProfileOutput.CareerEntry("2021-04", Optional.empty(), "今の会社", "リード", ""));
   }
 
   @Test
@@ -67,7 +68,7 @@ class ProfileUseCasesTests {
   @Test
   void 経歴の年月の形が違えば経歴の値の違反にする() {
     SaveProfileInput input = new SaveProfileInput(0, "米山", "", List.of(),
-        List.of(new SaveProfileInput.CareerEntry("2021/04", null, "会社", "", "")));
+        List.of(new SaveProfileInput.CareerEntry("2021/04", Optional.empty(), "会社", "", "")));
 
     assertThatThrownBy(() -> saveProfile.execute(input))
         .isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("career"));
@@ -77,7 +78,7 @@ class ProfileUseCasesTests {
     return new SaveProfileInput(expectedVersion, name, "# 自己紹介",
         List.of(new SaveProfileInput.Link("GitHub", "https://github.com/Yoshihiro-Yoneyama")),
         List.of(
-            new SaveProfileInput.CareerEntry("2018-04", "2021-03", "前の会社", "エンジニア", "Java"),
-            new SaveProfileInput.CareerEntry("2021-04", null, "今の会社", "リード", "")));
+            new SaveProfileInput.CareerEntry("2018-04", Optional.of("2021-03"), "前の会社", "エンジニア", "Java"),
+            new SaveProfileInput.CareerEntry("2021-04", Optional.empty(), "今の会社", "リード", "")));
   }
 }

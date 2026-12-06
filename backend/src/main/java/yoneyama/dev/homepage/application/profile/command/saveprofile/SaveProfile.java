@@ -49,8 +49,7 @@ public class SaveProfile {
   }
 
   private static CareerEntry toCareerEntry(SaveProfileInput.CareerEntry entry) {
-    String end = entry.end();
-    return new CareerEntry(parseYearMonth(entry.start()), end == null ? null : parseYearMonth(end),
+    return new CareerEntry(parseYearMonth(entry.start()), entry.end().map(SaveProfile::parseYearMonth),
         entry.organization(), entry.role(), entry.description());
   }
 

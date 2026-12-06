@@ -3,6 +3,7 @@ package yoneyama.dev.homepage.presentation.profile;
 import static java.util.Objects.requireNonNull;
 
 import jakarta.validation.Valid;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -36,7 +37,7 @@ public class AdminProfileController {
             .map(link -> new SaveProfileInput.Link(requireNonNull(link.label()), requireNonNull(link.url())))
             .toList(),
         requireNonNull(request.career()).stream()
-            .map(entry -> new SaveProfileInput.CareerEntry(requireNonNull(entry.start()), entry.end(),
+            .map(entry -> new SaveProfileInput.CareerEntry(requireNonNull(entry.start()), Optional.ofNullable(entry.end()),
                 requireNonNull(entry.organization()), requireNonNull(entry.role()), requireNonNull(entry.description())))
             .toList());
     return new SaveProfileResponse(saveProfile.execute(input).version());

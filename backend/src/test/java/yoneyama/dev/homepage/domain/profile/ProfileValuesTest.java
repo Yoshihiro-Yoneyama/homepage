@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.YearMonth;
 import java.util.Collections;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -66,22 +67,22 @@ class ProfileValuesTest {
 
   @Test
   void 経歴は終わりのない今の経歴を受け付け終わりが始まりより前なら受け付けない() {
-    assertThat(new CareerEntry(APRIL_2020, null, "会社", "エンジニア", "").end()).isNull();
-    assertThatNoException().isThrownBy(() -> new CareerEntry(APRIL_2020, APRIL_2020, "会社", "", ""));
-    assertInvalid("career", () -> new CareerEntry(APRIL_2020, APRIL_2020.minusMonths(1), "会社", "", ""));
+    assertThat(new CareerEntry(APRIL_2020, Optional.empty(), "会社", "エンジニア", "").end()).isEmpty();
+    assertThatNoException().isThrownBy(() -> new CareerEntry(APRIL_2020, Optional.of(APRIL_2020), "会社", "", ""));
+    assertInvalid("career", () -> new CareerEntry(APRIL_2020, Optional.of(APRIL_2020.minusMonths(1)), "会社", "", ""));
   }
 
   @Test
   void 経歴の組織は1から100文字で役割は100文字まで説明は1000文字まで() {
-    assertInvalid("career", () -> new CareerEntry(APRIL_2020, null, " ", "", ""));
-    assertInvalid("career", () -> new CareerEntry(APRIL_2020, null, "あ".repeat(101), "", ""));
-    assertInvalid("career", () -> new CareerEntry(APRIL_2020, null, "会社", "あ".repeat(101), ""));
-    assertInvalid("career", () -> new CareerEntry(APRIL_2020, null, "会社", "", "あ".repeat(1_001)));
+    assertInvalid("career", () -> new CareerEntry(APRIL_2020, Optional.empty(), " ", "", ""));
+    assertInvalid("career", () -> new CareerEntry(APRIL_2020, Optional.empty(), "あ".repeat(101), "", ""));
+    assertInvalid("career", () -> new CareerEntry(APRIL_2020, Optional.empty(), "会社", "あ".repeat(101), ""));
+    assertInvalid("career", () -> new CareerEntry(APRIL_2020, Optional.empty(), "会社", "", "あ".repeat(1_001)));
   }
 
   @Test
   void 経歴は30件まで() {
-    CareerEntry entry = new CareerEntry(APRIL_2020, null, "会社", "", "");
+    CareerEntry entry = new CareerEntry(APRIL_2020, Optional.empty(), "会社", "", "");
     assertThatNoException().isThrownBy(() -> new Career(Collections.nCopies(30, entry)));
     assertInvalid("career", () -> new Career(Collections.nCopies(31, entry)));
   }

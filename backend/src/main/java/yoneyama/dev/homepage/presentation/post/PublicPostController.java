@@ -2,6 +2,7 @@ package yoneyama.dev.homepage.presentation.post;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +29,7 @@ public class PublicPostController {
   public PublishedPostListResponse list(
       @RequestParam(defaultValue = "1") @Min(1) @Max(Page.MAX_NUMBER) int page,
       @RequestParam(required = false) @Nullable String tag) {
-    ListPublishedPostsOutput output = listPublishedPosts.execute(new ListPublishedPostsInput(page, tag));
+    ListPublishedPostsOutput output = listPublishedPosts.execute(new ListPublishedPostsInput(page, Optional.ofNullable(tag)));
     return new PublishedPostListResponse(output.posts().stream().map(PublishedPostSummaryResponse::from).toList(), output.hasNext());
   }
 

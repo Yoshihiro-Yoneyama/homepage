@@ -1,6 +1,11 @@
 package yoneyama.dev.homepage.application.post.query.listpublishedposts;
 
-import org.jspecify.annotations.Nullable;
+import java.util.Objects;
+import java.util.Optional;
 
-public record ListPublishedPostsInput(int page, @Nullable String tag) {
+public record ListPublishedPostsInput(int page, Optional<String> tag) {
+
+  public ListPublishedPostsInput {
+    Objects.requireNonNull(tag, "tag");
+  }
 }

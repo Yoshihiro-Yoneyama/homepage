@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -113,7 +114,7 @@ class PostQueriesTests {
     append(unpublished, 2, new PostUnpublished(unpublished, Instant.parse("2026-12-05T00:00:00Z")));
     drain();
 
-    ListPublishedPostsOutput output = listPublishedPosts.execute(new ListPublishedPostsInput(1, tag));
+    ListPublishedPostsOutput output = listPublishedPosts.execute(new ListPublishedPostsInput(1, Optional.of(tag)));
 
     assertThat(output.posts()).extracting(PublishedPostSummary::slug).containsExactly(slugOf(newer), slugOf(older));
     assertThat(output.hasNext()).isFalse();
@@ -126,7 +127,7 @@ class PostQueriesTests {
     publishedPost(uniqueTag(), DRAFTED_AT);
     drain();
 
-    ListPublishedPostsOutput output = listPublishedPosts.execute(new ListPublishedPostsInput(1, tag.toUpperCase()));
+    ListPublishedPostsOutput output = listPublishedPosts.execute(new ListPublishedPostsInput(1, Optional.of(tag.toUpperCase())));
 
     assertThat(output.posts()).extracting(PublishedPostSummary::slug).containsExactly(slugOf(tagged));
     assertThat(output.posts().getFirst().tags()).containsExactly(tag);
@@ -138,8 +139,8 @@ class PostQueriesTests {
     IntStream.range(0, Page.SIZE + 1).forEach(index -> publishedPost(tag, DRAFTED_AT.plusSeconds(index)));
     drain();
 
-    ListPublishedPostsOutput first = listPublishedPosts.execute(new ListPublishedPostsInput(1, tag));
-    ListPublishedPostsOutput second = listPublishedPosts.execute(new ListPublishedPostsInput(2, tag));
+    ListPublishedPostsOutput first = listPublishedPosts.execute(new ListPublishedPostsInput(1, Optional.of(tag)));
+    ListPublishedPostsOutput second = listPublishedPosts.execute(new ListPublishedPostsInput(2, Optional.of(tag)));
 
     assertThat(first.posts()).hasSize(Page.SIZE);
     assertThat(first.hasNext()).isTrue();

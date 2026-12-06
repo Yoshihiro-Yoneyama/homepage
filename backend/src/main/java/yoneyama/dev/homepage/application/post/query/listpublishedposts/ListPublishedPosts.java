@@ -16,10 +16,10 @@ public class ListPublishedPosts {
 
   @Transactional(readOnly = true)
   public ListPublishedPostsOutput execute(ListPublishedPostsInput input) {
-    String tag = input.tag();
-    Page<PublishedPostSummary> page = tag == null
-        ? Page.fetch(input.page(), readModels::listPublished)
-        : Page.fetch(input.page(), (offset, limit) -> readModels.listPublishedByTag(new Tag(tag), offset, limit));
+    Page<PublishedPostSummary> page = input.tag()
+        .map(Tag::new)
+        .map(tag -> Page.fetch(input.page(), (offset, limit) -> readModels.listPublishedByTag(tag, offset, limit)))
+        .orElseGet(() -> Page.fetch(input.page(), readModels::listPublished));
     return new ListPublishedPostsOutput(page.items(), page.hasNext());
   }
 }
