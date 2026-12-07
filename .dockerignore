@@ -6,4 +6,8 @@ backend/.gradle
 backend/.idea
 frontend/node_modules
 frontend/dist
+frontend/build
+frontend/.react-router
+frontend/tools/openapi/node_modules
+frontend/src/shared/api/schema.d.ts
 **/.DS_Store
