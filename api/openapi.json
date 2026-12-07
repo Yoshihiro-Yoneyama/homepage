@@ -782,7 +782,7 @@
             "description" : "Problem Details（RFC 9457）。種類は code で表す"
           }
         },
-        "tags" : [ "profile-controller" ]
+        "tags" : [ "public-profile-controller" ]
       }
     }
   },

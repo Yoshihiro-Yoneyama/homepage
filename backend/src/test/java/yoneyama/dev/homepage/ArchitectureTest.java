@@ -19,18 +19,27 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.lang.reflect.AnnotatedElement;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 import org.jspecify.annotations.NullMarked;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import yoneyama.dev.homepage.domain.post.PostRepository;
 
 @AnalyzeClasses(packages = "yoneyama.dev.homepage", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
+
+  private static final String ADMIN_API_PREFIX = "/api/admin/";
 
   @ArchTest
   static final ArchRule 生成コード以外のすべてのパッケージにNullMarkedが付いている = classes()
@@ -100,6 +109,47 @@ class ArchitectureTest {
       .that().resideInAPackage("yoneyama.dev.homepage.application..")
       .and().areAnnotatedWith(Service.class)
       .should(haveOnlyExecuteAsPublicMethod());
+
+  @ArchTest
+  static final ArchRule 名前がAdminのコントローラーはapi_adminの下だけにAPIを置く = classes()
+      .that().areAnnotatedWith(RestController.class)
+      .and().haveSimpleNameStartingWith("Admin")
+      .should(mapEveryPath("under " + ADMIN_API_PREFIX, path -> path.startsWith(ADMIN_API_PREFIX)));
+
+  @ArchTest
+  static final ArchRule 名前がPublicのコントローラーはapi_adminの下にAPIを置かない = classes()
+      .that().areAnnotatedWith(RestController.class)
+      .and().haveSimpleNameStartingWith("Public")
+      .should(mapEveryPath("outside " + ADMIN_API_PREFIX, path -> !path.startsWith(ADMIN_API_PREFIX)));
+
+  private static ArchCondition<JavaClass> mapEveryPath(String description, Predicate<String> allowed) {
+    return new ArchCondition<>("map every path " + description) {
+      @Override
+      public void check(JavaClass javaClass, ConditionEvents events) {
+        List<String> violations = requestPaths(javaClass.reflect()).stream().filter(allowed.negate()).toList();
+        events.add(new SimpleConditionEvent(javaClass, violations.isEmpty(),
+            javaClass.getSimpleName() + " のパスが規則に合わない: " + violations));
+      }
+    };
+  }
+
+  private static List<String> requestPaths(Class<?> controller) {
+    List<String> prefixes = mergedRequestMapping(controller)
+        .map(mapping -> pathsOf(mapping))
+        .orElseGet(() -> List.of(""));
+    return Arrays.stream(controller.getDeclaredMethods())
+        .flatMap(method -> mergedRequestMapping(method).stream())
+        .flatMap(mapping -> prefixes.stream().flatMap(prefix -> pathsOf(mapping).stream().map(path -> prefix + path)))
+        .toList();
+  }
+
+  private static Optional<RequestMapping> mergedRequestMapping(AnnotatedElement element) {
+    return Optional.ofNullable(AnnotatedElementUtils.findMergedAnnotation(element, RequestMapping.class));
+  }
+
+  private static List<String> pathsOf(RequestMapping mapping) {
+    return mapping.path().length == 0 ? List.of("") : List.of(mapping.path());
+  }
 
   private static ArchCondition<JavaClass> haveOnlyExecuteAsPublicMethod() {
     return new ArchCondition<>("have only execute as public method") {

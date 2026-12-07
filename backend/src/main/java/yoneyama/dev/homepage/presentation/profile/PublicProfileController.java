@@ -7,7 +7,7 @@ import yoneyama.dev.homepage.application.profile.query.findprofile.FindProfile;
 
 @RestController
 @RequiredArgsConstructor
-public class ProfileController {
+public class PublicProfileController {
 
   private final FindProfile findProfile;
 

@@ -518,6 +518,14 @@ application/
 - 管理者の `addIfLoginIdIsUnused` は、最初の管理者を作るための例外的なメソッドです。同じログイン ID があればエラーにせず何もしないという振る舞いを、名前で示しています。管理者の情報を変更する機能を作るときに `save` を足し、そのときにこのメソッドを残すかを見直します
 - プロジェクションがリードモデルを書き換える処理は、リポジトリではありません。application の `<集約>/projection` に置くインターフェースとして作ります。リードモデルは作り直せる使い捨てのデータなので、集約のリポジトリと同じ規則は当てはめません
 
+### コントローラーの分け方
+
+同じ集約でも、公開用と管理用でコントローラーを分けます（例：`PublicPostController` と `AdminPostController`、`PublicProfileController` と `AdminProfileController`）。
+
+- **使う人と認証が違う**：公開用は誰でも、管理用はログインした管理者だけが使います。認証は、`SecurityConfiguration` が「`/api/admin/**` はログインが必要」とパスで決めています。管理用のコントローラーはクラス全体を `/api/admin/` の下に置くので、管理用の API を、うっかり認証のないパスに作ることを防げます
+- **返す内容が違う**：公開用は、下書きを見せず、ID とバージョンも返しません。読み取りのユースケースも分けています（`ListPublishedPosts` と `ListAdminPosts`）
+- **名前で役割を示す**：公開用は `Public`、管理用は `Admin` で名前を始めます。名前とパスが食い違わないことを、アーキテクチャテストで確かめます
+
 ### 依存のルール
 
 - **domain は他のレイヤーに依存しません。** Spring や jOOQ のクラスも使いません。リポジトリはインターフェースだけを domain に置き、infrastructure で実装します
@@ -539,6 +547,7 @@ application/
 | ユースケースどうしの独立 | `application.<集約>.<command か query か projection>.<ユースケース>` のパッケージは、互いに依存しない |
 | ユースケースの置き場所 | application の `@Service` は、`command`、`query`、`projection` のどれかの下のユースケースのディレクトリに置く |
 | ユースケースの形 | ユースケースの公開メソッドは `execute` だけ |
+| コントローラーの名前とパス | `@RestController` のうち、名前が `Admin` で始まるものは、すべての API を `/api/admin/` の下に置く。名前が `Public` で始まるものは、`/api/admin/` の下に API を置かない。管理用の API を、認証のないパスに作ってしまう事故を防ぐ |
 | 記事の query の読み先 | `application.post.query` は `PostRepository` を使わない。記事の query は、リードモデルだけを読む |
 | jOOQ の生成コードの範囲 | jOOQ の生成コードを使えるのは、infrastructure だけ |
 | domain の参照透過 | domain は、`java.time` の `now`、`System.currentTimeMillis`、`System.nanoTime`、`UUID.randomUUID` を呼ばず、`Clock` と乱数のクラスを使わない |
