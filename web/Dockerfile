@@ -1,5 +1,5 @@
 # Node.jsの公式イメージを使用して、Alpine Linuxベースの軽量な環境を構築
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 
 # 依存関係のインストール
