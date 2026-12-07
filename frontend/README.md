@@ -29,11 +29,13 @@ homepage の画面です。React と TypeScript で作り、Vite でビルドし
 ## 起動
 
 ```shell
+npm run setup:tools   # 初回と、tools/openapi の依存が変わったとき
 npm ci
 npm run dev
 ```
 
 - 開発用のサーバーは、`/api` へのリクエストを backend（`http://localhost:8080`）に転送します。backend は IntelliJ か `docker compose` で先に起動します
+- **API の型の生成は、`tools/openapi/` に分けています**：openapi-typescript は TypeScript 5 を必要としますが、画面は TypeScript 7 を使います。npm は、同じパッケージの 2 つの版を、ほかのパッケージの都合で並べて入れられません。そのため、型の生成だけを、自分の `package.json` と lock ファイルを持つ `tools/openapi/` に入れています。openapi-typescript が TypeScript 7 に対応したら、画面の依存に戻します
 - API の型は、`npm run generate:api` で `api/openapi.json` から作ります。`npm run dev` と `npm run build` の前にも自動で作ります。生成した型（`src/shared/api/schema.d.ts`）は Git で管理しません
 
 ## 検査とテスト
@@ -44,7 +46,8 @@ npm test        # Vitest
 ```
 
 - `npm run build` は、最初に `npm run check` を流します。検査に通らないコードは、Docker のビルドで止まり、Pi に載りません
-- CI（GitHub Actions）でも、push とプルリクエストのたびに、同じ検査とテストを流します
+- CI（GitHub Actions、`.github/workflows/frontend.yml`）でも、push とプルリクエストのたびに、同じ検査、ビルド、テストを流します。`frontend/`、`api/`、`web/` が変わったときだけ動きます
+- **API は MSW で偽の応答にします**：テストの中で、API ごとに返す応答を決めます。応答の型は、生成した型（`components["schemas"][...]`）で書き、仕様書とずれないようにします。対応する偽の応答がないリクエストは、テストを失敗させます（`onUnhandledFrame: "error"`）。本物の backend にはつなぎません
 
 ## 設計（FSD）
 
@@ -88,6 +91,7 @@ src/
 ## API の呼び出し
 
 - **型は `api/openapi.json` から生成します**：手で型を書きません。backend の API が変わったら、`api/openapi.json` の差分を見て、画面を直します
+- **`fetch` は、呼ぶたびに `globalThis.fetch` を読みます**（`shared/api/client.ts`）：openapi-fetch は、作ったときの `fetch` を覚えてしまいます。テストでは MSW があとから `fetch` を差し替えるので、覚えた `fetch` のままだと、偽の応答を通らずに本物の通信に出てしまいます
 - **null の扱い**：応答の項目は、すべて必須です。null になり得る項目だけが `string | null` のような型になります。backend の `@Nullable` と同じ意味です
 - **エラー**：失敗した応答は、Problem Details（`application/problem+json`）です。画面は `code`（例：`VERSION_CONFLICT`）からメッセージを作ります。backend は `detail` を返しません
 - **楽観ロック**：記事やプロフィールを読んだときの `ETag` を覚えておき、変更するときに `If-Match` で渡します。412 の `VERSION_CONFLICT` なら、「ほかで変更されました。読み込み直してください」と表示します
