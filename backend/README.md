@@ -85,6 +85,19 @@ docker compose up -d --build
 - 状態を変える操作は、`/publish` のように操作ごとのパスにします。パスが、ユースケースとイベントの名前に対応します
 - 失敗したときの応答は、「エラー」の節を参照してください
 
+### API の仕様書（OpenAPI）
+
+API の仕様書を、OpenAPI 3.1 の形で `api/openapi.json`（リポジトリの直下）に置きます。画面は、この仕様書から TypeScript の型を生成して API を呼びます。
+
+- **版**：3.1 です。null になり得ることを、JSON Schema と同じ書き方（`type` に `null` を含める）で表せるためです。3.2 は、使っている springdoc、swagger-core、openapi-typescript が、まだ対応していません
+- **生成のしかた**：springdoc が、controller と、リクエストとレスポンスの record から生成します。`./gradlew updateOpenApi` で書き出します
+- **ずれの検出**：`OpenApiSpecTests` が、今のコードから生成した仕様書と、コミット済みの `api/openapi.json` を比べます。違えばテストが失敗します。API を変えたら、`./gradlew updateOpenApi` を実行して、仕様書も一緒にコミットします。仕様書の差分で、API の変化を確かめられます
+- **必須と null**：レスポンスの項目は、JSON に必ず出るので、すべて必須です。`@Nullable` の項目だけ、型に `null` を足します（例：`"type": ["string", "null"]`）。リクエストの項目も、すべて必須として書きます。`@Nullable` で `@NotNull` のない項目（経歴の終わりの年月）だけが、`null` を送れます。生成される TypeScript の型は、`end: string | null` のような形になります
+- **エラー**：すべての API の `default` の応答に、Problem Details（`application/problem+json`）の `Problem` を書きます。`code` には `ApiError` の一覧を、`errors` には項目ごとのエラーを書きます
+- **認証**：管理用の API（`/api/admin/**` と `/api/logout`）には、セッションの Cookie（`SESSION`）を書きます。GET 以外には、CSRF のヘッダー（`X-CSRF-TOKEN`）も書きます。ログアウトは Spring Security が受け付けるので、springdoc は見つけられません。仕様書には手で足しています
+- **本番では公開しません**：`/v3/api-docs` は、`springdoc.api-docs.enabled` を `false` にして無効にしています。テストのときだけ有効にします。Swagger UI は入れていません。API の一覧を外に見せて、攻撃の手がかりを与えないためです。`ApiDocsExposureTests` が、本番の設定で 404 になることを確かめます
+- **リポジトリを公開しても問題ありません**：仕様書に書かれているのは、ソースコードから分かることと同じです。秘密の値や個人情報は入りません
+
 ### 記事の参照
 
 - **ページ分け**：一覧は 1 ページ 20 件で、`page`（1 から 1000、省略すると 1）で指定します。件数は API から変えられません。応答は `{ posts, hasNext }` で、全体の件数は数えません
