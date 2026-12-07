@@ -1,0 +1,9 @@
+{
+  "name": "homepage-openapi-typegen",
+  "private": true,
+  "description": "openapi-typescript は TypeScript 5 を必要とするので、画面の TypeScript 7 と分けて入れる",
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}
