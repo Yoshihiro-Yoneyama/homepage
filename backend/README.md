@@ -64,24 +64,28 @@ docker compose up -d --build
 | POST | `/api/logout` | 必要 | ログアウト（セッションを破棄） | 204 |
 | GET | `/api/admin/session` | 必要 | ログイン中かを確かめ、CSRF トークン `{ headerName, token }` を返す。管理画面を読み込み直したときに使う | 200 |
 | POST | `/api/admin/posts` | 必要 | 記事を下書きとして作る。本文は `{ slug, title, body, tags }` | 201 |
-| PUT | `/api/admin/posts/{id}` | 必要 | 記事を編集する。本文は `{ version, slug, title, body, tags }` | 200 |
-| POST | `/api/admin/posts/{id}/publish` | 必要 | 記事を公開する。本文は `{ version }` | 200 |
-| POST | `/api/admin/posts/{id}/unpublish` | 必要 | 記事を非公開にする。本文は `{ version }` | 200 |
-| DELETE | `/api/admin/posts/{id}?version={version}` | 必要 | 記事を削除する | 200 |
+| PUT | `/api/admin/posts/{id}` | 必要 | 記事を編集する。`If-Match` が必要。本文は `{ slug, title, body, tags }` | 200 |
+| POST | `/api/admin/posts/{id}/publish` | 必要 | 記事を公開する。`If-Match` が必要。本文はなし | 200 |
+| POST | `/api/admin/posts/{id}/unpublish` | 必要 | 記事を非公開にする。`If-Match` が必要。本文はなし | 200 |
+| DELETE | `/api/admin/posts/{id}` | 必要 | 記事を削除する。`If-Match` が必要 | 200 |
 | GET | `/api/admin/posts?page={page}&minPosition={position}` | 必要 | 削除していないすべての記事の一覧。状態を含み、更新日時の新しい順 | 200 |
-| GET | `/api/admin/posts/{id}?minPosition={position}` | 必要 | 編集画面用の記事 1 件。本文とバージョンを含む | 200 |
+| GET | `/api/admin/posts/{id}?minPosition={position}` | 必要 | 編集画面用の記事 1 件。本文とバージョンを含む。バージョンを `ETag` でも返す | 200 |
 | GET | `/api/admin/read-models/posts?minPosition={position}` | 必要 | 記事のリードモデルの状態だけを、待たずに返す | 200 |
 | GET | `/api/posts?page={page}&tag={tag}` | 不要 | 公開中の記事の一覧。最初に公開した日時の新しい順。`tag` で絞り込める | 200 |
 | GET | `/api/posts/{slug}` | 不要 | 公開中の記事 1 件。本文を含む | 200 |
 | GET | `/api/profile` | 不要 | プロフィール。まだ登録していなければ 404 | 200 |
-| GET | `/api/admin/profile` | 必要 | 編集画面用のプロフィール。`{ version, profile }` | 200 |
-| PUT | `/api/admin/profile` | 必要 | プロフィールの登録と更新。本文は `{ version, name, bio, links, career }`。初めてなら `version` は 0 | 200 |
+| GET | `/api/admin/profile` | 必要 | 編集画面用のプロフィール。`{ version, profile }`。バージョンを `ETag` でも返す | 200 |
+| PUT | `/api/admin/profile` | 必要 | プロフィールの登録と更新。初めては `If-None-Match: *`、更新は `If-Match` が必要。本文は `{ name, bio, links, career }` | 200 |
 
 - API のパスは `/api` で始めます。管理用の API は `/api/admin` の下に置き、まとめて認証で守ります
 - 記事のコマンドは、成功すると `{ id, version, position }` を返します。`version` は操作したあとの記事のバージョン、`position` は追記したイベントのイベントストアでの通し番号です。追記するイベントがなかったとき（公開中の記事をもう一度公開したときなど）は、`position` は 0 です
 - 記事を作ると、201 と `Location` ヘッダーで記事の URL（`/api/admin/posts/{id}`）を返します。`Location` は記事の場所だけを示し、`minPosition` を含みません。作った直後に読むときは、応答の `position` を `minPosition` に付けます
-- 記事の作成以外のコマンドには、画面が表示している記事のバージョンを渡します。表示したあとにほかで変更されていれば、`VERSION_CONFLICT` になります。古い画面のまま保存して、新しい内容を黙って上書きするのを防ぐためです。画面は、コマンドが返した `version` を次の操作で渡します
-- 削除のバージョンは、クエリパラメーターで渡します。DELETE の本文は、プロキシなどで捨てられることがあるためです
+- **楽観ロックは、HTTP の条件付きリクエストで行います**：記事やプロフィールを読む API と、変更する API は、今のバージョンを `ETag` ヘッダー（例：`"3"`）で返します。変更する API には、画面が読んだときの `ETag` を `If-Match` ヘッダーで渡します。表示したあとにほかで変更されていれば、412 の `VERSION_CONFLICT` になります。古い画面のまま保存して、新しい内容を黙って上書きするのを防ぐためです。画面は、応答の `ETag` を次の操作の `If-Match` に渡します
+- **`If-Match` がなければ 428 の `PRECONDITION_REQUIRED` です**：バージョンを確かめずに上書きする操作を受け付けないためです
+- **`If-Match` は、`"1"` 以上の整数の強い ETag だけを受け付けます**：`W/"3"`（弱い ETag）、`*`、複数の ETag、引用符のない値、`"0"` は、400 の `VALIDATION_FAILED`（項目は `If-Match`）です。`"0"` を受け付けると、プロフィールの初めての登録と区別できなくなるためです
+- **プロフィールを初めて作るときは `If-None-Match: *` です**：HTTP の「まだ存在しないときだけ作る」という意味です。すでにあれば 412 です。`If-Match` と `If-None-Match` を両方渡すと、400 です
+- **バージョンを本文にもヘッダーにも書かない**：リクエストの本文には、バージョンを書きません。両方にあると、どちらを信じるかで迷うためです。応答の本文の `version` は、画面での表示用に残しています
+- **バージョンをクエリパラメーターや本文で渡さないので、DELETE も本文が要りません**：DELETE の本文は、プロキシなどで捨てられることがあります
 - 状態を変える操作は、`/publish` のように操作ごとのパスにします。パスが、ユースケースとイベントの名前に対応します
 - 失敗したときの応答は、「エラー」の節を参照してください
 
@@ -122,7 +126,7 @@ API の仕様書を、OpenAPI 3.1 の形で `api/openapi.json`（リポジトリ
 - 画面は、コマンドが返した `position` を、次の参照の `minPosition` に渡します。参照は、反映されるまで最大 1 秒待ってから返します。普段は待たずに `CAUGHT_UP` になります
 - 1 秒で追いつかなければ、エラーにせず、今あるデータを `LAGGING` と一緒に返します。画面は「保存した内容を反映しています」と表示し、`GET /api/admin/read-models/posts?minPosition=...` を 1〜2 秒ごとに呼びます。`CAUGHT_UP` になったら「更新があります」とボタンを出し、押されたら読み込み直します。編集中の内容が勝手に入れ替わらないよう、自動では読み込み直しません
 - 止まっていれば、待たずに `HALTED` を返します。画面は「反映が止まっています」と表示します
-- 古いデータのまま編集して保存しても、バージョンが合わないので `VERSION_CONFLICT` になります。新しい内容を黙って上書きすることはありません
+- 古いデータのまま編集して保存しても、`If-Match` のバージョンが合わないので `VERSION_CONFLICT` になります。新しい内容を黙って上書きすることはありません
 - 1 件の参照で記事が見つからないとき、追いついていなければ `READ_MODEL_LAGGING` か `READ_MODEL_HALTED`（503）を返します。作ったばかりでまだ反映されていないだけかもしれないためです。追いついているのに見つからなければ `POST_NOT_FOUND` です
 
 ## エラー
@@ -156,7 +160,8 @@ API の仕様書を、OpenAPI 3.1 の形で `api/openapi.json`（リポジトリ
 | 409 | `POST_SLUG_LOCKED` | 公開したことのある記事の slug を変えようとした |
 | 409 | `POST_NOT_PUBLISHED` | 下書きの記事を非公開にしようとした |
 | 409 | `POST_DELETED` | 削除した記事を操作しようとした |
-| 409 | `VERSION_CONFLICT` | 画面が表示したあとに、ほかで変更された |
+| 412 | `VERSION_CONFLICT` | `If-Match` のバージョンが今のバージョンと違う。画面が表示したあとに、ほかで変更された。`If-None-Match: *` で作ろうとしたが、すでにある |
+| 428 | `PRECONDITION_REQUIRED` | 変更する API に `If-Match`（プロフィールでは `If-Match` か `If-None-Match`）がない |
 | 503 | `READ_MODEL_LAGGING` | 管理用の 1 件の参照で、記事がまだリードモデルに反映されていない |
 | 503 | `READ_MODEL_HALTED` | 管理用の 1 件の参照で、記事が見つからず、プロジェクションが止まっている |
 | 500 | `INTERNAL_ERROR` | 予期しないエラー。詳細はログにだけ残す |
@@ -318,7 +323,7 @@ stateDiagram-v2
 - **メールアドレスは載せません**：公開ページに載せると、収集されてスパムが届くためです。連絡先は、SNS や GitHub のリンクで代わりにします。`mailto:` のリンクも受け付けません
 - **写真は、画像を扱うときに足します**：保存先、サイズの制限、撮影場所などのメタデータ（EXIF）の削除を、画像の扱いとまとめて決めるためです
 - **1 件だけ**：テーブルの主キーを `id = 1` に固定する CHECK 制約で、2 件目を作れないようにしています。集約は ID を持ちません
-- **楽観ロック**：保存するときに、画面が読んだときのバージョンを渡します。まだ登録していなければ 0 です。違えば `VERSION_CONFLICT` です。同時に初めて保存しても、2 つ目は主キーの重複で書き込めず、`VERSION_CONFLICT` になります
+- **楽観ロック**：保存するときに、画面が読んだときのバージョンを `If-Match` で渡します。まだ登録していなければ、代わりに `If-None-Match: *` を渡します（application には、期待するバージョン 0 として渡ります）。違えば `VERSION_CONFLICT` です。同時に初めて保存しても、2 つ目は主キーの重複で書き込めず、`VERSION_CONFLICT` になります
 - **リンクと経歴は JSONB の列**：プロフィールはいつも全体を一緒に読み書きするので、別のテーブルに分けません。保存した JSON は、読むときに値オブジェクトで検査します
 
 ### ID
@@ -610,7 +615,7 @@ sequenceDiagram
   3. slug を登録する
   4. イベントを、バージョンを 1 ずつ増やしながら書き込む
 - **トランザクションの強制**：`append` は `@Transactional(propagation = MANDATORY)` です。トランザクションの外で呼ぶと例外になります。advisory lock は、トランザクションの外ではすぐに外れてしまうためです。トランザクションは、application のコマンドが始めます
-- **楽観ロック**：期待するバージョンと今のバージョンが違えば、`VersionConflictException` を投げ、409 の `VERSION_CONFLICT` を返します。ロックの中で確かめるので、確かめてから書くまでの間に、ほかの書き込みは割り込めません。`(aggregate_id, version)` の一意制約は、確認をすり抜けたときの最後の安全策として残します
+- **楽観ロック**：期待するバージョンと今のバージョンが違えば、`VersionConflictException` を投げ、412 の `VERSION_CONFLICT` を返します。ロックの中で確かめるので、確かめてから書くまでの間に、ほかの書き込みは割り込めません。`(aggregate_id, version)` の一意制約は、確認をすり抜けたときの最後の安全策として残します
 - **イベントの種類の名前**：Java のクラス名をそのまま使わず、変わらない名前（例：`PostPublished`）を付けます。クラス名を変えても、過去のイベントを読めるようにするためです
 - **イベントの形を変えるとき**：過去のイベントは書き換えず、`event_version` を上げます。読み込むときに、古い版を新しい版に変換（アップキャスト）します
 - **シリアライズ**：payload は Jackson 3 で JSON にします。domain のイベントをそのまま JSON にはせず、infrastructure の payload 専用の record（プリミティブな項目だけを持つ）に変換してから JSON にします。domain のクラスを変えても、保存した JSON の形が変わらないようにするためです
