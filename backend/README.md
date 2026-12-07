@@ -54,6 +54,18 @@ docker compose up -d --build
 - **Gradle Wrapper の確認**：`gradle/actions/setup-gradle` が、`gradle-wrapper.jar` が正規のものかを確かめます
 - **失敗したとき**：テストの結果のレポートを、7 日間アーティファクトとして残します
 
+### ランタイムの版の見張り
+
+`.github/workflows/runtime-support.yml` が、毎月 1 日に、Node.js、Java（Temurin）、PostgreSQL の版を確かめます。Dependabot は、これらのメジャーの更新を提案しない設定にしているので、その代わりの見張りです。
+
+- **確かめること**：リポジトリで使っている版（`web/Dockerfile`、`backend/Dockerfile`、`docker-compose.yaml`）と、[endoflife.date](https://endoflife.date) のサポート期間を比べます（`.github/scripts/check_runtime_support.py`）
+  - Node.js と Java は、新しい LTS の版が使えるようになったら知らせます。LTS でない版（Node の奇数の版、Java の 26 や 27 など）は知らせません
+  - PostgreSQL は、新しいメジャーの版が出たら知らせます
+  - どれも、今の版のサポートが 180 日以内に終わるなら知らせます
+- **知らせ方**：GitHub の Issue を作ります。同じ題名の Issue が開いていれば、作りません。Issue を見たら、リリースノートを確かめてから、手で上げます
+- **権限**：このワークフローだけが、Issue を作る権限（`issues: write`）を持ちます。決まった時間に動くだけなので、外部のプルリクエストのコードは動きません
+- **手で動かす**：GitHub の Actions の画面から、`workflow_dispatch` で今すぐ確かめられます。手元では `python3 .github/scripts/check_runtime_support.py --dry-run` で、Issue を作らずに結果だけを表示します
+
 ### Dependabot
 
 `.github/dependabot.yml` で、依存の更新を週に 1 回、プルリクエストで提案させます。プルリクエストのテストは、CI が流します。
