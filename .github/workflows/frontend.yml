@@ -1,0 +1,48 @@
+name: frontend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - frontend/**
+      - api/**
+      - web/**
+      - .github/workflows/frontend.yml
+      - "!**/*.md"
+  pull_request:
+    paths:
+      - frontend/**
+      - api/**
+      - web/**
+      - .github/workflows/frontend.yml
+      - "!**/*.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - name: Install
+        run: |
+          npm run setup:tools
+          npm ci
+      - name: Build (Biome, TypeScript, Steiger, then React Router build)
+        run: npm run build
+      - name: Test
+        run: npm test
