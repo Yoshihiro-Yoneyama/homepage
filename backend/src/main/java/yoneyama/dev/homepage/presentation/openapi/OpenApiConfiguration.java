@@ -5,6 +5,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.PathItem.HttpMethod;
+import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
@@ -21,11 +23,15 @@ import io.swagger.v3.oas.models.servers.Server;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import yoneyama.dev.homepage.presentation.error.ApiError;
 import yoneyama.dev.homepage.presentation.error.InvalidField;
+import yoneyama.dev.homepage.presentation.http.ReturnsEntityTag;
 
 @Configuration(proxyBeanMethods = false)
 public class OpenApiConfiguration {
@@ -46,6 +52,34 @@ public class OpenApiConfiguration {
         .components(new Components()
             .addSecuritySchemes(SESSION_SCHEME, new SecurityScheme().type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.COOKIE).name("SESSION"))
             .addSecuritySchemes(CSRF_SCHEME, new SecurityScheme().type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER).name("X-CSRF-TOKEN")));
+  }
+
+  @Bean
+  OperationCustomizer entityTagOperationCustomizer() {
+    return (operation, handlerMethod) -> {
+      if (handlerMethod.hasMethodAnnotation(ReturnsEntityTag.class)) {
+        operation.getResponses().forEach((status, response) -> {
+          if (status.startsWith("2")) {
+            response.addHeaderObject(HttpHeaders.ETAG, new Header()
+                .description("今のバージョン。次の更新で If-Match に渡す（例：\"3\"）")
+                .schema(new StringSchema()));
+          }
+        });
+      }
+      List<Parameter> parameters = Optional.ofNullable(operation.getParameters()).orElseGet(List::of);
+      boolean acceptsIfNoneMatch = parameters.stream().anyMatch(parameter -> HttpHeaders.IF_NONE_MATCH.equals(parameter.getName()));
+      parameters.forEach(parameter -> {
+        if (HttpHeaders.IF_MATCH.equals(parameter.getName())) {
+          parameter.required(!acceptsIfNoneMatch).description(acceptsIfNoneMatch
+              ? "更新するときに、読んだときの ETag を渡す。初めて作るときは代わりに If-None-Match: * を渡す"
+              : "読んだときの ETag。ないと 428、今のバージョンと違うと 412");
+        }
+        if (HttpHeaders.IF_NONE_MATCH.equals(parameter.getName())) {
+          parameter.description("初めて作るときに * を渡す。すでにあれば 412");
+        }
+      });
+      return operation;
+    };
   }
 
   @Bean

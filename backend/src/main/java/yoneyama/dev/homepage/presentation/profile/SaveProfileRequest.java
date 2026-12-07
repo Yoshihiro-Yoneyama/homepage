@@ -6,7 +6,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public record SaveProfileRequest(
-    @NotNull @Nullable Integer version,
     @NotNull @Nullable String name,
     @NotNull @Nullable String bio,
     @NotNull @Nullable List<@NotNull @Valid LinkRequest> links,

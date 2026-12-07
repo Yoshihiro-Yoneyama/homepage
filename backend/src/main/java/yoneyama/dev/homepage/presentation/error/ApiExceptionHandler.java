@@ -48,7 +48,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(ApiException.class)
   ResponseEntity<Object> apiException(ApiException exception) {
-    return exception.error().response();
+    return exception.error().response(exception.invalidFields());
   }
 
   @ExceptionHandler(Exception.class)

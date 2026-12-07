@@ -5,7 +5,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public record EditPostRequest(
-    @NotNull @Nullable Integer version,
     @NotNull @Nullable String slug,
     @NotNull @Nullable String title,
     @NotNull @Nullable String body,

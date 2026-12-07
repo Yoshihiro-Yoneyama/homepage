@@ -81,7 +81,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "今のバージョン。次の更新で If-Match に渡す（例：\"3\"）",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
           },
           "default" : {
             "content" : {
@@ -112,12 +120,12 @@
             "type" : "string"
           }
         }, {
-          "in" : "query",
-          "name" : "version",
+          "description" : "読んだときの ETag。ないと 428、今のバージョンと違うと 412",
+          "in" : "header",
+          "name" : "If-Match",
           "required" : true,
           "schema" : {
-            "type" : "integer",
-            "format" : "int32"
+            "type" : [ "string", "null" ]
           }
         } ],
         "responses" : {
@@ -129,7 +137,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "今のバージョン。次の更新で If-Match に渡す（例：\"3\"）",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
           },
           "default" : {
             "content" : {
@@ -177,7 +193,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "今のバージョン。次の更新で If-Match に渡す（例：\"3\"）",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
           },
           "default" : {
             "content" : {
@@ -204,6 +228,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "読んだときの ETag。ないと 428、今のバージョンと違うと 412",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -224,7 +256,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "今のバージョン。次の更新で If-Match に渡す（例：\"3\"）",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
           },
           "default" : {
             "content" : {
@@ -254,17 +294,15 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "読んだときの ETag。ないと 428、今のバージョンと違うと 412",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
         } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/VersionRequest"
-              }
-            }
-          },
-          "required" : true
-        },
         "responses" : {
           "200" : {
             "content" : {
@@ -274,7 +312,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "今のバージョン。次の更新で If-Match に渡す（例：\"3\"）",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
           },
           "default" : {
             "content" : {
@@ -304,17 +350,15 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "読んだときの ETag。ないと 428、今のバージョンと違うと 412",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
         } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/VersionRequest"
-              }
-            }
-          },
-          "required" : true
-        },
         "responses" : {
           "200" : {
             "content" : {
@@ -324,7 +368,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "今のバージョン。次の更新で If-Match に渡す（例：\"3\"）",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
           },
           "default" : {
             "content" : {
@@ -356,7 +408,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "今のバージョン。次の更新で If-Match に渡す（例：\"3\"）",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
           },
           "default" : {
             "content" : {
@@ -376,6 +436,23 @@
       },
       "put" : {
         "operationId" : "save",
+        "parameters" : [ {
+          "description" : "更新するときに、読んだときの ETag を渡す。初めて作るときは代わりに If-None-Match: * を渡す",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "初めて作るときに * を渡す。すでにあれば 412",
+          "in" : "header",
+          "name" : "If-None-Match",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -395,7 +472,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "今のバージョン。次の更新で If-Match に渡す（例：\"3\"）",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
           },
           "default" : {
             "content" : {
@@ -943,13 +1028,9 @@
           },
           "title" : {
             "type" : "string"
-          },
-          "version" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         },
-        "required" : [ "body", "slug", "tags", "title", "version" ]
+        "required" : [ "body", "slug", "tags", "title" ]
       },
       "InvalidField" : {
         "type" : "object",
@@ -1022,7 +1103,7 @@
         "properties" : {
           "code" : {
             "type" : "string",
-            "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "BAD_REQUEST", "AUTHENTICATION_REQUIRED", "LOGIN_FAILED", "CSRF_TOKEN_INVALID", "ACCESS_DENIED", "NOT_FOUND", "POST_NOT_FOUND", "PROFILE_NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "POST_SLUG_DUPLICATED", "POST_SLUG_LOCKED", "POST_NOT_PUBLISHED", "POST_DELETED", "VERSION_CONFLICT", "READ_MODEL_LAGGING", "READ_MODEL_HALTED", "INTERNAL_ERROR" ]
+            "enum" : [ "VALIDATION_FAILED", "MALFORMED_REQUEST", "BAD_REQUEST", "AUTHENTICATION_REQUIRED", "LOGIN_FAILED", "CSRF_TOKEN_INVALID", "ACCESS_DENIED", "NOT_FOUND", "POST_NOT_FOUND", "PROFILE_NOT_FOUND", "METHOD_NOT_ALLOWED", "UNSUPPORTED_MEDIA_TYPE", "POST_SLUG_DUPLICATED", "POST_SLUG_LOCKED", "POST_NOT_PUBLISHED", "POST_DELETED", "VERSION_CONFLICT", "PRECONDITION_REQUIRED", "READ_MODEL_LAGGING", "READ_MODEL_HALTED", "INTERNAL_ERROR" ]
           },
           "errors" : {
             "type" : "array",
@@ -1173,25 +1254,11 @@
           },
           "name" : {
             "type" : "string"
-          },
-          "version" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         },
-        "required" : [ "bio", "career", "links", "name", "version" ]
+        "required" : [ "bio", "career", "links", "name" ]
       },
       "SaveProfileResponse" : {
-        "type" : "object",
-        "properties" : {
-          "version" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "version" ]
-      },
-      "VersionRequest" : {
         "type" : "object",
         "properties" : {
           "version" : {

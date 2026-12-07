@@ -11,10 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -60,10 +63,10 @@ class AdminPostApiTests {
   void 作成から削除までの操作でバージョンが1ずつ増える() throws Exception {
     String id = draft("api-lifecycle");
 
-    perform(put("/api/admin/posts/" + id).content(editJson(1, "api-lifecycle"))).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2));
-    perform(post("/api/admin/posts/" + id + "/publish").content(version(2))).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(3));
-    perform(post("/api/admin/posts/" + id + "/unpublish").content(version(3))).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(4));
-    perform(delete("/api/admin/posts/" + id).param("version", "4")).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(5));
+    perform(put("/api/admin/posts/" + id).header(HttpHeaders.IF_MATCH, etag(1)).content(editJson("api-lifecycle"))).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2));
+    perform(post("/api/admin/posts/" + id + "/publish").header(HttpHeaders.IF_MATCH, etag(2))).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(3));
+    perform(post("/api/admin/posts/" + id + "/unpublish").header(HttpHeaders.IF_MATCH, etag(3))).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(4));
+    perform(delete("/api/admin/posts/" + id).header(HttpHeaders.IF_MATCH, etag(4))).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(5));
   }
 
   @Test
@@ -108,31 +111,56 @@ class AdminPostApiTests {
   }
 
   @Test
-  void 削除のバージョンがなければREQUIREDを返す() throws Exception {
-    perform(delete("/api/admin/posts/" + UNKNOWN_ID))
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.errors[0].field").value("version"))
-        .andExpect(jsonPath("$.errors[0].code").value("REQUIRED"));
+  void IfMatchがなければ428を返す() throws Exception {
+    String id = draft("api-no-if-match");
+
+    perform(post("/api/admin/posts/" + id + "/publish"))
+        .andExpect(status().isPreconditionRequired())
+        .andExpect(code("PRECONDITION_REQUIRED"));
+    perform(delete("/api/admin/posts/" + id))
+        .andExpect(status().isPreconditionRequired())
+        .andExpect(code("PRECONDITION_REQUIRED"));
   }
 
-  @Test
-  void 削除のバージョンが数でなければINVALIDを返す() throws Exception {
-    perform(delete("/api/admin/posts/" + UNKNOWN_ID).param("version", "abc"))
+  @ParameterizedTest
+  @ValueSource(strings = {"1", "W/\"1\"", "*", "\"0\"", "\"1\", \"2\"", "\"abc\""})
+  void IfMatchがバージョンのETagの形でなければINVALIDを返す(String ifMatch) throws Exception {
+    String id = draft("api-bad-if-match-" + Math.abs(ifMatch.hashCode()));
+
+    perform(post("/api/admin/posts/" + id + "/publish").header(HttpHeaders.IF_MATCH, ifMatch))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.errors[0].field").value("version"))
+        .andExpect(code("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.errors[0].field").value("If-Match"))
         .andExpect(jsonPath("$.errors[0].code").value("INVALID"));
   }
 
   @Test
+  void 作成と参照と操作は今のバージョンをETagで返す() throws Exception {
+    String response = perform(post("/api/admin/posts").content(draftJson("api-etag")))
+        .andExpect(status().isCreated())
+        .andExpect(header().string(HttpHeaders.ETAG, "\"1\""))
+        .andReturn().getResponse().getContentAsString();
+    String id = JsonPath.read(response, "$.id");
+    long position = ((Number) JsonPath.read(response, "$.position")).longValue();
+
+    perform(get("/api/admin/posts/" + id).param("minPosition", String.valueOf(position)))
+        .andExpect(status().isOk())
+        .andExpect(header().string(HttpHeaders.ETAG, "\"1\""));
+    perform(post("/api/admin/posts/" + id + "/publish").header(HttpHeaders.IF_MATCH, "\"1\""))
+        .andExpect(status().isOk())
+        .andExpect(header().string(HttpHeaders.ETAG, "\"2\""));
+  }
+
+  @Test
   void 存在しない記事は404を返す() throws Exception {
-    perform(post("/api/admin/posts/" + UNKNOWN_ID + "/publish").content(version(1)))
+    perform(post("/api/admin/posts/" + UNKNOWN_ID + "/publish").header(HttpHeaders.IF_MATCH, etag(1)))
         .andExpect(status().isNotFound())
         .andExpect(code("POST_NOT_FOUND"));
   }
 
   @Test
   void 形式が正しくないIDも404を返す() throws Exception {
-    perform(post("/api/admin/posts/not-a-uuid/publish").content(version(1)))
+    perform(post("/api/admin/posts/not-a-uuid/publish").header(HttpHeaders.IF_MATCH, etag(1)))
         .andExpect(status().isNotFound())
         .andExpect(code("POST_NOT_FOUND"));
   }
@@ -149,9 +177,9 @@ class AdminPostApiTests {
   @Test
   void 公開したことのある記事のslugを変えると409を返す() throws Exception {
     String id = draft("api-locked-slug");
-    perform(post("/api/admin/posts/" + id + "/publish").content(version(1))).andExpect(status().isOk());
+    perform(post("/api/admin/posts/" + id + "/publish").header(HttpHeaders.IF_MATCH, etag(1))).andExpect(status().isOk());
 
-    perform(put("/api/admin/posts/" + id).content(editJson(2, "api-renamed-slug")))
+    perform(put("/api/admin/posts/" + id).header(HttpHeaders.IF_MATCH, etag(2)).content(editJson("api-renamed-slug")))
         .andExpect(status().isConflict())
         .andExpect(code("POST_SLUG_LOCKED"));
   }
@@ -160,7 +188,7 @@ class AdminPostApiTests {
   void 下書きを非公開にすると409を返す() throws Exception {
     String id = draft("api-draft-unpublish");
 
-    perform(post("/api/admin/posts/" + id + "/unpublish").content(version(1)))
+    perform(post("/api/admin/posts/" + id + "/unpublish").header(HttpHeaders.IF_MATCH, etag(1)))
         .andExpect(status().isConflict())
         .andExpect(code("POST_NOT_PUBLISHED"));
   }
@@ -168,20 +196,20 @@ class AdminPostApiTests {
   @Test
   void 削除した記事を操作すると409を返す() throws Exception {
     String id = draft("api-deleted");
-    perform(delete("/api/admin/posts/" + id).param("version", "1")).andExpect(status().isOk());
+    perform(delete("/api/admin/posts/" + id).header(HttpHeaders.IF_MATCH, etag(1))).andExpect(status().isOk());
 
-    perform(post("/api/admin/posts/" + id + "/publish").content(version(2)))
+    perform(post("/api/admin/posts/" + id + "/publish").header(HttpHeaders.IF_MATCH, etag(2)))
         .andExpect(status().isConflict())
         .andExpect(code("POST_DELETED"));
   }
 
   @Test
-  void 古いバージョンで操作すると409を返す() throws Exception {
+  void 古いバージョンで操作すると412を返す() throws Exception {
     String id = draft("api-stale");
-    perform(post("/api/admin/posts/" + id + "/publish").content(version(1))).andExpect(status().isOk());
+    perform(post("/api/admin/posts/" + id + "/publish").header(HttpHeaders.IF_MATCH, etag(1))).andExpect(status().isOk());
 
-    perform(post("/api/admin/posts/" + id + "/unpublish").content(version(1)))
-        .andExpect(status().isConflict())
+    perform(post("/api/admin/posts/" + id + "/unpublish").header(HttpHeaders.IF_MATCH, etag(1)))
+        .andExpect(status().isPreconditionFailed())
         .andExpect(code("VERSION_CONFLICT"));
   }
 
@@ -263,12 +291,12 @@ class AdminPostApiTests {
     return "{\"slug\":\"%s\",\"title\":\"はじめての記事\",\"body\":\"# Hello\",\"tags\":[\"java\"]}".formatted(slug);
   }
 
-  private static String editJson(int version, String slug) {
-    return "{\"version\":%d,\"slug\":\"%s\",\"title\":\"改訂版\",\"body\":\"# Revised\",\"tags\":[\"java\"]}".formatted(version, slug);
+  private static String editJson(String slug) {
+    return "{\"slug\":\"%s\",\"title\":\"改訂版\",\"body\":\"# Revised\",\"tags\":[\"java\"]}".formatted(slug);
   }
 
-  private static String version(int version) {
-    return "{\"version\":%d}".formatted(version);
+  private static String etag(int version) {
+    return "\"%d\"".formatted(version);
   }
 
   private static ResultMatcher code(String code) {
