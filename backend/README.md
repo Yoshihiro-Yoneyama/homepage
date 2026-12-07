@@ -43,6 +43,33 @@ docker compose up -d --build
 - テスト用の DB には、Flyway が `migration/sql` を適用します（Flyway の依存はテストだけにあります）
 - Rancher Desktop（VZ）では、`TESTCONTAINERS_HOST_OVERRIDE` に VM のアドレスを設定する必要があります。IntelliJ から実行するときは、実行設定のテンプレートの環境変数に設定します
 
+### CI（GitHub Actions）
+
+`main` への push とプルリクエストで、`.github/workflows/backend.yml` が `./gradlew test` を流します。アーキテクチャテスト、Testcontainers を使うテスト、OpenAPI の仕様書のずれの検出も、ここで動きます。
+
+- **動くとき**：`backend/`、`migration/`、`api/`、`docker-compose.yaml`、このワークフロー自身が変わったときだけです。フロントエンドだけの変更では動きません
+- **権限は読むことだけ**：`permissions: contents: read` にしています。チェックアウトした認証情報も残しません（`persist-credentials: false`）。CI が動かすのはリポジトリのコードなので、書き込みの権限を渡さないためです
+- **秘密の値を使いません**：テストに秘密の値は不要です。外部の人のプルリクエストのコードを強い権限で動かす `pull_request_target` も使いません
+- **アクションはコミットの SHA で固定します**：`v7` のようなタグは、持ち主が中身を差し替えられます。SHA で固定すると、確かめた版のコードだけが動きます。更新は Dependabot が提案します
+- **Gradle Wrapper の確認**：`gradle/actions/setup-gradle` が、`gradle-wrapper.jar` が正規のものかを確かめます
+- **失敗したとき**：テストの結果のレポートを、7 日間アーティファクトとして残します
+
+### Dependabot
+
+`.github/dependabot.yml` で、依存の更新を週に 1 回、プルリクエストで提案させます。プルリクエストのテストは、CI が流します。
+
+| 対象 | 場所 | 扱い |
+|---|---|---|
+| Gradle | `backend/` | マイナーとパッチの更新は、1 つのプルリクエストにまとめる |
+| npm | `frontend/` | 同上 |
+| Docker | `backend/Dockerfile`、`web/Dockerfile` | ベースのイメージ |
+| Docker Compose | `docker-compose.yaml` | Postgres のメジャーの更新は提案させない |
+| GitHub Actions | `.github/workflows/` | SHA で固定したアクションの更新を、まとめて提案する |
+
+- **公開から 7 日待つ**：新しい版は、公開から 7 日たってから提案させます（`cooldown`）。乗っ取られたパッケージが公開されても、多くは数日で見つかって取り下げられるためです
+- **jOOQ のコード生成は除外**：`jooq-meta-extensions` と `jooq { version }` は、Spring Boot が管理する jOOQ の版とそろえる必要があります。Dependabot は片方しか上げないので、除外して、Spring Boot を上げるときに手でそろえます
+- **Postgres のメジャーの更新は手で行う**：18 から 19 のような更新は、データの移行が必要です。compose のイメージはテストにも使われるので、気づかないうちに上がらないようにしています
+
 ## 用語
 
 | 用語 | 意味 |
