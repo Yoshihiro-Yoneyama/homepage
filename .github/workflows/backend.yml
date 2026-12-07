@@ -9,6 +9,7 @@ on:
       - api/**
       - docker-compose.yaml
       - .github/workflows/backend.yml
+      - "!**/*.md"
   pull_request:
     paths:
       - backend/**
@@ -16,6 +17,7 @@ on:
       - api/**
       - docker-compose.yaml
       - .github/workflows/backend.yml
+      - "!**/*.md"
 
 permissions:
   contents: read

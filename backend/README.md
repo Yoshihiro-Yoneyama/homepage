@@ -47,7 +47,7 @@ docker compose up -d --build
 
 `main` への push とプルリクエストで、`.github/workflows/backend.yml` が `./gradlew test` を流します。アーキテクチャテスト、Testcontainers を使うテスト、OpenAPI の仕様書のずれの検出も、ここで動きます。
 
-- **動くとき**：`backend/`、`migration/`、`api/`、`docker-compose.yaml`、このワークフロー自身が変わったときだけです。フロントエンドだけの変更では動きません
+- **動くとき**：`backend/`、`migration/`、`api/`、`docker-compose.yaml`、このワークフロー自身が変わったときだけです。フロントエンドだけの変更では動きません。Markdown（`*.md`）だけの変更でも動きません。README を直すたびにテストを流さないためです
 - **権限は読むことだけ**：`permissions: contents: read` にしています。チェックアウトした認証情報も残しません（`persist-credentials: false`）。CI が動かすのはリポジトリのコードなので、書き込みの権限を渡さないためです
 - **秘密の値を使いません**：テストに秘密の値は不要です。外部の人のプルリクエストのコードを強い権限で動かす `pull_request_target` も使いません
 - **アクションはコミットの SHA で固定します**：`v7` のようなタグは、持ち主が中身を差し替えられます。SHA で固定すると、確かめた版のコードだけが動きます。更新は Dependabot が提案します
