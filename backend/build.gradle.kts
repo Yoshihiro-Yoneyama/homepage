@@ -33,6 +33,7 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-security")
   implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
   implementation("org.jspecify:jspecify")
+  implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
   runtimeOnly("org.postgresql:postgresql")
   compileOnly("org.projectlombok:lombok")
   annotationProcessor("org.projectlombok:lombok")
@@ -77,6 +78,8 @@ tasks.withType<JavaCompile>().configureEach {
   }
 }
 
+val openApiFile = file("../api/openapi.json")
+
 tasks.withType<Test> {
   useJUnitPlatform()
   inputs.file(composeFile).withPropertyName("composeFile").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -85,6 +88,19 @@ tasks.withType<Test> {
   })
   // テストの Flyway が読む SQL の場所。jOOQ の生成と同じ migration/sql を指す
   systemProperty("spring.flyway.locations", "filesystem:${file("../migration/sql").absolutePath}")
+  // OpenAPI の仕様書。OpenApiSpecTests が、今の API から生成したものと比べる
+  systemProperty("openapi.file", openApiFile.absolutePath)
+  inputs.files(openApiFile).withPropertyName("openApiFile").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+tasks.register<Test>("updateOpenApi") {
+  description = "今の API から OpenAPI の仕様書（api/openapi.json）を書き出す"
+  group = "documentation"
+  testClassesDirs = sourceSets.test.get().output.classesDirs
+  classpath = sourceSets.test.get().runtimeClasspath
+  filter { includeTestsMatching("yoneyama.dev.homepage.presentation.openapi.OpenApiSpecTests") }
+  systemProperty("openapi.update", "true")
+  outputs.upToDateWhen { false }
 }
 
 jooq {
