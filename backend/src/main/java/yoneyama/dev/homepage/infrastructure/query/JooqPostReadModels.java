@@ -5,18 +5,23 @@ import static yoneyama.dev.homepage.jooq.homepage_query.Tables.PROJECTION_CHECKP
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import yoneyama.dev.homepage.application.post.query.AdminPost;
+import yoneyama.dev.homepage.application.post.query.AdminPostCursor;
 import yoneyama.dev.homepage.application.post.query.AdminPostSummary;
+import yoneyama.dev.homepage.application.post.query.PageRequest;
 import yoneyama.dev.homepage.application.post.query.PostReadModelProgress;
 import yoneyama.dev.homepage.application.post.query.PostReadModels;
 import yoneyama.dev.homepage.application.post.query.PublishedPost;
+import yoneyama.dev.homepage.application.post.query.PublishedPostCursor;
 import yoneyama.dev.homepage.application.post.query.PublishedPostSummary;
 import yoneyama.dev.homepage.domain.Id;
 import yoneyama.dev.homepage.domain.post.Post;
@@ -34,13 +39,13 @@ public class JooqPostReadModels implements PostReadModels {
   private final DSLContext dsl;
 
   @Override
-  public List<PublishedPostSummary> listPublished(int offset, int limit) {
-    return listPublishedWhere(PUBLISHED, offset, limit);
+  public List<PublishedPostSummary> listPublished(PageRequest<PublishedPostCursor> request) {
+    return listPublishedWhere(PUBLISHED, request);
   }
 
   @Override
-  public List<PublishedPostSummary> listPublishedByTag(Tag tag, int offset, int limit) {
-    return listPublishedWhere(PUBLISHED.and(POSTS.TAGS.contains(new String[] {tag.value()})), offset, limit);
+  public List<PublishedPostSummary> listPublishedByTag(Tag tag, PageRequest<PublishedPostCursor> request) {
+    return listPublishedWhere(PUBLISHED.and(POSTS.TAGS.contains(new String[] {tag.value()})), request);
   }
 
   @Override
@@ -52,11 +57,14 @@ public class JooqPostReadModels implements PostReadModels {
   }
 
   @Override
-  public List<AdminPostSummary> listAll(int offset, int limit) {
+  public List<AdminPostSummary> listAll(PageRequest<AdminPostCursor> request) {
+    Condition after = request.after()
+        .map(cursor -> DSL.row(POSTS.UPDATED_AT, POSTS.ID).lt(toOffset(cursor.updatedAt()), cursor.id().value()))
+        .orElse(DSL.noCondition());
     return dsl.selectFrom(POSTS)
+        .where(after)
         .orderBy(POSTS.UPDATED_AT.desc(), POSTS.ID.desc())
-        .offset(offset)
-        .limit(limit)
+        .limit(request.limit())
         .fetch(row -> new AdminPostSummary(row.getId().toString(), row.getVersion(), row.getStatus(), row.getSlug(), row.getTitle(),
             List.of(row.getTags()), row.getCreatedAt().toInstant(), row.getUpdatedAt().toInstant(), toOptionalInstant(row.getFirstPublishedAt())));
   }
@@ -77,12 +85,14 @@ public class JooqPostReadModels implements PostReadModels {
         .fetchSingle(row -> new PostReadModelProgress(row.getPosition(), row.getFailedAt() != null));
   }
 
-  private List<PublishedPostSummary> listPublishedWhere(Condition condition, int offset, int limit) {
+  private List<PublishedPostSummary> listPublishedWhere(Condition condition, PageRequest<PublishedPostCursor> request) {
+    Condition after = request.after()
+        .map(cursor -> DSL.row(POSTS.FIRST_PUBLISHED_AT, POSTS.SLUG).lt(toOffset(cursor.firstPublishedAt()), cursor.slug().value()))
+        .orElse(DSL.noCondition());
     return dsl.selectFrom(POSTS)
-        .where(condition)
-        .orderBy(POSTS.FIRST_PUBLISHED_AT.desc(), POSTS.ID.desc())
-        .offset(offset)
-        .limit(limit)
+        .where(condition.and(after))
+        .orderBy(POSTS.FIRST_PUBLISHED_AT.desc(), POSTS.SLUG.desc())
+        .limit(request.limit())
         .fetch(JooqPostReadModels::toPublishedSummary);
   }
 
@@ -96,6 +106,10 @@ public class JooqPostReadModels implements PostReadModels {
       throw new IllegalStateException("公開中の記事に最初の公開日時がありません");
     }
     return publishedAt.toInstant();
+  }
+
+  private static OffsetDateTime toOffset(Instant instant) {
+    return instant.atOffset(ZoneOffset.UTC);
   }
 
   private static Optional<Instant> toOptionalInstant(@Nullable OffsetDateTime dateTime) {

@@ -9,13 +9,13 @@ import yoneyama.dev.homepage.domain.post.Tag;
 
 public interface PostReadModels {
 
-  List<PublishedPostSummary> listPublished(int offset, int limit);
+  List<PublishedPostSummary> listPublished(PageRequest<PublishedPostCursor> request);
 
-  List<PublishedPostSummary> listPublishedByTag(Tag tag, int offset, int limit);
+  List<PublishedPostSummary> listPublishedByTag(Tag tag, PageRequest<PublishedPostCursor> request);
 
   Optional<PublishedPost> findPublished(Slug slug);
 
-  List<AdminPostSummary> listAll(int offset, int limit);
+  List<AdminPostSummary> listAll(PageRequest<AdminPostCursor> request);
 
   Optional<AdminPost> findById(Id<Post> id);
 

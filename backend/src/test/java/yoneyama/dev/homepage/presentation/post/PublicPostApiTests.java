@@ -53,7 +53,7 @@ class PublicPostApiTests {
         .andExpect(jsonPath("$.posts[0].tags[0]").value(tag))
         .andExpect(jsonPath("$.posts[0].firstPublishedAt").isNotEmpty())
         .andExpect(jsonPath("$.posts[0].body").doesNotExist())
-        .andExpect(jsonPath("$.hasNext").value(false));
+        .andExpect(jsonPath("$.nextCursor").value(org.hamcrest.Matchers.nullValue()));
 
     mockMvc.perform(get("/api/posts/" + slug))
         .andExpect(status().isOk())
@@ -74,11 +74,11 @@ class PublicPostApiTests {
   }
 
   @Test
-  void ページの番号が範囲の外なら400を返す() throws Exception {
-    mockMvc.perform(get("/api/posts").param("page", "0"))
+  void カーソルの形式が正しくなければ400を返す() throws Exception {
+    mockMvc.perform(get("/api/posts").param("cursor", "not-a-cursor!"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-        .andExpect(jsonPath("$.errors[0].field").value("page"))
+        .andExpect(jsonPath("$.errors[0].field").value("cursor"))
         .andExpect(jsonPath("$.errors[0].code").value("INVALID"));
   }
 

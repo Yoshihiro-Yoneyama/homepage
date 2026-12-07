@@ -3,9 +3,9 @@ package yoneyama.dev.homepage.presentation.post;
 import static java.util.Objects.requireNonNull;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
@@ -35,7 +35,6 @@ import yoneyama.dev.homepage.application.post.command.publishpost.PublishPostOut
 import yoneyama.dev.homepage.application.post.command.unpublishpost.UnpublishPost;
 import yoneyama.dev.homepage.application.post.command.unpublishpost.UnpublishPostInput;
 import yoneyama.dev.homepage.application.post.command.unpublishpost.UnpublishPostOutput;
-import yoneyama.dev.homepage.application.post.query.Page;
 import yoneyama.dev.homepage.application.post.query.findadminpost.FindAdminPost;
 import yoneyama.dev.homepage.application.post.query.findadminpost.FindAdminPostInput;
 import yoneyama.dev.homepage.application.post.query.findadminpost.FindAdminPostOutput;
@@ -60,10 +59,10 @@ public class AdminPostController {
 
   @GetMapping
   public AdminPostListResponse list(
-      @RequestParam(defaultValue = "1") @Min(1) @Max(Page.MAX_NUMBER) int page,
+      @RequestParam(required = false) @Nullable String cursor,
       @RequestParam(defaultValue = "0") @Min(0) long minPosition) {
-    ListAdminPostsOutput output = listAdminPosts.execute(new ListAdminPostsInput(page, minPosition));
-    return new AdminPostListResponse(output.posts().stream().map(AdminPostSummaryResponse::from).toList(), output.hasNext(),
+    ListAdminPostsOutput output = listAdminPosts.execute(new ListAdminPostsInput(Optional.ofNullable(cursor), minPosition));
+    return new AdminPostListResponse(output.posts().stream().map(AdminPostSummaryResponse::from).toList(), output.nextCursor().orElse(null),
         ReadModelResponse.from(output.readModelStatus()));
   }
 

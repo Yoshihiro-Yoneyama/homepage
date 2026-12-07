@@ -13,14 +13,10 @@
         "operationId" : "list",
         "parameters" : [ {
           "in" : "query",
-          "name" : "page",
+          "name" : "cursor",
           "required" : false,
           "schema" : {
-            "type" : "integer",
-            "format" : "int32",
-            "default" : 1,
-            "maximum" : 1000,
-            "minimum" : 1
+            "type" : [ "string", "null" ]
           }
         }, {
           "in" : "query",
@@ -687,14 +683,10 @@
         "operationId" : "list_1",
         "parameters" : [ {
           "in" : "query",
-          "name" : "page",
+          "name" : "cursor",
           "required" : false,
           "schema" : {
-            "type" : "integer",
-            "format" : "int32",
-            "default" : 1,
-            "maximum" : 1000,
-            "minimum" : 1
+            "type" : [ "string", "null" ]
           }
         }, {
           "in" : "query",
@@ -811,8 +803,8 @@
       "AdminPostListResponse" : {
         "type" : "object",
         "properties" : {
-          "hasNext" : {
-            "type" : "boolean"
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
           },
           "posts" : {
             "type" : "array",
@@ -824,7 +816,7 @@
             "$ref" : "#/components/schemas/ReadModelResponse"
           }
         },
-        "required" : [ "hasNext", "posts", "readModel" ]
+        "required" : [ "nextCursor", "posts", "readModel" ]
       },
       "AdminPostResponse" : {
         "type" : "object",
@@ -1158,8 +1150,8 @@
       "PublishedPostListResponse" : {
         "type" : "object",
         "properties" : {
-          "hasNext" : {
-            "type" : "boolean"
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
           },
           "posts" : {
             "type" : "array",
@@ -1168,7 +1160,7 @@
             }
           }
         },
-        "required" : [ "hasNext", "posts" ]
+        "required" : [ "nextCursor", "posts" ]
       },
       "PublishedPostResponse" : {
         "type" : "object",

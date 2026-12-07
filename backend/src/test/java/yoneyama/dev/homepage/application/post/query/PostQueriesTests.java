@@ -14,6 +14,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -41,6 +43,7 @@ import yoneyama.dev.homepage.application.post.query.listpublishedposts.ListPubli
 import yoneyama.dev.homepage.application.post.query.listpublishedposts.ListPublishedPostsOutput;
 import yoneyama.dev.homepage.domain.Id;
 import yoneyama.dev.homepage.domain.IdGenerator;
+import yoneyama.dev.homepage.domain.InvalidValueException;
 import yoneyama.dev.homepage.domain.post.Body;
 import yoneyama.dev.homepage.domain.post.Post;
 import yoneyama.dev.homepage.domain.post.PostEvent;
@@ -114,10 +117,10 @@ class PostQueriesTests {
     append(unpublished, 2, new PostUnpublished(unpublished, Instant.parse("2026-12-05T00:00:00Z")));
     drain();
 
-    ListPublishedPostsOutput output = listPublishedPosts.execute(new ListPublishedPostsInput(1, Optional.of(tag)));
+    ListPublishedPostsOutput output = listPublishedPosts.execute(new ListPublishedPostsInput(Optional.empty(), Optional.of(tag)));
 
     assertThat(output.posts()).extracting(PublishedPostSummary::slug).containsExactly(slugOf(newer), slugOf(older));
-    assertThat(output.hasNext()).isFalse();
+    assertThat(output.nextCursor()).isEmpty();
   }
 
   @Test
@@ -127,25 +130,76 @@ class PostQueriesTests {
     publishedPost(uniqueTag(), DRAFTED_AT);
     drain();
 
-    ListPublishedPostsOutput output = listPublishedPosts.execute(new ListPublishedPostsInput(1, Optional.of(tag.toUpperCase())));
+    ListPublishedPostsOutput output = listPublishedPosts.execute(new ListPublishedPostsInput(Optional.empty(), Optional.of(tag.toUpperCase())));
 
     assertThat(output.posts()).extracting(PublishedPostSummary::slug).containsExactly(slugOf(tagged));
     assertThat(output.posts().getFirst().tags()).containsExactly(tag);
   }
 
   @Test
-  void 一覧は20件ずつで次のページがあるかを返す() {
+  void 一覧は20件ずつで続きがあれば次のカーソルを返す() {
     String tag = uniqueTag();
-    IntStream.range(0, Page.SIZE + 1).forEach(index -> publishedPost(tag, DRAFTED_AT.plusSeconds(index)));
+    IntStream.range(0, CursorPage.SIZE + 1).forEach(index -> publishedPost(tag, DRAFTED_AT.plusSeconds(index)));
     drain();
 
-    ListPublishedPostsOutput first = listPublishedPosts.execute(new ListPublishedPostsInput(1, Optional.of(tag)));
-    ListPublishedPostsOutput second = listPublishedPosts.execute(new ListPublishedPostsInput(2, Optional.of(tag)));
+    ListPublishedPostsOutput first = listPublishedPosts.execute(new ListPublishedPostsInput(Optional.empty(), Optional.of(tag)));
+    ListPublishedPostsOutput second = listPublishedPosts.execute(new ListPublishedPostsInput(first.nextCursor(), Optional.of(tag)));
 
-    assertThat(first.posts()).hasSize(Page.SIZE);
-    assertThat(first.hasNext()).isTrue();
+    assertThat(first.posts()).hasSize(CursorPage.SIZE);
+    assertThat(first.nextCursor()).isPresent();
     assertThat(second.posts()).hasSize(1);
-    assertThat(second.hasNext()).isFalse();
+    assertThat(second.nextCursor()).isEmpty();
+    assertThat(slugsOf(first, second)).doesNotHaveDuplicates().hasSize(CursorPage.SIZE + 1);
+  }
+
+  @Test
+  void 公開した日時が同じ記事もslugの順で重複も抜けもなく続きを読める() {
+    String tag = uniqueTag();
+    IntStream.range(0, CursorPage.SIZE + 1).forEach(index -> publishedPost(tag, DRAFTED_AT, new Slug("s-" + UUID.randomUUID())));
+    drain();
+
+    ListPublishedPostsOutput first = listPublishedPosts.execute(new ListPublishedPostsInput(Optional.empty(), Optional.of(tag)));
+    ListPublishedPostsOutput second = listPublishedPosts.execute(new ListPublishedPostsInput(first.nextCursor(), Optional.of(tag)));
+
+    assertThat(slugsOf(first, second)).doesNotHaveDuplicates().hasSize(CursorPage.SIZE + 1);
+  }
+
+  @Test
+  void 読んでいる途中に新しい記事が公開されても続きのページはずれない() {
+    String tag = uniqueTag();
+    IntStream.range(0, CursorPage.SIZE + 1).forEach(index -> publishedPost(tag, DRAFTED_AT.plusSeconds(index)));
+    drain();
+    ListPublishedPostsOutput first = listPublishedPosts.execute(new ListPublishedPostsInput(Optional.empty(), Optional.of(tag)));
+
+    publishedPost(tag, DRAFTED_AT.plusSeconds(1_000));
+    drain();
+    ListPublishedPostsOutput second = listPublishedPosts.execute(new ListPublishedPostsInput(first.nextCursor(), Optional.of(tag)));
+
+    assertThat(second.posts()).hasSize(1);
+    assertThat(second.posts().getFirst().firstPublishedAt()).isEqualTo(DRAFTED_AT);
+    assertThat(slugsOf(first, second)).doesNotHaveDuplicates();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"not-base64!", "bm90LWEtY3Vyc29y", "MjAyNi0xMi0wMVQwMDowMDowMFp-Tm90IEEgU2x1Zw"})
+  void 形式が正しくないカーソルはカーソルの値の違反にする(String cursor) {
+    assertThatThrownBy(() -> listPublishedPosts.execute(new ListPublishedPostsInput(Optional.of(cursor), Optional.empty())))
+        .isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("cursor"));
+  }
+
+  @Test
+  void 管理用の一覧もカーソルで重複も抜けもなく続きを読める() {
+    Instant base = Instant.parse("2200-01-01T00:00:00Z");
+    List<String> ids = IntStream.range(0, CursorPage.SIZE + 1)
+        .mapToObj(index -> idOf(draftedPost(uniqueTag(), base.plusSeconds(index))))
+        .toList();
+    drain();
+
+    ListAdminPostsOutput first = listAdminPosts.execute(new ListAdminPostsInput(startingBefore(base.plusSeconds(CursorPage.SIZE + 1)), 0));
+    ListAdminPostsOutput second = listAdminPosts.execute(new ListAdminPostsInput(first.nextCursor(), 0));
+
+    assertThat(first.posts()).extracting(AdminPostSummary::id).containsExactlyElementsOf(ids.reversed().subList(0, CursorPage.SIZE));
+    assertThat(second.posts().getFirst().id()).isEqualTo(ids.getFirst());
   }
 
   @Test
@@ -179,7 +233,7 @@ class PostQueriesTests {
     Id<Post> newer = draftedPost(uniqueTag(), Instant.parse("2100-01-02T00:00:00Z"));
     drain();
 
-    ListAdminPostsOutput output = listAdminPosts.execute(new ListAdminPostsInput(1, 0));
+    ListAdminPostsOutput output = listAdminPosts.execute(new ListAdminPostsInput(startingBefore(Instant.parse("2100-01-03T00:00:00Z")), 0));
 
     assertThat(output.posts()).extracting(AdminPostSummary::id).startsWith(idOf(newer), idOf(older));
     assertThat(output.posts().getFirst().status()).isEqualTo("DRAFT");
@@ -232,7 +286,7 @@ class PostQueriesTests {
     haltPostProjection.execute(new HaltPostProjectionInput("java.lang.IllegalStateException"));
     Instant start = Instant.now();
 
-    ListAdminPostsOutput output = listAdminPosts.execute(new ListAdminPostsInput(1, FAR_AHEAD));
+    ListAdminPostsOutput output = listAdminPosts.execute(new ListAdminPostsInput(Optional.empty(), FAR_AHEAD));
 
     assertThat(output.readModelStatus()).isEqualTo(ReadModelStatus.HALTED);
     assertThat(Duration.between(start, Instant.now())).isLessThan(PostReadModelFreshness.WAIT_LIMIT);
@@ -268,12 +322,27 @@ class PostQueriesTests {
     return id;
   }
 
+  private Id<Post> publishedPost(String tag, Instant publishedAt, Slug slug) {
+    Id<Post> id = idGenerator.generate();
+    append(id, 0, Post.draft(id, slug, new Title("はじめての記事"), new Body("# Hello"), new Tags(List.of(new Tag(tag))), DRAFTED_AT));
+    append(id, 1, new PostPublished(id, publishedAt));
+    return id;
+  }
+
   private long append(Id<Post> id, int expectedVersion, PostEvent... events) {
     return Objects.requireNonNull(transaction.execute(status -> repository.append(id, expectedVersion, List.of(events))));
   }
 
   private void drain() {
     Stream.generate(projectPosts::execute).filter(output -> !output.hasMore()).findFirst();
+  }
+
+  private Optional<String> startingBefore(Instant updatedAt) {
+    return Optional.of(new AdminPostCursor(updatedAt, idGenerator.generate()).encode());
+  }
+
+  private static List<String> slugsOf(ListPublishedPostsOutput... pages) {
+    return Stream.of(pages).flatMap(page -> page.posts().stream()).map(PublishedPostSummary::slug).toList();
   }
 
   private static String uniqueTag() {
