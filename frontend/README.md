@@ -1,32 +1,126 @@
-# React + TypeScript + Vite
+# homepage-frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+homepage の画面です。React と TypeScript で作り、Vite でビルドします。ビルドしたファイルは、`web/Dockerfile` で nginx に載せて配信します。
 
-Currently, two official plugins are available:
+公開ページ（記事、プロフィール）と管理画面（ログイン、記事とプロフィールの編集）を、1 つのアプリにまとめます。API は backend が提供し、形は `api/openapi.json`（リポジトリの直下）で決まります。
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 使っているもの
 
-## React Compiler
+| 対象 | 使うもの | 理由 |
+|---|---|---|
+| 画面遷移 | React Router v8（フレームワークモード、SPA モード） | 公開ページを、あとでサーバー側の描画（SSR）に切り替えられる形で作るため |
+| API の呼び出し | openapi-fetch と、openapi-typescript で生成した型 | backend の API と型がずれないようにするため。パス、パラメーター、応答の型が、仕様書とそのままつながる |
+| サーバーのデータ | TanStack Query と openapi-react-query | 読み込み、キャッシュ、保存のあとの読み込み直し、定期的な状態の確認（更新のバナー）を素直に書けるため。openapi-react-query で、仕様書の型が TanStack Query まで通る |
+| 入力フォーム | React Hook Form と Zod | 入力の制約を、backend の値オブジェクトとそろえて書けるため |
+| Markdown の表示 | react-markdown、rehype-sanitize、shiki | 本文を HTML にするときにサニタイズし、コードを色分けするため |
+| CSS | vanilla-extract | CSS を TypeScript で書き、ビルドのときに普通の CSS に変えるため。画面を表示するときに JS で CSS を作らない |
+| 書き方と書式の検査 | Biome | 検査と書式の整えを、1 つの道具で行うため |
+| 型の検査 | TypeScript（strict） | null になり得る値や型の誤りを、コンパイルで止めるため |
+| 設計の層の検査 | Steiger | FSD の層の向きを守らせるため |
+| テスト | Vitest、Testing Library、MSW、Playwright | 部品と画面を利用者と同じ操作で確かめ、API は偽の応答で置き換えるため。通しの確認を Playwright で 1 本作る |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 選ばなかったもの
 
-## Expanding the Oxlint configuration
+| 候補 | 選ばなかった理由 |
+|---|---|
+| axios | 呼び出すたびに型を自分で付けるので、仕様書の型とつながらない。JSON の変換や共通の処理は、`fetch` と openapi-fetch でもできる |
+| SWR | 小さく単純だが、保存、公開、削除、楽観ロックの失敗、保存直後の反映待ちなど、操作のあとの扱いが多い管理画面では、TanStack Query のほうが素直に書ける（`useInfiniteQuery`、`useMutation` のあとのキャッシュの無効化、条件付きの `refetchInterval`、React Router の読み込みとの連携） |
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## 起動
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```shell
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+- 開発用のサーバーは、`/api` へのリクエストを backend（`http://localhost:8080`）に転送します。backend は IntelliJ か `docker compose` で先に起動します
+- API の型は、`npm run generate:api` で `api/openapi.json` から作ります。`npm run dev` と `npm run build` の前にも自動で作ります。生成した型（`src/shared/api/schema.d.ts`）は Git で管理しません
+
+## 検査とテスト
+
+```shell
+npm run check   # Biome、TypeScript、Steiger
+npm test        # Vitest
+```
+
+- `npm run build` は、最初に `npm run check` を流します。検査に通らないコードは、Docker のビルドで止まり、Pi に載りません
+- CI（GitHub Actions）でも、push とプルリクエストのたびに、同じ検査とテストを流します
+
+## 設計（FSD）
+
+コードを層に分け、上の層から下の層だけを使います。同じ層の、別のスライス（部品のまとまり）どうしは使い合いません。考え方は Feature-Sliced Design（FSD）に従います。
+
+| 層 | 役割 | 例 | backend でいうと |
+|---|---|---|---|
+| `app` | アプリ全体の準備 | ルーター、TanStack Query、テーマ、全体の CSS | 起動の設定 |
+| `pages` | 1 画面 | 記事の一覧、記事の詳細、管理画面の編集 | Controller |
+| `widgets` | 複数の画面で使う大きな部品 | ヘッダー、続きを読み込む記事の一覧 | ― |
+| `features` | 利用者の操作 | ログイン、記事の公開、プロフィールの保存 | コマンド |
+| `entities` | 業務の対象 | 記事、プロフィール、管理者のセッション | リードモデルとクエリ |
+| `shared` | 業務を知らない土台 | API の呼び出し、Problem Details の読み取り、ボタン、デザインのトークン | lib |
+
+- **最初は `app`、`pages`、`entities`、`shared` の 4 つだけで始めます**：`features` と `widgets` は、必要になってから足します。使わない層は作りません
+- **迷ったら `pages` に置きます**：2 つ以上の画面で使うようになったら、そのときに下の層へ移します。最初から完璧に分けようとしません
+- **スライスは入口（`index.ts`）からだけ使います**：`entities/post` の外からは、`entities/post/index.ts` が公開したものだけを使います
+- **規則は Steiger で守らせます**：層の向きと、入口からだけ使うことを検査します。backend の ArchUnit にあたります
+
+```
+src/
+  app/
+    routes/        ルートのファイル。薄く保ち、pages の画面を呼ぶだけ
+    root.tsx       ルーター、TanStack Query、テーマ
+  pages/
+  entities/
+  shared/
+    api/           API の呼び出し、Problem Details の読み取り、生成した型
+    ui/            ボタンなどの部品
+    theme/         vanilla-extract のトークン（色、余白、文字）
+```
+
+- **ルートのファイルと pages の分担**：React Router の決まりで、ルートのファイルは `src/app/routes/` に置きます。ルートのファイルには、URL とデータの読み込み（`clientLoader`、SSR にしたあとは `loader`）だけを書き、表示は `pages` の画面に任せます
+- **管理画面は `/admin` の下に置き、読み込みを分けます**：公開ページを見る人は、管理画面のコードを読み込みません。管理画面のコードが見えても、データは backend の認証が守ります
+
+## 画面遷移と描画
+
+- **SPA モードで始めます**：今の nginx の構成のまま、ビルドしたファイルを配信します
+- **公開ページは、あとで SSR に切り替えられます**：SPA では、記事ごとの OGP（SNS で共有したときのタイトルと画像）を出せず、検索エンジンにも不利です。必要になったら、設定を `ssr: true` にし、公開ページの読み込みを `clientLoader` から `loader` に変えます。Node のコンテナが 1 つ増えます。管理画面は SPA のままにします
+
+## API の呼び出し
+
+- **型は `api/openapi.json` から生成します**：手で型を書きません。backend の API が変わったら、`api/openapi.json` の差分を見て、画面を直します
+- **null の扱い**：応答の項目は、すべて必須です。null になり得る項目だけが `string | null` のような型になります。backend の `@Nullable` と同じ意味です
+- **エラー**：失敗した応答は、Problem Details（`application/problem+json`）です。画面は `code`（例：`VERSION_CONFLICT`）からメッセージを作ります。backend は `detail` を返しません
+- **楽観ロック**：記事やプロフィールを読んだときの `ETag` を覚えておき、変更するときに `If-Match` で渡します。412 の `VERSION_CONFLICT` なら、「ほかで変更されました。読み込み直してください」と表示します
+- **一覧のページ分け**：`nextCursor` を次の `cursor` に渡します。画面は「もっと見る」ボタンで続きを読みます
+- **保存した直後の表示**：コマンドが返した `position` を、管理用の参照の `minPosition` に渡します。応答の `readModel.status` が `LAGGING` なら「保存した内容を反映しています」と表示し、`GET /api/admin/read-models/posts` を 1〜2 秒ごとに呼びます。`CAUGHT_UP` になったら「更新があります」とボタンを出し、押されたら読み込み直します。編集中の内容が入れ替わらないよう、自動では読み込み直しません。`HALTED` なら「反映が止まっています」と表示します
+
+## 状態の置き場所
+
+| 状態 | 置き場所 |
+|---|---|
+| サーバーから来るデータ | TanStack Query |
+| 入力フォーム | React Hook Form |
+| URL に出すもの（タグなど） | URL のパラメーター |
+
+全体で共有する状態の置き場所（Redux などのストア）は、作りません。必要になったら考えます。
+
+## セキュリティ
+
+- **Markdown は必ずサニタイズします**：本文を HTML にするときに rehype-sanitize を通し、本文に書かれたスクリプトが動かないようにします。`dangerouslySetInnerHTML` は使いません
+- **リンクの URL**：プロフィールのリンクは backend が `https://` だけに絞っています。画面でも、外へのリンクには `rel="noopener noreferrer"` を付けます
+- **セッションと CSRF**：ログインのセッションは、backend の Cookie（`HttpOnly`）で持ちます。画面の JS からは読めません。CSRF トークンは、ログインと `GET /api/admin/session` の応答で受け取り、メモリにだけ持ちます。`localStorage` には、トークンもデータも保存しません
+- **開発のときの Cookie**：セッションの Cookie には `Secure` を付けています。`http://localhost` は、Chrome と Firefox では安全な接続として扱われるので、Cookie が送られます。Safari では送られないことがあるので、開発には Chrome か Firefox を使います
+
+## コードの書き方
+
+backend と同じ考え方で書きます。
+
+- **コメントは最小限**：意図は、名前、型、テストで表します。コードから読み取れない理由だけをコメントに書きます。設計の理由は、この README に書きます
+- **イミュータブル**：オブジェクトと配列は書き換えず、新しいものを作ります。型には `readonly` を付けます
+- **null と型**：TypeScript の `strict` に加え、`noUncheckedIndexedAccess`（配列や辞書から取り出した値を、undefined かもしれないとして扱う）を有効にします。`any` は使いません
+- **部品は、引数（props）が同じなら同じ表示にします**：日時の取得や乱数は、部品の中で直接読みません
+
+## 未決事項
+
+- **見た目**：色、文字、配置は、公開ページを作るときに決めます
+- **SSR に切り替える時期**：記事の共有や検索が必要になったときに決めます
