@@ -18,7 +18,7 @@ homepage の画面です。React と TypeScript で作り、Vite でビルドし
 | 書き方と書式の検査 | Biome | 検査と書式の整えを、1 つの道具で行うため |
 | 型の検査 | TypeScript（strict） | null になり得る値や型の誤りを、コンパイルで止めるため |
 | 設計の層の検査 | Steiger | FSD の層の向きを守らせるため |
-| テスト | Vitest、Testing Library、MSW、Playwright | 部品と画面を利用者と同じ操作で確かめ、API は偽の応答で置き換えるため。通しの確認を Playwright で 1 本作る |
+| テスト | Vitest、Testing Library、MSW、Playwright | 部品と画面を利用者と同じ操作で確かめ、API は偽の応答で置き換えるため。通しの確認は Playwright で 1 本作り、リポジトリ直下の `e2e/` に置く（`e2e/README.md`） |
 
 ### 選ばなかったもの
 
@@ -48,6 +48,7 @@ npm test        # Vitest
 
 - `npm run build` は、最初に `npm run check` を流します。検査に通らないコードは、Docker のビルドで止まり、Pi に載りません
 - CI（GitHub Actions、`.github/workflows/frontend.yml`）でも、push とプルリクエストのたびに、同じ検査、ビルド、テストを流します。`frontend/`、`api/`、`web/` が変わったときだけ動きます
+- **通しの確認（E2E）は `e2e/` にあります**：本番と同じ構成を Docker Compose で立ち上げ、本物の backend につないで、記事を書いて公開し、読者に見えるまでを確かめます
 - **API は MSW で偽の応答にします**：テストの中で、API ごとに返す応答を決めます。応答の型は、生成した型（`components["schemas"][...]`）で書き、仕様書とずれないようにします。対応する偽の応答がないリクエストは、テストを失敗させます（`onUnhandledFrame: "error"`）。本物の backend にはつなぎません
 
 ## 設計（FSD）
