@@ -12,7 +12,8 @@ homepage の画面です。React と TypeScript で作り、Vite でビルドし
 | API の呼び出し | openapi-fetch と、openapi-typescript で生成した型 | backend の API と型がずれないようにするため。パス、パラメーター、応答の型が、仕様書とそのままつながる |
 | サーバーのデータ | TanStack Query と openapi-react-query | 読み込み、キャッシュ、保存のあとの読み込み直し、定期的な状態の確認（更新のバナー）を素直に書けるため。openapi-react-query で、仕様書の型が TanStack Query まで通る |
 | 入力フォーム | React Hook Form と Zod | 入力の制約を、backend の値オブジェクトとそろえて書けるため |
-| Markdown の表示 | react-markdown、rehype-sanitize、shiki | 本文を HTML にするときにサニタイズし、コードを色分けするため |
+| Markdown の表示 | react-markdown、remark-gfm、rehype-sanitize、shiki | 本文を HTML にするときにサニタイズし、コードを色分けするため。remark-gfm で表、打ち消し線、脚注を書ける |
+| 文字 | JetBrains Mono、Noto Sans JP（@fontsource） | 自分のサーバーから配り、外部のフォント配信に頼らないため |
 | CSS | vanilla-extract | CSS を TypeScript で書き、ビルドのときに普通の CSS に変えるため。画面を表示するときに JS で CSS を作らない |
 | 書き方と書式の検査 | Biome | 検査と書式の整えを、1 つの道具で行うため |
 | 型の検査 | TypeScript（strict） | null になり得る値や型の誤りを、コンパイルで止めるため |
@@ -62,7 +63,7 @@ npm test        # Vitest
 | `entities` | 業務の対象 | 記事、プロフィール、管理者のセッション | リードモデルとクエリ |
 | `shared` | 業務を知らない土台 | API の呼び出し、Problem Details の読み取り、ボタン、デザインのトークン | lib |
 
-- **最初は `app`、`pages`、`entities`、`shared` の 4 つだけで始めます**：`features` と `widgets` は、必要になってから足します。使わない層は作りません
+- **使う層は、必要になってから足します**：最初は `app`、`pages`、`entities`、`shared` の 4 つで始め、公開ページを作るときに `widgets` を足しました（ヘッダーとページの枠）。ヘッダーはサイトの名前と「記事」「自己紹介」のナビというこのサイト固有の中身を持つので、業務を知らない `shared` には置きません。管理画面では、ログアウト（`features`）を組み込みます。`shared` からは `features` を使えないので、`widgets` に置きます。`app` は組み立てだけを担う層なので、画面の部品は置きません（Steiger の `no-ui-in-app` で検査されます）。`features` は管理画面で足します。使わない層は作りません
 - **迷ったら `pages` に置きます**：2 つ以上の画面で使うようになったら、そのときに下の層へ移します。最初から完璧に分けようとしません
 - **スライスは入口（`index.ts`）からだけ使います**：`entities/post` の外からは、`entities/post/index.ts` が公開したものだけを使います
 - **規則は Steiger で守らせます**：層の向きと、入口からだけ使うことを検査します。backend の ArchUnit にあたります
@@ -72,11 +73,14 @@ src/
   app/
     routes/        ルートのファイル。薄く保ち、pages の画面を呼ぶだけ
     root.tsx       ルーター、TanStack Query、テーマ
-  pages/
-  entities/
+  pages/           post-list、post-detail、profile、not-found
+  widgets/         site-layout（ヘッダーとページの枠）
+  entities/        post（一覧と 1 件の読み込み、タグ）、profile
   shared/
-    api/           API の呼び出し、Problem Details の読み取り、生成した型
-    ui/            ボタンなどの部品
+    api/           API の呼び出し、Problem Details の読み取り、生成した型、QueryClient
+    ui/            Markdown の表示などの部品
+    lib/           日付の表示など
+    config/        サイトの名前
     theme/         vanilla-extract のトークン（色、余白、文字）
 ```
 
@@ -87,6 +91,31 @@ src/
 
 - **SPA モードで始めます**：今の nginx の構成のまま、ビルドしたファイルを配信します
 - **公開ページは、あとで SSR に切り替えられます**：SPA では、記事ごとの OGP（SNS で共有したときのタイトルと画像）を出せず、検索エンジンにも不利です。必要になったら、設定を `ssr: true` にし、公開ページの読み込みを `clientLoader` から `loader` に変えます。Node のコンテナが 1 つ増えます。管理画面は SPA のままにします
+
+## 公開ページ
+
+| URL | 画面 | データの読み込み |
+|---|---|---|
+| `/` | 記事の一覧（`?tag=` でタグの絞り込み） | 画面の中で `useInfiniteQuery`。「もっと見る」で `nextCursor` を渡す |
+| `/posts/:slug` | 記事の詳細 | `clientLoader` で `queryClient.ensureQueryData` |
+| `/profile` | 自己紹介 | `clientLoader` で `queryClient.ensureQueryData` |
+| それ以外 | ページが見つかりません | ― |
+
+- **すべての画面を `routes/site.tsx` の枠に入れます**：ヘッダーと `<main>` を持ち、`ErrorBoundary` もここに置きます。エラーのときもヘッダーが残り、ほかのページへ移れます
+- **見つからない記事は 404 として扱います**：`POST_NOT_FOUND` を受けたら `clientLoader` が `data(null, { status: 404 })` を投げ、枠の `ErrorBoundary` が「ページが見つかりません」を表示します。ほかの失敗では「見つからない」とは言わず、表示できなかったことだけを伝えます
+- **自己紹介がまだないことは、エラーにしません**：`PROFILE_NOT_FOUND` なら「自己紹介はまだありません」と表示します
+- **一覧は画面の中で読み込みます**：「もっと見る」で読み足した分は、`clientLoader` の戻り値ではなく TanStack Query のキャッシュに積むためです
+- **タグの一覧は出しません**：backend にタグの一覧の API がないので、記事に付いたタグを押すと、そのタグで絞り込みます
+- **`meta` の `loaderData` は undefined のことがあります**：SPA モードでは、最初の `clientLoader` が終わる前にも `meta` が呼ばれます。生成された型は undefined を含まないので、`meta` の中で undefined を確かめます（直さないと、記事の URL を直接開いたときに画面が落ちます）
+
+### Markdown の表示
+
+- **サニタイズしてから色分けします**：`rehypePlugins` は `[rehypeSanitize, rehypeHighlightCode]` の順です。逆にすると、shiki が付けた `style` をサニタイズが消してしまいます。shiki の出力は自分のコードが作るものなので、サニタイズのあとに置けます
+- **react-markdown は、本文に書かれた HTML を要素にしません**（rehype-raw を使わないため）。`javascript:` のリンクも、react-markdown が取り除きます。rehype-sanitize はその上の 2 つ目の守りで、脚注などで本文から作る `id` に `user-content-` を付け、ページの要素の `id` と衝突させません
+- **shiki は、使うときだけ読み込みます**：コードブロックのない本文では、shiki を読み込みません。文法も、本文に出てくる言語の分だけ読み込みます（全部で約 770 KB あるため）。対応する言語は `shared/ui/markdown/highlight.ts` の一覧にあるものだけで、ほかの言語は色分けせずに表示します
+- **正規表現は JavaScript のエンジンを使います**（`shiki/engine/javascript`）：WebAssembly を読み込まずに済みます
+- **配色は、サイトに合わせた自前のテーマです**（`codeTheme.ts`）：キーワードは黄、文字列はミント、型は白の太字、コメントは薄い紫
+- **外へのリンク**：`http://` と `https://` のリンクは、別のタブで開き、`rel="noopener noreferrer"` を付けます
 
 ## API の呼び出し
 
@@ -111,9 +140,31 @@ src/
 ## セキュリティ
 
 - **Markdown は必ずサニタイズします**：本文を HTML にするときに rehype-sanitize を通し、本文に書かれたスクリプトが動かないようにします。`dangerouslySetInnerHTML` は使いません
-- **リンクの URL**：プロフィールのリンクは backend が `https://` だけに絞っています。画面でも、外へのリンクには `rel="noopener noreferrer"` を付けます
+- **リンクの URL**：プロフィールのリンクは backend が `https://` だけに絞っています。画面でも `https://` で始まるものだけを表示し、外へのリンクには `rel="noopener noreferrer"` を付けます
+- **CSP（5c で決めること）**：shiki は色を `style` 属性で付けます。Content-Security-Policy で `style-src` を絞るときは、この点を考えます
 - **セッションと CSRF**：ログインのセッションは、backend の Cookie（`HttpOnly`）で持ちます。画面の JS からは読めません。CSRF トークンは、ログインと `GET /api/admin/session` の応答で受け取り、メモリにだけ持ちます。`localStorage` には、トークンもデータも保存しません
 - **開発のときの Cookie**：セッションの Cookie には `Secure` を付けています。`http://localhost` は、Chrome と Firefox では安全な接続として扱われるので、Cookie が送られます。Safari では送られないことがあるので、開発には Chrome か Firefox を使います
+
+## 見た目
+
+いつも紺の背景で、明るい配色は作りません。色はトークン（`shared/theme/theme.css.ts`）にまとめます。
+
+| トークン | 色 | 使うところ |
+|---|---|---|
+| `background` | `#262865` | 背景 |
+| `raised` | `#323270` | 本文中のコード |
+| `codeBackground` | `#1b1c4a` | コードブロック |
+| `text` | `#fafafa` | 文字 |
+| `muted` | `#a9aacc` | 日付、補足 |
+| `accent` | `#9ddfd3` | リンク、タグ、一覧の線 |
+| `heading` | `#fec93b` | 記事のタイトル、サイトの名前、フォーカスの枠 |
+| `trace` | `#4c4c6c` | 「ページが見つかりません」の背景のスタックトレース |
+
+- 紺の上のコントラスト比は、白が 12.8、黄が 8.7、ミントが 8.9 です
+- 文字は、日本語と本文が Noto Sans JP、サイトの名前、日付、タグ、コードが JetBrains Mono です
+- 記事の本文は、中央に置いた幅 48em の列に、左揃えで並べます
+- 記事の一覧は、左に公開日、右に線でつないだタイトルを並べる、ログのような形です。幅が 560px 以下では日付をタイトルの上に置きます
+- タイトルの改行は `word-break: auto-phrase` で、日本語の文節の切れ目に寄せます
 
 ## コードの書き方
 
@@ -126,5 +177,4 @@ backend と同じ考え方で書きます。
 
 ## 未決事項
 
-- **見た目**：色、文字、配置は、公開ページを作るときに決めます
 - **SSR に切り替える時期**：記事の共有や検索が必要になったときに決めます
