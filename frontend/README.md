@@ -63,7 +63,8 @@ npm test        # Vitest
 | `entities` | 業務の対象 | 記事、プロフィール、管理者のセッション | リードモデルとクエリ |
 | `shared` | 業務を知らない土台 | API の呼び出し、Problem Details の読み取り、ボタン、デザインのトークン | lib |
 
-- **使う層は、必要になってから足します**：最初は `app`、`pages`、`entities`、`shared` の 4 つで始め、公開ページを作るときに `widgets` を足しました（ヘッダーとページの枠）。ヘッダーはサイトの名前と「記事」「自己紹介」のナビというこのサイト固有の中身を持つので、業務を知らない `shared` には置きません。管理画面では、ログアウト（`features`）を組み込みます。`shared` からは `features` を使えないので、`widgets` に置きます。`app` は組み立てだけを担う層なので、画面の部品は置きません（Steiger の `no-ui-in-app` で検査されます）。`features` は管理画面で足します。使わない層は作りません
+- **使う層は、必要になってから足します**：最初は `app`、`pages`、`entities`、`shared` の 4 つで始め、公開ページを作るときに `widgets` を足しました（ヘッダーとページの枠）。ヘッダーはサイトの名前と「記事」「自己紹介」のナビというこのサイト固有の中身を持つので、業務を知らない `shared` には置きません。管理画面のヘッダー（`widgets/admin-layout`）は、ログアウトの操作も持ちます。`app` は組み立てだけを担う層なので、画面の部品は置きません（Steiger の `no-ui-in-app` で検査されます）。`features` は、記事の新規作成と編集の 2 画面で使う入力フォーム（`features/post-form`）のために足しました。使わない層は作りません
+- **1 か所でしか使わない部品は、使う側に置きます**：Steiger の `insignificant-slice` は、1 か所からしか使われないスライスを、使う側にまとめるよう求めます。そのため、ログインのフォームはログイン画面（`pages/admin-login`）に、ログアウトのボタンは管理画面のヘッダーに置いています。2 か所以上で使うようになったら、`features` に移します
 - **迷ったら `pages` に置きます**：2 つ以上の画面で使うようになったら、そのときに下の層へ移します。最初から完璧に分けようとしません
 - **スライスは入口（`index.ts`）からだけ使います**：`entities/post` の外からは、`entities/post/index.ts` が公開したものだけを使います
 - **規則は Steiger で守らせます**：層の向きと、入口からだけ使うことを検査します。backend の ArchUnit にあたります
@@ -73,9 +74,10 @@ src/
   app/
     routes/        ルートのファイル。薄く保ち、pages の画面を呼ぶだけ
     root.tsx       ルーター、TanStack Query、テーマ
-  pages/           post-list、post-detail、profile、not-found
-  widgets/         site-layout（ヘッダーとページの枠）
-  entities/        post（一覧と 1 件の読み込み、タグ）、profile
+  pages/           post-list、post-detail、profile、not-found、admin-login、admin-post-list、admin-post-new、admin-post-edit、admin-profile
+  widgets/         site-layout（公開ページの枠）、admin-layout（管理画面の枠とログアウト）
+  features/        post-form（記事の入力フォーム、入力の規則）
+  entities/        post（一覧と 1 件の読み込み、タグ）、admin-post（管理用の読み込み、状態、反映待ちの表示）、profile、session（ログインの確認）
   shared/
     api/           API の呼び出し、Problem Details の読み取り、生成した型、QueryClient
     ui/            Markdown の表示などの部品
@@ -117,15 +119,38 @@ src/
 - **配色は、サイトに合わせた自前のテーマです**（`codeTheme.ts`）：キーワードは黄、文字列はミント、型は白の太字、コメントは薄い紫
 - **外へのリンク**：`http://` と `https://` のリンクは、別のタブで開き、`rel="noopener noreferrer"` を付けます
 
+## 管理画面
+
+| URL | 画面 |
+|---|---|
+| `/admin/login` | ログイン |
+| `/admin` | 記事の一覧（下書き、非公開を含む） |
+| `/admin/posts/new` | 記事を書く（下書きとして保存） |
+| `/admin/posts/:id` | 記事の編集、公開、非公開、削除 |
+| `/admin/profile` | 自己紹介の編集 |
+
+- **ログインの確認は、管理画面の枠（`routes/admin/layout.tsx`）の `clientLoader` で行います**：`GET /api/admin/session` が 401 なら、`/admin/login?next=元の URL` へ移します。成功すれば CSRF トークンを受け取り、メモリに持ちます。画面を読み込み直してもセッションの Cookie は残るので、ここでトークンを受け取り直せます
+- **ログイン後の戻り先は、`/admin` の下のパスだけにします**（`pages/admin-login/lib/returnPath.ts`）：`next` に外のサイトの URL を入れて、ログインのあとに偽のサイトへ移らせる手口（オープンリダイレクト）を防ぎます。`next` を URL として読み、パスとクエリだけを取り出すので、移る先は必ず同じサイトの中です
+- **CSRF トークンは、openapi-fetch のミドルウェアが付けます**（`shared/api/csrf.ts`）：GET、HEAD、OPTIONS 以外のリクエストに、受け取ったヘッダー名でトークンを付けます。ログアウトしたら忘れます
+- **ログアウトしたら、TanStack Query のキャッシュを全部消します**：下書きの本文などが、メモリに残らないようにします
+- **楽観ロック**：画面は、読んだときの `version` を持ち、保存、公開、非公開、削除のたびに応答の `version` に更新します。次の操作では、それを `If-Match` で送ります。412 の `VERSION_CONFLICT` なら、「最新の内容を読み込み直す」ボタンを出します。保存していない変更は、読み込み直すと消えることを、ボタンの横で伝えます
+- **公開と非公開は、保存してから行います**：フォームに保存していない変更があるあいだは、ボタンを押せません。公開されるのは、保存された内容だからです
+- **削除は、ブラウザの確認（`window.confirm`）を通してから送ります**
+- **保存した直後の表示**：コマンドが返した `position` を `entities/admin-post` のメモリに覚え（`rememberPosition`）、管理用の参照の `minPosition` に渡します。URL には載せません。読み込み直すと忘れますが、そのときは少し前の内容が見えるだけです。応答の `readModel.status` が `LAGGING` なら「保存した内容を反映しています」と表示し、`GET /api/admin/read-models/posts` を 1.5 秒ごとに呼びます。`CAUGHT_UP` になったら「最新の内容を読み込む」ボタンを出します。編集中の内容が入れ替わらないよう、自動では読み込み直しません。`HALTED` なら「反映が止まっています」と表示します。新しく作った記事がまだリードモデルにないとき（503 の `READ_MODEL_LAGGING`）は、1 秒ごとに 10 回まで読み直します
+- **管理用の参照は、キャッシュをすぐ古いものとして扱います**（`staleTime: 0`）：ほかの画面で保存した内容を、画面を開くたびに読み直します
+- **入力の規則は、backend の値オブジェクトとそろえます**：Zod で同じ規則を書き、送る前に項目ごとに知らせます。文字数は、backend と同じくコードポイントで数えます（絵文字は 1 文字）。backend が返した `VALIDATION_FAILED`、`POST_SLUG_DUPLICATED`、`POST_SLUG_LOCKED` も、該当する項目に表示します
+- **自己紹介を初めて保存するときは `If-None-Match: *` を送ります**：`PROFILE_NOT_FOUND` なら新規作成として扱い、2 回目からは `If-Match` を送ります
+- **管理画面は検索エンジンに載せません**：`<meta name="robots" content="noindex">` を付けます。管理画面のコード（Zod、React Hook Form など）は、管理画面のルートだけが読み込みます
+
 ## API の呼び出し
 
 - **型は `api/openapi.json` から生成します**：手で型を書きません。backend の API が変わったら、`api/openapi.json` の差分を見て、画面を直します
 - **`fetch` は、呼ぶたびに `globalThis.fetch` を読みます**（`shared/api/client.ts`）：openapi-fetch は、作ったときの `fetch` を覚えてしまいます。テストでは MSW があとから `fetch` を差し替えるので、覚えた `fetch` のままだと、偽の応答を通らずに本物の通信に出てしまいます
 - **null の扱い**：応答の項目は、すべて必須です。null になり得る項目だけが `string | null` のような型になります。backend の `@Nullable` と同じ意味です
 - **エラー**：失敗した応答は、Problem Details（`application/problem+json`）です。画面は `code`（例：`VERSION_CONFLICT`）からメッセージを作ります。backend は `detail` を返しません
-- **楽観ロック**：記事やプロフィールを読んだときの `ETag` を覚えておき、変更するときに `If-Match` で渡します。412 の `VERSION_CONFLICT` なら、「ほかで変更されました。読み込み直してください」と表示します
+- **楽観ロック**：応答の本文の `version` から `ETag` と同じ値（`"3"` のような形）を作り、変更するときに `If-Match` で渡します（`shared/api/entityTag.ts`）。412 の `VERSION_CONFLICT` なら、「ほかの画面で変更されました」と表示します
 - **一覧のページ分け**：`nextCursor` を次の `cursor` に渡します。画面は「もっと見る」ボタンで続きを読みます
-- **保存した直後の表示**：コマンドが返した `position` を、管理用の参照の `minPosition` に渡します。応答の `readModel.status` が `LAGGING` なら「保存した内容を反映しています」と表示し、`GET /api/admin/read-models/posts` を 1〜2 秒ごとに呼びます。`CAUGHT_UP` になったら「更新があります」とボタンを出し、押されたら読み込み直します。編集中の内容が入れ替わらないよう、自動では読み込み直しません。`HALTED` なら「反映が止まっています」と表示します
+- **保存した直後の表示**：「管理画面」の節に書きます
 
 ## 状態の置き場所
 
