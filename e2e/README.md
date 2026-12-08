@@ -1,0 +1,45 @@
+# homepage-e2e
+
+本番と同じ構成（nginx、backend、PostgreSQL、Flyway）を Docker Compose で立ち上げ、ブラウザで通しの動きを 1 本確かめます。部品ごとの確認は、frontend の Vitest と backend のテストが受け持ちます。
+
+## 確かめること
+
+`tests/blog.spec.ts` の 1 本です。
+
+1. ログインしていないと、管理画面はログイン画面へ移る
+2. ログインして記事を書き、下書きとして保存して公開する
+3. 公開した記事が、読者の一覧と記事のページに表示される（見出し、コードの色分け、ページのタイトル）
+4. 記事のタグで絞り込める
+5. 非公開にすると、読者には「ページが見つかりません」になる
+6. ログアウトすると、管理画面はまたログインを求める
+
+リードモデルへの反映は非同期なので、読者側の確認は、表示されるまで読み込み直します（最大 30 秒）。
+
+## 実行
+
+```shell
+npm ci
+npx playwright install chromium   # 初回と、Playwright の版を上げたとき
+npm test
+```
+
+- `npm test` は `scripts/run.sh` を実行します。イメージをビルドし、Compose のプロジェクト `homepage-e2e` を立ち上げ、テストを流し、終わったらコンテナとボリュームを消します
+- `npm test -- --headed` のように、Playwright の引数を渡せます
+- `E2E_KEEP=1 npm test` なら、終わったあとも立ち上げたままにします。調べ終わったら、もう一度 `npm test` を流すと、始める前に片付けます
+- 失敗したときは、`test-results/` にスクリーンショットとトレースが残ります。`npx playwright show-trace test-results/.../trace.zip` で、操作を 1 つずつ見られます
+- 型の検査は `npm run typecheck` です
+
+## 仕組み
+
+- **普段の開発用の環境には触れません**：Compose のプロジェクト名を `homepage-e2e` に分けるので、コンテナ、ネットワーク、DB のボリュームは別になります。リポジトリ直下の `.env` も読みません（`--env-file /dev/null`）
+- **ポート**：nginx だけを `127.0.0.1:18080` に出します（`E2E_HTTP_PORT` で変えられます）。DB のポートは出しません（`compose.e2e.yaml` の `!reset`）
+- **パスワードは、実行のたびに作ります**：DB のパスワードと管理者のパスワードを `openssl rand` で作り、管理者のパスワードは `htpasswd` で bcrypt のハッシュにして backend に渡します。どちらも Git にもファイルにも残りません。テストは、平文のパスワードを環境変数 `E2E_ADMIN_PASSWORD` で受け取ります
+- **backend の起動を待ちます**：backend にはヘルスチェックがないので、`docker compose up --wait` はコンテナが動き出した時点で戻ります。Spring Boot の起動中は nginx が 502 を返すので、`/api/posts` が 200 を返すまで待ってからテストを始めます
+- **Chromium だけで確かめます**：セッションの Cookie には `Secure` が付いています。`http://localhost` は、Chromium では安全な接続として扱われるので、Cookie が送られます
+- **Playwright は別の package にしています**：画面の依存（`frontend/`）にブラウザの自動操作を混ぜないためです。Playwright の版は、ブラウザの版と結び付くので固定しています
+
+## つまずいたこと
+
+- **npm の `min-release-age`**：公開から 7 日たっていない版は入れない設定なので、最新の 1.65.2 は入らず、1.65.1 を使っています
+- **前回の残り**：`E2E_KEEP=1` で残したボリュームには、前回のランダムな DB のパスワードが残っています。そのまま立ち上げると、Flyway が接続できずに止まります。`scripts/run.sh` は、始める前に `down --volumes` で片付けます
+- **Compose の bake を使うと、ときどき止まります**：Docker Compose 2.37 は、イメージのビルドを `docker buildx bake` に任せます。この環境（Rancher Desktop、BuildKit 0.16）では、ビルドが数秒で終わったあとも bake が終了しないことがあり、進まなくなりました（5 回中 4 回）。`scripts/run.sh` は `COMPOSE_BAKE=false` で、bake を使わない経路でビルドします

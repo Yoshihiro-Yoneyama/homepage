@@ -1,0 +1,10 @@
+services:
+  web:
+    ports: !override
+      - "127.0.0.1:${E2E_HTTP_PORT:-18080}:80"
+    restart: "no"
+  backend:
+    restart: "no"
+  db:
+    ports: !reset []
+    restart: "no"

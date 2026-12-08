@@ -1,0 +1,14 @@
+{
+  "name": "homepage-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "scripts/run.sh",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
