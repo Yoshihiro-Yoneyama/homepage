@@ -36,6 +36,19 @@ updates:
       - dependency-name: typescript
         update-types: [version-update:semver-major]
 
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      e2e-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
   - package-ecosystem: docker
     directories: [/backend, /web]
     schedule:

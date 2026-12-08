@@ -29,6 +29,12 @@ npm test
 - 失敗したときは、`test-results/` にスクリーンショットとトレースが残ります。`npx playwright show-trace test-results/.../trace.zip` で、操作を 1 つずつ見られます
 - 型の検査は `npm run typecheck` です
 
+## CI
+
+GitHub Actions の `e2e` ワークフロー（`.github/workflows/e2e.yml`）で流せます。push のたびではなく、Actions の画面から手動で実行します（`workflow_dispatch`）。イメージを毎回キャッシュなしでビルドするので、ほかの CI より時間がかかるためです。失敗したときは、レポートとトレースを成果物（`e2e-report`、7 日間）として残します。
+
+依存（Playwright など）は、Dependabot が毎週確かめます。Playwright の版を上げる PR が来たら、この手動実行で確かめてから取り込みます。
+
 ## 仕組み
 
 - **普段の開発用の環境には触れません**：Compose のプロジェクト名を `homepage-e2e` に分けるので、コンテナ、ネットワーク、DB のボリュームは別になります。リポジトリ直下の `.env` も読みません（`--env-file /dev/null`）
