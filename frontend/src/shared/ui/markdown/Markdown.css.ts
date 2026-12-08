@@ -1,6 +1,19 @@
 import { globalStyle, style } from "@vanilla-extract/css";
 import { vars } from "@/shared/theme";
 
+export const image = style({
+  display: "block",
+  maxWidth: "100%",
+  height: "auto",
+  margin: "0 auto",
+  borderRadius: "6px",
+});
+
+export const blockedImage = style({
+  color: vars.color.muted,
+  fontSize: "0.875rem",
+});
+
 export const prose = style({
   fontSize: "1.0625rem",
   lineHeight: 1.95,
@@ -54,4 +67,3 @@ globalStyle(`${prose} blockquote`, {
 });
 globalStyle(`${prose} table`, { borderCollapse: "collapse", margin: "0 0 1.6em", display: "block", overflowX: "auto" });
 globalStyle(`${prose} th, ${prose} td`, { border: `1px solid ${vars.color.line}`, padding: "6px 12px" });
-globalStyle(`${prose} img`, { maxWidth: "100%" });

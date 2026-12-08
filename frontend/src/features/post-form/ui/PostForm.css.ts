@@ -23,3 +23,5 @@ export const actions = style({
 });
 
 export const unsaved = style({ fontSize: "0.875rem", color: vars.color.muted });
+
+export const fileInput = style({ display: "none" });

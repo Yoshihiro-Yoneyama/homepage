@@ -66,3 +66,22 @@ test("本文から作る id には接頭辞を付け、ページの要素の id 
   expect(ids.length).toBeGreaterThan(0);
   expect(ids.every((id) => id.startsWith("user-content-"))).toBe(true);
 });
+
+test("自分のサイトの画像は遅延読み込みで表示する", async () => {
+  const url = `/images/${"a".repeat(64)}.jpg`;
+  render(<Markdown source={`![構成図](${url})`} />);
+
+  const image = await screen.findByRole("img", { name: "構成図" });
+  expect(image).toHaveAttribute("src", url);
+  expect(image).toHaveAttribute("loading", "lazy");
+});
+
+test("外部のサイトの画像は読み込まず、説明だけを表示する", async () => {
+  const { container } = render(
+    <Markdown source={"![追跡用](https://tracker.example/pixel.png)\n\n![相対](../images/x.png)\n\n後の段落"} />,
+  );
+
+  await screen.findByText("後の段落");
+  expect(container.querySelector("img")).toBeNull();
+  expect(screen.getByText("[画像: 追跡用]")).toBeVisible();
+});

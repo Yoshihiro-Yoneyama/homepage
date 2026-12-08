@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { commandErrorMessage } from "@/shared/api";
 import { Button, Markdown, Notice, TextAreaField, TextField } from "@/shared/ui";
+import { IMAGE_TYPES, ImageUploadError, uploadImage } from "../api/uploadImage";
 import { fieldErrorsOf, type PostFormValues, type PostRequest, postFormSchema, toPostRequest } from "../model/postForm";
 import * as styles from "./PostForm.css";
 
@@ -19,6 +20,32 @@ export function PostForm({ initialValues, submitLabel, onSubmit, onError, onDirt
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [failure, setFailure] = useState<string | undefined>();
   const { errors, isDirty, isSubmitting } = form.formState;
+  const bodyField = form.register("body");
+  const bodyElement = useRef<HTMLTextAreaElement | null>(null);
+  const fileInput = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadFailure, setUploadFailure] = useState<string | undefined>();
+
+  const insertImage = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file === undefined) {
+      return;
+    }
+    setUploading(true);
+    setUploadFailure(undefined);
+    try {
+      const image = await uploadImage(file);
+      const body = form.getValues("body");
+      const cursor = bodyElement.current?.selectionStart ?? body.length;
+      const markdown = `![画像の説明](${image.url})`;
+      form.setValue("body", `${body.slice(0, cursor)}${markdown}${body.slice(cursor)}`, { shouldDirty: true });
+    } catch (error) {
+      setUploadFailure(error instanceof ImageUploadError ? error.message : "画像を保存できませんでした。");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   useEffect(() => onDirtyChange?.(isDirty), [isDirty, onDirtyChange]);
 
@@ -72,9 +99,30 @@ export function PostForm({ initialValues, submitLabel, onSubmit, onError, onDirt
         >
           プレビュー
         </Button>
+        <Button variant="secondary" disabled={uploading} onClick={() => fileInput.current?.click()}>
+          {uploading ? "画像を保存しています" : "画像を貼る"}
+        </Button>
+        <input
+          ref={fileInput}
+          className={styles.fileInput}
+          type="file"
+          accept={IMAGE_TYPES.join(",")}
+          aria-label="貼る画像"
+          onChange={insertImage}
+        />
       </div>
+      {uploadFailure !== undefined && <Notice tone="error">{uploadFailure}</Notice>}
       {mode === "write" ? (
-        <TextAreaField label="本文（Markdown）" rows={24} error={errors.body?.message} {...form.register("body")} />
+        <TextAreaField
+          label="本文（Markdown）"
+          rows={24}
+          error={errors.body?.message}
+          {...bodyField}
+          ref={(element) => {
+            bodyField.ref(element);
+            bodyElement.current = element;
+          }}
+        />
       ) : (
         <section className={styles.preview} aria-label="本文のプレビュー">
           <Markdown source={form.getValues("body")} />

@@ -81,3 +81,49 @@ test("プレビューで本文を Markdown として表示する", async () => {
 
   expect(await screen.findByRole("heading", { level: 2, name: "見出し" })).toBeVisible();
 });
+
+test("画像を貼ると、CSRF トークンを付けて送り、本文のカーソルの位置に差し込む", async () => {
+  rememberCsrfToken({ headerName: "X-CSRF-TOKEN", token: "token-1" });
+  const url = `/images/${"b".repeat(64)}.png`;
+  let received = "";
+  let csrfHeader: string | null = null;
+  apiServer.use(
+    http.post("*/api/admin/images", async ({ request }) => {
+      csrfHeader = request.headers.get("X-CSRF-TOKEN");
+      received = request.headers.get("Content-Type") ?? "";
+      return HttpResponse.json({ url, width: 10, height: 10 }, { status: 201 });
+    }),
+  );
+
+  renderNew();
+  const body = screen.getByLabelText("本文（Markdown）");
+  await userEvent.type(body, "前後");
+  (body as HTMLTextAreaElement).setSelectionRange(1, 1);
+  await userEvent.upload(screen.getByLabelText("貼る画像"), new File(["png"], "photo.png", { type: "image/png" }));
+
+  await expect.poll(() => (body as HTMLTextAreaElement).value).toBe(`前![画像の説明](${url})後`);
+  expect(received).toMatch(/^multipart\/form-data; boundary=/);
+  expect(csrfHeader).toBe("token-1");
+});
+
+test("JPEG と PNG 以外の画像は送らずに知らせる", async () => {
+  renderNew();
+  await userEvent.upload(screen.getByLabelText("貼る画像"), new File(["gif"], "anim.gif", { type: "image/gif" }), {
+    applyAccept: false,
+  });
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("JPEG か PNG の画像を選んでください");
+});
+
+test("サーバーが画像を読めなければ知らせる", async () => {
+  apiServer.use(
+    http.post("*/api/admin/images", () =>
+      HttpResponse.json({ title: "Unprocessable", status: 422, code: "IMAGE_UNREADABLE" }, { status: 422 }),
+    ),
+  );
+
+  renderNew();
+  await userEvent.upload(screen.getByLabelText("貼る画像"), new File(["x"], "broken.jpg", { type: "image/jpeg" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("画像を読み込めませんでした");
+});

@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 
+const RED_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGP4z8AARww4OQD1MQv1NXv7ggAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 const loginId = process.env["ADMIN_LOGIN_ID"] ?? "";
 const password = process.env["E2E_ADMIN_PASSWORD"] ?? "";
 
@@ -25,14 +30,16 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     await expect(page.getByRole("heading", { level: 1, name: "記事" })).toBeVisible();
   });
 
-  await test.step("下書きを保存して公開する", async () => {
+  await test.step("下書きを保存して公開する（画像を貼る）", async () => {
     await page.getByRole("link", { name: "新しい記事を書く" }).click();
     await page.getByLabel("タイトル").fill(title);
     await page.getByLabel("slug").fill(slug);
     await page.getByLabel("タグ").fill("e2e playwright");
     await page
       .getByLabel("本文（Markdown）")
-      .fill("E2E の本文です。\n\n## 見出し\n\n```java\npublic record Post(String title) {}\n```\n");
+      .fill("E2E の本文です。\n\n## 見出し\n\n```java\npublic record Post(String title) {}\n```\n\n");
+    await page.getByLabel("貼る画像").setInputFiles({ name: "red.png", mimeType: "image/png", buffer: RED_PNG });
+    await expect(page.getByLabel("本文（Markdown）")).toHaveValue(/!\[画像の説明\]\(\/images\/[0-9a-f]{64}\.png\)/);
     await page.getByRole("button", { name: "下書きとして保存する" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "記事を編集" })).toBeVisible();
     await expect(page.getByText("下書き", { exact: true })).toBeVisible();
@@ -48,6 +55,12 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "見出し" })).toBeVisible();
     await expect(page.locator("pre.shiki")).toContainText("public record Post");
+    const image = page.getByRole("img", { name: "画像の説明" });
+    await expect(image).toHaveJSProperty("naturalWidth", 4);
+    const imageResponse = await page.request.get((await image.getAttribute("src")) ?? "");
+    expect(imageResponse.headers()["content-type"]).toBe("image/png");
+    expect(imageResponse.headers()["x-content-type-options"]).toBe("nosniff");
+    expect(imageResponse.headers()["cache-control"]).toContain("immutable");
     await expect(page).toHaveTitle(`${title} | yoneyama.dev`);
   });
 
