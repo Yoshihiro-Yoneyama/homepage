@@ -1,0 +1,43 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { expect, test } from "vitest";
+import type { PublishedPost } from "@/entities/post";
+import { PostDetailPage } from "./PostDetailPage";
+
+const post: PublishedPost = {
+  slug: "first-post",
+  title: "はじめての記事",
+  body: "## 見出し\n\n本文です。",
+  tags: ["java"],
+  firstPublishedAt: "2026-12-01T00:00:00Z",
+  updatedAt: "2026-12-01T09:00:00Z",
+};
+
+function renderPost(value: PublishedPost) {
+  render(
+    <MemoryRouter>
+      <PostDetailPage post={value} />
+    </MemoryRouter>,
+  );
+}
+
+test("タイトル、公開日、タグ、本文を表示する", async () => {
+  renderPost(post);
+
+  expect(screen.getByRole("heading", { level: 1, name: "はじめての記事" })).toBeVisible();
+  expect(screen.getByText("2026-12-01")).toBeVisible();
+  expect(screen.getByRole("link", { name: "#java" })).toBeVisible();
+  expect(await screen.findByRole("heading", { level: 2, name: "見出し" })).toBeVisible();
+});
+
+test("公開した日と同じ日の更新は更新日として表示しない", () => {
+  renderPost(post);
+
+  expect(screen.queryByText("更新", { exact: false })).not.toBeInTheDocument();
+});
+
+test("公開した後の日に更新していれば更新日を表示する", () => {
+  renderPost({ ...post, updatedAt: "2026-12-05T00:00:00Z" });
+
+  expect(screen.getByText("2026-12-05").closest("span")).toHaveTextContent("2026-12-05 更新");
+});

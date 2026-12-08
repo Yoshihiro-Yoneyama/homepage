@@ -1,8 +1,19 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
-import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/700.css";
+import "@fontsource/noto-sans-jp/400.css";
+import "@fontsource/noto-sans-jp/700.css";
+import "@fontsource/noto-sans-jp/900.css";
+import { QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import { queryClient } from "@/shared/api";
+import { SITE_NAME } from "@/shared/config";
 import type { Route } from "./+types/root";
 import "./styles/global.css";
+
+export function meta(_: Route.MetaArgs) {
+  return [{ title: SITE_NAME }];
+}
 
 export function Layout({ children }: { readonly children: ReactNode }) {
   return (
@@ -24,7 +35,6 @@ export function Layout({ children }: { readonly children: ReactNode }) {
 }
 
 export default function App() {
-  const [queryClient] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
@@ -36,11 +46,10 @@ export function HydrateFallback() {
   return <p>読み込んでいます</p>;
 }
 
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const message = isRouteErrorResponse(error) && error.status === 404 ? "ページが見つかりません" : "問題が起きました";
+export function ErrorBoundary(_: Route.ErrorBoundaryProps) {
   return (
     <main>
-      <h1>{message}</h1>
+      <p role="alert">ページを表示できませんでした。時間をおいて、もう一度開いてください。</p>
     </main>
   );
 }

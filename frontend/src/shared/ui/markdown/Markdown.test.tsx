@@ -1,0 +1,68 @@
+import { render, screen } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { Markdown } from "./Markdown";
+
+test("見出しと段落を表示する", async () => {
+  render(<Markdown source={"## 設計の方針\n\n本文です。"} />);
+
+  expect(await screen.findByRole("heading", { level: 2, name: "設計の方針" })).toBeVisible();
+  expect(screen.getByText("本文です。")).toBeVisible();
+});
+
+test("コードブロックを言語に合わせて色分けする", async () => {
+  const { container } = render(<Markdown source={"```java\npublic record Post(String title) {}\n```"} />);
+
+  await screen.findByText("public");
+  expect(container.querySelector("pre.shiki")).not.toBeNull();
+  expect(screen.getByText("public")).toHaveStyle({ color: "#fec93b" });
+  expect(screen.getByText("String")).toHaveStyle({ color: "#ffffff", fontWeight: "700" });
+});
+
+test("言語がないコードや、知らない言語のコードもそのまま表示する", async () => {
+  render(<Markdown source={"```\nplain text\n```\n\n```brainfuck\n+[-->-[>>+>-----<<]<--<---]\n```"} />);
+
+  expect(await screen.findByText("plain text")).toBeVisible();
+  expect(screen.getByText("+[-->-[>>+>-----<<]<--<---]")).toBeVisible();
+});
+
+test("本文に書かれた HTML は要素にしない", async () => {
+  const { container } = render(
+    <Markdown source={'前の段落\n\n<script>alert("x")</script>\n\n<img src="x" onerror="alert(1)">\n\n後の段落'} />,
+  );
+
+  await screen.findByText("後の段落");
+  expect(container.querySelector("script")).toBeNull();
+  expect(container.querySelector("img")).toBeNull();
+});
+
+test("javascript: のリンクは href を持たない", async () => {
+  render(<Markdown source={"[押してください](javascript:alert(1))"} />);
+
+  const text = await screen.findByText("押してください");
+  expect(text.closest("a")?.getAttribute("href") ?? "").not.toMatch(/javascript:/i);
+});
+
+test("外部へのリンクは別のタブで開き、開いた側に参照を渡さない", async () => {
+  render(<Markdown source={"[README](https://example.com/readme) と [記事](/posts/first)"} />);
+
+  const external = await screen.findByRole("link", { name: "README" });
+  expect(external).toHaveAttribute("target", "_blank");
+  expect(external).toHaveAttribute("rel", "noopener noreferrer");
+  expect(screen.getByRole("link", { name: "記事" })).not.toHaveAttribute("target");
+});
+
+test("表を表示する", async () => {
+  render(<Markdown source={"| 層 | 書き方 |\n| --- | --- |\n| domain | Optional |"} />);
+
+  expect(await screen.findByRole("table")).toBeVisible();
+  expect(screen.getByRole("cell", { name: "Optional" })).toBeVisible();
+});
+
+test("本文から作る id には接頭辞を付け、ページの要素の id と衝突させない", async () => {
+  const { container } = render(<Markdown source={"本文[^note]\n\n[^note]: 補足です。"} />);
+
+  await screen.findByText("補足です。", { exact: false });
+  const ids = Array.from(container.querySelectorAll("[id]"), (element) => element.id);
+  expect(ids.length).toBeGreaterThan(0);
+  expect(ids.every((id) => id.startsWith("user-content-"))).toBe(true);
+});
