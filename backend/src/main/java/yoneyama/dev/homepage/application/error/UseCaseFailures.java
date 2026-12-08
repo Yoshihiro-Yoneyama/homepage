@@ -1,6 +1,7 @@
 package yoneyama.dev.homepage.application.error;
 
 import java.util.Optional;
+import yoneyama.dev.homepage.application.image.ImageRejectedException;
 import yoneyama.dev.homepage.application.post.PostNotFoundException;
 import yoneyama.dev.homepage.application.post.query.ReadModelNotReadyException;
 import yoneyama.dev.homepage.application.post.query.ReadModelStatus;
@@ -25,6 +26,7 @@ public final class UseCaseFailures {
       case VersionConflictException _ -> Optional.of(UseCaseFailure.of(UseCaseFailureKind.VERSION_CONFLICT));
       case PostRuleViolationException violation -> Optional.of(UseCaseFailure.of(kindOf(violation.reason())));
       case ReadModelNotReadyException notReady -> Optional.of(UseCaseFailure.of(kindOf(notReady.status())));
+      case ImageRejectedException rejected -> Optional.of(UseCaseFailure.of(kindOf(rejected.reason())));
       default -> Optional.empty();
     };
   }
@@ -34,6 +36,14 @@ public final class UseCaseFailures {
       case LAGGING -> UseCaseFailureKind.READ_MODEL_LAGGING;
       case HALTED -> UseCaseFailureKind.READ_MODEL_HALTED;
       case CAUGHT_UP -> throw new IllegalArgumentException("追いついているときは失敗ではありません");
+    };
+  }
+
+  private static UseCaseFailureKind kindOf(ImageRejectedException.Reason reason) {
+    return switch (reason) {
+      case UNSUPPORTED_FORMAT -> UseCaseFailureKind.IMAGE_FORMAT_UNSUPPORTED;
+      case UNREADABLE -> UseCaseFailureKind.IMAGE_UNREADABLE;
+      case TOO_LARGE -> UseCaseFailureKind.IMAGE_TOO_LARGE;
     };
   }
 

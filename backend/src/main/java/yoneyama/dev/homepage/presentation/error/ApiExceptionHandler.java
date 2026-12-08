@@ -20,6 +20,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -87,6 +88,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   protected ResponseEntity<Object> handleMissingServletRequestParameter(MissingServletRequestParameterException exception,
       HttpHeaders headers, HttpStatusCode status, WebRequest request) {
     return ApiError.VALIDATION_FAILED.response(List.of(new InvalidField(exception.getParameterName(), InvalidField.REQUIRED)));
+  }
+
+  @Override
+  protected ResponseEntity<Object> handleMissingServletRequestPart(MissingServletRequestPartException exception,
+      HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    return ApiError.VALIDATION_FAILED.response(List.of(new InvalidField(exception.getRequestPartName(), InvalidField.REQUIRED)));
   }
 
   @Override

@@ -16,8 +16,11 @@ RUN ./gradlew --no-daemon bootJar -x test
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 
-# root ではなく、専用ユーザーで動かす
-RUN useradd --system --create-home app
+# root ではなく、専用ユーザーで動かす。画像の置き場所は app が書ける形で作っておく(空のボリュームは、この持ち主と権限を引き継ぐ)
+RUN useradd --system --create-home app \
+    && mkdir -p /var/lib/homepage/images \
+    && chown app /var/lib/homepage/images \
+    && chmod 755 /var/lib/homepage/images
 USER app
 
 # jar をコピーする

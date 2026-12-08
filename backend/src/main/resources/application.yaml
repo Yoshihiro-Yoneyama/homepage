@@ -5,6 +5,10 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/postgres}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
     password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
   session:
     jdbc:
       table-name: homepage_auth.spring_session
@@ -17,6 +21,8 @@ homepage:
   initial-admin:
     login-id: ${ADMIN_LOGIN_ID:}
     password-hash: ${ADMIN_PASSWORD_HASH:}
+  images:
+    directory: ${HOMEPAGE_IMAGES_DIR:build/images}
   projection:
     auto-run: true
     polling-interval: 30s

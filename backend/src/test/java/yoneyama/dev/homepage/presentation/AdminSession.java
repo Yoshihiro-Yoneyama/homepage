@@ -12,7 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 public record AdminSession(Cookie cookie, String csrfToken) {
 
@@ -35,7 +35,7 @@ public record AdminSession(Cookie cookie, String csrfToken) {
     return new AdminSession(new Cookie("SESSION", value), JsonPath.read(result.getResponse().getContentAsString(), "$.token"));
   }
 
-  public MockHttpServletRequestBuilder authorize(MockHttpServletRequestBuilder request) {
+  public <B extends AbstractMockHttpServletRequestBuilder<B>> B authorize(B request) {
     return request.cookie(cookie).header("X-CSRF-TOKEN", csrfToken);
   }
 }
