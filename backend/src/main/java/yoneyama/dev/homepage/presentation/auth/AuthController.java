@@ -1,5 +1,6 @@
 package yoneyama.dev.homepage.presentation.auth;
 
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -33,7 +34,7 @@ public class AuthController {
   private final SecurityContextHolderStrategy securityContextHolderStrategy = SecurityContextHolder.getContextHolderStrategy();
 
   @PostMapping("/api/login")
-  public ResponseEntity<CsrfTokenResponse> login(@Valid @RequestBody LoginRequest login, CsrfToken csrfToken,
+  public ResponseEntity<CsrfTokenResponse> login(@Valid @RequestBody LoginRequest login, @Parameter(hidden = true) CsrfToken csrfToken,
       HttpServletRequest request, HttpServletResponse response) {
     Authentication authentication;
     try {
@@ -54,7 +55,7 @@ public class AuthController {
   }
 
   @GetMapping("/api/admin/session")
-  public CsrfTokenResponse session(CsrfToken csrfToken) {
+  public CsrfTokenResponse session(@Parameter(hidden = true) CsrfToken csrfToken) {
     return toResponse(csrfToken);
   }
 

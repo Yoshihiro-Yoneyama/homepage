@@ -541,14 +541,6 @@
     "/api/admin/session" : {
       "get" : {
         "operationId" : "session",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "csrfToken",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CsrfToken"
-          }
-        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -611,14 +603,6 @@
     "/api/login" : {
       "post" : {
         "operationId" : "login",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "csrfToken",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CsrfToken"
-          }
-        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -839,7 +823,8 @@
             "type" : "string"
           },
           "status" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "DRAFT", "PUBLISHED", "UNPUBLISHED", "DELETED" ]
           },
           "tags" : {
             "type" : "array",
@@ -879,7 +864,8 @@
             "type" : "string"
           },
           "status" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "DRAFT", "PUBLISHED", "UNPUBLISHED", "DELETED" ]
           },
           "tags" : {
             "type" : "array",
@@ -955,20 +941,6 @@
           }
         },
         "required" : [ "description", "end", "organization", "role", "start" ]
-      },
-      "CsrfToken" : {
-        "type" : "object",
-        "properties" : {
-          "headerName" : {
-            "type" : "string"
-          },
-          "parameterName" : {
-            "type" : "string"
-          },
-          "token" : {
-            "type" : "string"
-          }
-        }
       },
       "CsrfTokenResponse" : {
         "type" : "object",
@@ -1221,7 +1193,8 @@
         "type" : "object",
         "properties" : {
           "status" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "CAUGHT_UP", "LAGGING", "HALTED" ]
           }
         },
         "required" : [ "status" ]
