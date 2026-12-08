@@ -1,1 +1,1 @@
-export { type Profile, profileQuery } from "./api/profile";
+export { type AdminProfile, type Profile, profileQuery, useAdminProfile } from "./api/profile";

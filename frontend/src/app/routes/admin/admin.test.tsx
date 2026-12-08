@@ -1,0 +1,74 @@
+import { screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
+import { useLocation } from "react-router";
+import { expect, test } from "vitest";
+import { apiServer, renderRoutes } from "@/shared/testing";
+import * as layout from "./layout";
+import * as posts from "./posts";
+
+function CurrentPath() {
+  const location = useLocation();
+  return <p>今の場所 {`${location.pathname}${location.search}`}</p>;
+}
+
+function renderAdmin(url: string) {
+  renderRoutes(
+    [
+      {
+        path: "/admin",
+        Component: layout.default,
+        loader: (args) => layout.clientLoader(args as Parameters<typeof layout.clientLoader>[0]),
+        children: [{ index: true, Component: posts.default }],
+      },
+      { path: "/admin/login", Component: CurrentPath },
+    ],
+    url,
+  );
+}
+
+const session = http.get("*/api/admin/session", () =>
+  HttpResponse.json({ headerName: "X-CSRF-TOKEN", token: "token-1" }),
+);
+const emptyPosts = http.get("*/api/admin/posts", () =>
+  HttpResponse.json({ posts: [], nextCursor: null, readModel: { status: "CAUGHT_UP" } }),
+);
+
+test("ログインしていなければ、戻り先を付けてログイン画面へ移る", async () => {
+  apiServer.use(
+    http.get("*/api/admin/session", () =>
+      HttpResponse.json({ title: "Unauthorized", status: 401, code: "AUTHENTICATION_REQUIRED" }, { status: 401 }),
+    ),
+  );
+
+  renderAdmin("/admin");
+
+  expect(await screen.findByText("今の場所 /admin/login?next=%2Fadmin")).toBeVisible();
+});
+
+test("ログインしていれば、記事の一覧を表示する", async () => {
+  apiServer.use(session, emptyPosts);
+
+  renderAdmin("/admin");
+
+  expect(await screen.findByRole("heading", { level: 1, name: "記事" })).toBeVisible();
+  expect(await screen.findByText(/まだ記事はありません/)).toBeVisible();
+});
+
+test("ログアウトは CSRF トークンを付けて送り、ログイン画面へ移る", async () => {
+  let csrfHeader: string | null = null;
+  apiServer.use(
+    session,
+    emptyPosts,
+    http.post("*/api/logout", ({ request }) => {
+      csrfHeader = request.headers.get("X-CSRF-TOKEN");
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+
+  renderAdmin("/admin");
+  await userEvent.click(await screen.findByRole("button", { name: "ログアウト" }));
+
+  expect(await screen.findByText("今の場所 /admin/login")).toBeVisible();
+  expect(csrfHeader).toBe("token-1");
+});

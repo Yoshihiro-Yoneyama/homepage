@@ -15,7 +15,7 @@ export const vars = createGlobalTheme(":root", {
   space: { small: "0.5rem", medium: "1rem", large: "2rem", xlarge: "3.5rem" },
   font: {
     body: '"Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", sans-serif',
-    code: '"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace',
+    code: '"JetBrains Mono", "Noto Sans JP", ui-monospace, "SFMono-Regular", Menlo, monospace',
   },
   width: { page: "60rem", article: "48em" },
 });

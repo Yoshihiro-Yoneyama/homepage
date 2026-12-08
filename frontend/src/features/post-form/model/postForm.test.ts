@@ -1,0 +1,29 @@
+import { expect, test } from "vitest";
+import { postFormSchema, splitTags, toPostRequest } from "./postForm";
+
+const valid = { title: "はじめての記事", slug: "first-post", tags: "java spring", body: "本文" };
+
+test("タグは空白、カンマ、読点で区切る", () => {
+  expect(splitTags(" java, spring、 jooq  ")).toEqual(["java", "spring", "jooq"]);
+  expect(toPostRequest(valid).tags).toEqual(["java", "spring"]);
+});
+
+test.each([
+  ["slug に大文字", { slug: "First-Post" }, "slug"],
+  ["slug が短い", { slug: "ab" }, "slug"],
+  ["slug の端にハイフン", { slug: "post-" }, "slug"],
+  ["タイトルが空白だけ", { title: "   " }, "title"],
+  ["タイトルが 101 文字", { title: "あ".repeat(101) }, "title"],
+  ["タグが 6 個", { tags: "a b c d e f" }, "tags"],
+  ["タグが重なる", { tags: "java java" }, "tags"],
+  ["本文が空", { body: "" }, "body"],
+])("%s は受け付けない", (_, change, field) => {
+  const result = postFormSchema.safeParse({ ...valid, ...change });
+
+  expect(result.success).toBe(false);
+  expect(result.error?.issues.map((issue) => issue.path[0])).toContain(field);
+});
+
+test("絵文字は 1 文字として数える", () => {
+  expect(postFormSchema.safeParse({ ...valid, title: "😀".repeat(100) }).success).toBe(true);
+});
