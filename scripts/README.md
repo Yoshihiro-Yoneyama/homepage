@@ -1,0 +1,117 @@
+# バックアップ
+
+Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号化して送ります。SD カードや Pi が壊れても、記事と画像を失わないためです。
+
+```
+毎日 3:30    backup-offsite.sh
+             ├─ backup-db.sh で DB を 1 ファイルに書き出す（Pi の中にも 14 日分を残す）
+             └─ restic で、DB のファイルと画像のボリュームを暗号化して R2 へ送り、古い世代を整理する
+毎週日曜 5:00 backup-verify.sh    R2 の中身の 10% を実際に読み、壊れていないかを確かめる
+毎月（手で） restore-drill.sh     最新のバックアップを使い捨ての DB に戻し、中身を確かめる
+```
+
+成功も失敗も、Healthchecks.io に知らせます。決まった時間までに知らせが来なければ、メールが届きます。Pi ごと止まって、スクリプトが動かなかった場合にも気付けます。
+
+## スクリプト
+
+| ファイル | 役割 |
+|---|---|
+| `backup-common.sh` | ほかのスクリプトが読み込む共通の部品。設定の読み込みと権限の確認、restic の実行（Docker）、Healthchecks.io への知らせ |
+| `backup-init.sh` | R2 のバケットの中に restic のリポジトリを作る。最初に 1 回だけ |
+| `backup-db.sh` | DB を `pg_dump` で 1 ファイルに書き出し、Pi の中に 14 日分を残す |
+| `backup-offsite.sh` | `backup-db.sh` を呼び、DB のファイルと画像のボリュームを R2 へ送り、古い世代を整理する |
+| `backup-verify.sh` | R2 の中身の一部を読み、暗号とハッシュを検査する |
+| `restore-drill.sh` | 復元の練習。動いているサイトには触れない |
+| `backup.env.example` | `/etc/homepage/backup.env` の見本 |
+| `backup-local-test.sh` | Mac の上で、ここまでの全部を通しで確かめる |
+
+## 決めたこと
+
+- **restic を使います**：暗号化（AES-256）、変わった部分だけを送る重複の除去、世代の管理、検査、復元が 1 つでできます。Docker のイメージ（版とダイジェストを `backup-common.sh` に固定）で動かすので、Pi に入れる必要がありません
+- **置き場所は Cloudflare R2 です**：S3 互換で、10GB まで無料、取り出しの通信料もかかりません。5c の Cloudflare Tunnel と同じアカウントにまとめられます
+- **世代**：毎日の 7 世代、毎週の 4 世代、毎月の 6 世代を残します（`forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune`）
+- **DB は最新の 1 ファイルだけを送ります**：Pi の中の 14 日分を全部送ると、どの世代にも 14 ファイルが入ってしまいます。最新のファイルを、いつも同じ名前（`/backup/db/homepage.dump`）で送るので、restic が前の日との違いだけを送ります
+- **画像は、ボリュームを読み取り専用で載せて送ります**：画像の名前は中身のハッシュなので、復元の練習では、全ファイルのハッシュを計算し直して壊れていないかを確かめられます
+- **復元の練習は、使い捨ての PostgreSQL で行います**：Compose と同じ版（`docker-compose.yaml` の `postgres:` から読みます）に `pg_restore` し、イベント、記事、画像の件数を表示します。画像のファイルが DB の行より少ないか、壊れたものがあれば失敗にします
+
+## 安全のために
+
+- **暗号化のパスワードをなくすと、二度と復元できません**：Pi の `/etc/homepage/restic-password` に置き、パスワード管理ソフトにも必ず控えます。Pi が壊れたときに必要になるのは、Pi の外にある控えのほうです
+- **設定ファイルは root だけが読めるようにします**：`/etc/homepage/backup.env` とパスワードのファイルが 600 でなければ、スクリプトは動かずに止まります
+- **R2 の鍵は、このバケットだけを読み書きできるものにします**：ほかのバケットやアカウントの設定には触れられません
+- **鍵や Healthchecks.io の URL は Git に入れません**：Git に入るのは、値のない `backup.env.example` だけです
+- **残る弱点**：Pi を乗っ取られると、同じ鍵でバックアップも消されます。R2 のバケットロック（決めた日数のあいだ消せなくする）で防げますが、`forget --prune` と組み合わせる設計が要るので、step 7 で考えます
+
+## Pi への設定
+
+1. **アカウント**：Cloudflare で R2 のバケット `homepage-backup` と、その バケットだけに Object Read & Write できる API トークンを作ります。Healthchecks.io でチェックを 2 つ作ります（`homepage-backup`：周期 1 日、猶予 2 時間。`homepage-backup-verify`：周期 7 日、猶予 1 日）
+2. **パスワードを作る**
+
+   ```shell
+   sudo install -d -m 700 /etc/homepage
+   sudo sh -c 'umask 077; openssl rand -base64 32 > /etc/homepage/restic-password'
+   sudo cat /etc/homepage/restic-password   # パスワード管理ソフトに控える
+   ```
+
+3. **設定ファイルを書く**：見本を写し、R2 の場所と鍵、Healthchecks.io の URL を書きます
+
+   ```shell
+   sudo install -m 600 scripts/backup.env.example /etc/homepage/backup.env
+   sudo nano /etc/homepage/backup.env
+   ```
+
+4. **リポジトリを作り、1 回流す**
+
+   ```shell
+   sudo scripts/backup-init.sh
+   sudo scripts/backup-offsite.sh
+   sudo scripts/restore-drill.sh
+   ```
+
+   Healthchecks.io の画面で、`homepage-backup` が緑になったことを確かめます
+
+5. **cron に登録する**：これまで利用者の cron で動かしていた `backup-db.sh` の行は消し（`crontab -e`）、root の cron（`sudo crontab -e`）に次の 2 行を足します。パスは Pi のリポジトリの場所に合わせます
+
+   ```
+   30 3 * * * /home/pi/homepage/scripts/backup-offsite.sh >> /var/log/homepage-backup.log 2>&1
+   0 5 * * 0 /home/pi/homepage/scripts/backup-verify.sh >> /var/log/homepage-backup.log 2>&1
+   ```
+
+6. **毎月、復元の練習をする**：`sudo scripts/restore-drill.sh`。最後に「復元の練習に成功しました」と出れば成功です
+
+## Pi が壊れたときの戻し方
+
+1. 新しい Pi に Docker を入れ、リポジトリを clone し、`.env` を作ります
+2. 控えておいたパスワードで `/etc/homepage/restic-password` を、R2 の鍵で `/etc/homepage/backup.env` を作り直します
+3. DB だけを起動します：`docker compose up -d db`
+4. 最新のバックアップを取り出します
+
+   ```shell
+   source scripts/backup-common.sh && load_config
+   mkdir -p /tmp/restore && run_restic --mount=/tmp/restore:/restore restore latest --host homepage --target /restore
+   ```
+
+5. DB に読み込みます（`migrate` より先に。テーブルはダンプが作ります）
+
+   ```shell
+   docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < /tmp/restore/backup/db/homepage.dump
+   ```
+
+6. 画像をボリュームに戻します：`docker compose create backend` でボリューム `homepage_images` を作り、`docker run --rm -v homepage_images:/images -v /tmp/restore/backup/images:/from:ro alpine cp -a /from/. /images/` で写します
+7. 全体を起動します：`docker compose up -d`。`migrate` は、ダンプに入っている適用済みの記録を見て、何もしません
+
+この手順は、まだ通しで試していません。step 7 で、空の環境に戻す練習として確かめます。
+
+## Mac での確認
+
+```shell
+scripts/backup-local-test.sh
+```
+
+R2 の代わりに、S3 互換の versitygw（`versity/versitygw:v1.11.0`）を手元に立てます。E2E の環境（記事 1 件と画像 1 枚）を残したまま、初回の準備、毎日のバックアップを 2 回、毎週の検査、復元の練習の順に流し、画像が 1 枚戻って壊れていないことを確かめてから、全部を片付けます。鍵とパスワードは、そのたびにランダムに作ります。
+
+## つまずいたこと
+
+- **MinIO は使えません**：Docker Hub での配布が終わっていたので、確認用の S3 には versitygw を使っています
+- **macOS の bash 3.2**：`set -u` のもとで空の配列を `"${array[@]}"` で展開すると、エラーになります。`${array[@]+"${array[@]}"}` と書きます（Pi の bash 5 では起きません）
+- **ログのローテーション**：`/var/log/homepage-backup.log` は、step 7 のログの整理で logrotate の対象にします
