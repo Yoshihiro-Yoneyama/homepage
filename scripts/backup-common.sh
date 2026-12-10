@@ -10,26 +10,32 @@ file_mode() {
   stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"
 }
 
+# 設定の名前だけを表示し、値は表示しない。ファイルの場所の代わりに秘密の値を書いてしまったときに、画面やログに出さないため
 require_private_file() {
-  if [[ ! -f "$1" ]]; then
-    echo "$1 がありません" >&2
+  local name="$1" path="$2"
+  if [[ "$path" != /* || ! -f "$path" ]]; then
+    echo "$name には、ファイルの場所を絶対パスで書きます（例: /etc/homepage/restic-password）。書いた場所にファイルがありません" >&2
     exit 1
   fi
-  if [[ ! "$(file_mode "$1")" =~ ^[0-7]00$ ]]; then
-    echo "$1 は持ち主だけが読める権限（600）にしてください" >&2
+  if [[ ! "$(file_mode "$path")" =~ ^[0-7]00$ ]]; then
+    echo "$name のファイルは、持ち主だけが読める権限（600）にしてください" >&2
     exit 1
   fi
 }
 
 load_config() {
-  require_private_file "$BACKUP_ENV_FILE"
+  require_private_file BACKUP_ENV_FILE "$BACKUP_ENV_FILE"
   # shellcheck source=/dev/null
   source "$BACKUP_ENV_FILE"
   : "${RESTIC_REPOSITORY:?RESTIC_REPOSITORY を設定してください}"
   : "${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID を設定してください}"
   : "${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY を設定してください}"
   : "${RESTIC_PASSWORD_FILE:?RESTIC_PASSWORD_FILE を設定してください}"
-  require_private_file "$RESTIC_PASSWORD_FILE"
+  if [[ "$RESTIC_REPOSITORY" == s3:http* && ! "$RESTIC_REPOSITORY" =~ ^s3:https?://[^/]+/[^/]+ ]]; then
+    echo "RESTIC_REPOSITORY の末尾に、バケットの名前を付けてください（例: s3:https://<アカウント ID>.r2.cloudflarestorage.com/homepage-backup）" >&2
+    exit 1
+  fi
+  require_private_file RESTIC_PASSWORD_FILE "$RESTIC_PASSWORD_FILE"
   BACKUP_DIR="${BACKUP_DIR:-/var/backups/homepage}"
   IMAGES_VOLUME="${IMAGES_VOLUME:-homepage_images}"
   RESTIC_HOST="${RESTIC_HOST:-homepage}"

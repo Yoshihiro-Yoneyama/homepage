@@ -10,7 +10,7 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 毎月（手で） restore-drill.sh     最新のバックアップを使い捨ての DB に戻し、中身を確かめる
 ```
 
-成功も失敗も、Healthchecks.io に知らせます。決まった時間までに知らせが来なければ、メールが届きます。Pi ごと止まって、スクリプトが動かなかった場合にも気付けます。
+成功も失敗も Healthchecks.io に知らせます。決まった時間までに知らせが来なければ、メールが届きます。Pi ごと止まって、スクリプトが動かなかった場合にも気付けます。
 
 ## スクリプト
 
@@ -27,24 +27,24 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 
 ## 決めたこと
 
-- **restic を使います**：暗号化（AES-256）、変わった部分だけを送る重複の除去、世代の管理、検査、復元が 1 つでできます。Docker のイメージ（版とダイジェストを `backup-common.sh` に固定）で動かすので、Pi に入れる必要がありません
+- **restic を使います**：暗号化（AES-256）、変わった部分だけを送る重複の除去、世代の管理、検査、復元が 1 つでできます。Docker のイメージ（タグとダイジェストを `backup-common.sh` に固定）で動かすので、Pi に入れる必要がありません
 - **置き場所は Cloudflare R2 です**：S3 互換で、10GB まで無料、取り出しの通信料もかかりません。5c の Cloudflare Tunnel と同じアカウントにまとめられます
 - **世代**：毎日の 7 世代、毎週の 4 世代、毎月の 6 世代を残します（`forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune`）
 - **DB は最新の 1 ファイルだけを送ります**：Pi の中の 14 日分を全部送ると、どの世代にも 14 ファイルが入ってしまいます。最新のファイルを、いつも同じ名前（`/backup/db/homepage.dump`）で送るので、restic が前の日との違いだけを送ります
-- **画像は、ボリュームを読み取り専用で載せて送ります**：画像の名前は中身のハッシュなので、復元の練習では、全ファイルのハッシュを計算し直して壊れていないかを確かめられます
-- **復元の練習は、使い捨ての PostgreSQL で行います**：Compose と同じ版（`docker-compose.yaml` の `postgres:` から読みます）に `pg_restore` し、イベント、記事、画像の件数を表示します。画像のファイルが DB の行より少ないか、壊れたものがあれば失敗にします
+- **画像はボリュームを読み取り専用で載せて送ります**：画像の名前は中身のハッシュなので、復元の練習では、全ファイルのハッシュを計算し直して壊れていないかを確かめられます
+- **復元の練習は使い捨ての PostgreSQL で行います**：Compose と同じイメージ（`docker-compose.yaml` の `postgres:` の行から読みます）で立てた DB に `pg_restore` し、イベント、記事、画像の件数を表示します。画像のファイルが DB の行より少ないか、壊れたものがあれば失敗にします
 
 ## 安全のために
 
 - **暗号化のパスワードをなくすと、二度と復元できません**：Pi の `/etc/homepage/restic-password` に置き、パスワード管理ソフトにも必ず控えます。Pi が壊れたときに必要になるのは、Pi の外にある控えのほうです
 - **設定ファイルは root だけが読めるようにします**：`/etc/homepage/backup.env` とパスワードのファイルが 600 でなければ、スクリプトは動かずに止まります
-- **R2 の鍵は、このバケットだけを読み書きできるものにします**：ほかのバケットやアカウントの設定には触れられません
+- **R2 の鍵はこのバケットだけを読み書きできるものにします**：ほかのバケットやアカウントの設定には触れられません
 - **鍵や Healthchecks.io の URL は Git に入れません**：Git に入るのは、値のない `backup.env.example` だけです
 - **残る弱点**：Pi を乗っ取られると、同じ鍵でバックアップも消されます。R2 のバケットロック（決めた日数のあいだ消せなくする）で防げますが、`forget --prune` と組み合わせる設計が要るので、step 7 で考えます
 
 ## Pi への設定
 
-1. **アカウント**：Cloudflare で R2 のバケット `homepage-backup` と、その バケットだけに Object Read & Write できる API トークンを作ります。Healthchecks.io でチェックを 2 つ作ります（`homepage-backup`：周期 1 日、猶予 2 時間。`homepage-backup-verify`：周期 7 日、猶予 1 日）
+1. **アカウント**：Cloudflare で R2 のバケット `homepage-backup` と、そのバケットだけに Object Read & Write できる API トークンを作ります。Healthchecks.io でチェックを 2 つ作ります（`homepage-backup`：周期 1 日、猶予 2 時間。`homepage-backup-verify`：周期 7 日、猶予 1 日）
 2. **パスワードを作る**
 
    ```shell
@@ -100,7 +100,7 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 6. 画像をボリュームに戻します：`docker compose create backend` でボリューム `homepage_images` を作り、`docker run --rm -v homepage_images:/images -v /tmp/restore/backup/images:/from:ro alpine cp -a /from/. /images/` で写します
 7. 全体を起動します：`docker compose up -d`。`migrate` は、ダンプに入っている適用済みの記録を見て、何もしません
 
-この手順は、まだ通しで試していません。step 7 で、空の環境に戻す練習として確かめます。
+この手順はまだ通しで試していません。step 7 で、空の環境に戻す練習として確かめます。
 
 ## Mac での確認
 

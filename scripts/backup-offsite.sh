@@ -13,7 +13,10 @@ trap 'report_exit "$HEALTHCHECK_URL"' EXIT
 BACKUP_DIR="$BACKUP_DIR" "$PROJECT_DIR/scripts/backup-db.sh"
 dump="$(find "$BACKUP_DIR" -name 'homepage-*.dump' | sort | tail -n 1)"
 
-docker volume inspect "$IMAGES_VOLUME" > /dev/null
+if ! docker volume inspect "$IMAGES_VOLUME" > /dev/null 2>&1; then
+  echo "画像のボリューム $IMAGES_VOLUME がありません。リポジトリの場所で docker compose up -d --build を実行してから、もう一度流してください" >&2
+  exit 1
+fi
 
 run_restic \
   --mount="$dump:/backup/db/homepage.dump:ro" \
