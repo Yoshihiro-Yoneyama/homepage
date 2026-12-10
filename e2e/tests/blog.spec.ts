@@ -17,6 +17,12 @@ async function reloadUntil(page: Page, check: () => Promise<void>) {
 
 test("書いた記事を公開すると読者に見え、非公開にすると見えなくなる", async ({ page }) => {
   test.skip(loginId === "" || password === "", "scripts/run.sh から実行してください");
+  const cspViolations: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("Content Security Policy")) {
+      cspViolations.push(message.text());
+    }
+  });
   const id = Date.now().toString(36);
   const title = `E2E で書いた記事 ${id}`;
   const slug = `e2e-${id}`;
@@ -82,11 +88,34 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     );
   });
 
+  await test.step("画面にはセキュリティのヘッダーが付き、CSP に止められた読み込みはない", async () => {
+    const response = await page.request.get("/");
+    const headers = response.headers();
+    expect(headers["content-security-policy"]).toContain("script-src 'self' 'sha256-");
+    expect(headers["x-frame-options"]).toBe("DENY");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["cache-control"]).toBe("no-cache");
+    expect(cspViolations).toEqual([]);
+  });
+
   await test.step("ログアウトすると、管理画面はまたログインを求める", async () => {
     await page.goto("/admin");
     await page.getByRole("button", { name: "ログアウト" }).click();
     await expect(page).toHaveURL(/\/admin\/login$/);
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin\/login\?next=/);
+  });
+
+  await test.step("ログインを続けて試すと、しばらく止められる", async () => {
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const response = await page.request.post("/api/login", { data: { loginId: "nobody", password: "wrong" } });
+      statuses.push(response.status());
+      if (response.status() === 429) {
+        expect(await response.json()).toMatchObject({ code: "TOO_MANY_REQUESTS" });
+      }
+    }
+    expect(statuses).toContain(401);
+    expect(statuses).toContain(429);
   });
 });

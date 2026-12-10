@@ -30,7 +30,9 @@ export function LoginForm({ onLoggedIn }: { readonly onLoggedIn: () => void }) {
         <Notice tone="error">
           {hasProblemCode(login.error, "LOGIN_FAILED")
             ? "ログイン ID かパスワードが違います。"
-            : "ログインできませんでした。時間をおいて、もう一度試してください。"}
+            : hasProblemCode(login.error, "TOO_MANY_REQUESTS")
+              ? "ログインの試行が続いたため、少し止めています。1 分ほど待ってから、もう一度試してください。"
+              : "ログインできませんでした。時間をおいて、もう一度試してください。"}
         </Notice>
       )}
       <TextField

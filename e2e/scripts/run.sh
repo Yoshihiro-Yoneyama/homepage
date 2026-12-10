@@ -28,12 +28,4 @@ trap cleanup EXIT
 "${compose[@]}" down --volumes --remove-orphans
 
 "${compose[@]}" up --detach --build --wait
-
-for _ in $(seq 1 60); do
-  if curl --silent --fail --output /dev/null "http://localhost:$E2E_HTTP_PORT/api/posts"; then
-    break
-  fi
-  sleep 2
-done
-curl --silent --fail --output /dev/null "http://localhost:$E2E_HTTP_PORT/api/posts"
 E2E_BASE_URL="http://localhost:$E2E_HTTP_PORT" npx playwright test "$@"

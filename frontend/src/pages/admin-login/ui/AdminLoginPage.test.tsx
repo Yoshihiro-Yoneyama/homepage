@@ -65,6 +65,19 @@ test("ID かパスワードが違えば知らせる", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("ログイン ID かパスワードが違います");
 });
 
+test("試行が続いて止められたら、待つように知らせる", async () => {
+  apiServer.use(
+    http.post("*/api/login", () =>
+      HttpResponse.json({ title: "Too Many Requests", status: 429, code: "TOO_MANY_REQUESTS" }, { status: 429 }),
+    ),
+  );
+
+  renderLogin("/admin/login");
+  await logIn();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("1 分ほど待ってから");
+});
+
 test("空のまま送ろうとすると、送らずに入力を求める", async () => {
   renderLogin("/admin/login");
 
