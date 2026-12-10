@@ -153,6 +153,9 @@ API の仕様書を、OpenAPI 3.1 の形で `api/openapi.json`（リポジトリ
 - **公開用の一覧に本文は含めません**：一覧で返すのは slug、タイトル、タグ、最初に公開した日時、更新日時です
 - **公開していない記事は見せません**：下書き、非公開、削除済みの記事は、公開用の API ではどれも `POST_NOT_FOUND` です。存在するかどうかも外から分からないようにするためです。ID とバージョンも返しません
 - **本文は Markdown のまま返します**：HTML に変えるのは画面です。そのとき、HTML をサニタイズして、本文に書かれたスクリプトが動かないようにします（XSS 対策）
+- **公開用の参照は、ブラウザには毎回確かめさせ、共有キャッシュには 1 分だけ使わせます**：`GET /api/posts`、`GET /api/posts/{slug}`、`GET /api/profile` は、`Cache-Control: max-age=0, public, s-maxage=60` を返します。ブラウザは使うたびにサーバーに確かめるので、非公開にした記事が読者の画面に残りません。Cloudflare のような共有キャッシュは、同じ応答を 1 分間使い回せます。そのため、公開したあとは、公開や編集が読者に見えるまでに最大で 1 分ほどかかります（リードモデルへの反映とは別の遅れです）。最初は `max-age=60` にしましたが、ブラウザも 1 分間使い回すので、非公開にした記事が読み込み直しても見え続け、E2E が失敗しました
+- **同じ内容なら 304 を返します**：公開用の参照は本文のハッシュから `ETag` を作ります（`ShallowEtagHeaderFilter`）。ブラウザが `If-None-Match` で同じ値を送れば、本文を返さずに 304 にします。管理用の API の `ETag`（バージョン）とは別の仕組みで、管理用の API には付けません
+- **失敗した応答と管理用の API は、キャッシュさせません**：404 などの応答と、`/api/admin` の応答は、Spring Security の既定の `Cache-Control: no-cache, no-store, max-age=0, must-revalidate` のままです
 
 ### 保存した直後の管理画面の表示
 
@@ -173,6 +176,12 @@ API の仕様書を、OpenAPI 3.1 の形で `api/openapi.json`（リポジトリ
 - 止まっていれば、待たずに `HALTED` を返します。画面は「反映が止まっています」と表示します
 - 古いデータのまま編集して保存しても、`If-Match` のバージョンが合わないので `VERSION_CONFLICT` になります。新しい内容を黙って上書きすることはありません
 - 1 件の参照で記事が見つからないとき、追いついていなければ `READ_MODEL_LAGGING` か `READ_MODEL_HALTED`（503）を返します。作ったばかりでまだ反映されていないだけかもしれないためです。追いついているのに見つからなければ `POST_NOT_FOUND` です
+
+## 動かすときの設定
+
+- **ヘルスチェック**：Actuator は既定のまま health だけを出します（中身の詳細は出しません）。`docker-compose.yaml` の backend のヘルスチェックが、コンテナの中から `GET /actuator/health` を呼び、`"status":"UP"` を確かめます。イメージに curl も wget もないので、bash の `/dev/tcp` で HTTP のリクエストを送ります。web は、backend のヘルスチェックが成功してから起動します。nginx は `/actuator` を中継しないので、外からは届きません
+- **起動を待つ時間**：Pi では Spring Boot の起動に時間がかかるので、最初の 180 秒は失敗しても数えません（`start_period`）。その間も 5 秒ごとに確かめるので、起動したらすぐに healthy になります（`start_interval`）
+- **転送元のヘッダー**：`server.request.header.forwarded.strategy: web-server` で、Tomcat が手前の中継（家の中や Docker のネットワークの IP アドレス）からの `X-Forwarded-For` と `X-Forwarded-Proto` を受け取ります。公開したあとも、元の IP アドレスと、元が HTTPS だったことが分かります。Spring Boot 4.2 で、以前の `server.forward-headers-strategy: native` から名前が変わりました。`ForwardedHeadersTests` が、実際に HTTP で `X-Forwarded-Proto: https` を送り、HTTPS として扱われること（Spring Security の HSTS のヘッダーが付くこと）を確かめます。設定の名前を間違えても起動時に何も言われないので、動きで確かめています
 
 ## エラー
 
@@ -211,6 +220,7 @@ API の仕様書を、OpenAPI 3.1 の形で `api/openapi.json`（リポジトリ
 | 409 | `POST_DELETED` | 削除した記事を操作しようとした |
 | 412 | `VERSION_CONFLICT` | `If-Match` のバージョンが今のバージョンと違う。画面が表示したあとに、ほかで変更された。`If-None-Match: *` で作ろうとしたが、すでにある |
 | 428 | `PRECONDITION_REQUIRED` | 変更する API に `If-Match`（プロフィールでは `If-Match` か `If-None-Match`）がない |
+| 429 | `TOO_MANY_REQUESTS` | `/api/login` を同じ IP アドレスから続けて呼んだ。backend ではなく、手前の nginx が返す（`web/README.md`） |
 | 503 | `READ_MODEL_LAGGING` | 管理用の 1 件の参照で、記事がまだリードモデルに反映されていない |
 | 503 | `READ_MODEL_HALTED` | 管理用の 1 件の参照で、記事が見つからず、プロジェクションが止まっている |
 | 500 | `INTERNAL_ERROR` | 予期しないエラー。詳細はログにだけ残す |

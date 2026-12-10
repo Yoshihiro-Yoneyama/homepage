@@ -11,7 +11,9 @@
 3. 公開した記事が、読者の一覧と記事のページに表示される（見出し、コードの色分け、ページのタイトル、画像。画像は nginx が `image/png`、`nosniff`、`immutable` で配る）
 4. 記事のタグで絞り込める
 5. 非公開にすると、読者には「ページが見つかりません」になる
-6. ログアウトすると、管理画面はまたログインを求める
+6. 画面にセキュリティのヘッダーが付き、CSP に止められた読み込みがない（途中で開いたどの画面でも）
+7. ログアウトすると、管理画面はまたログインを求める
+8. ログインを続けて試すと、nginx が 429（`TOO_MANY_REQUESTS`）で止める
 
 リードモデルへの反映は非同期なので、読者側の確認は、表示されるまで読み込み直します（最大 30 秒）。
 
@@ -40,7 +42,7 @@ GitHub Actions の `e2e` ワークフロー（`.github/workflows/e2e.yml`）で�
 - **普段の開発用の環境には触れません**：Compose のプロジェクト名を `homepage-e2e` に分けるので、コンテナ、ネットワーク、DB のボリュームは別になります。リポジトリ直下の `.env` も読みません（`--env-file /dev/null`）
 - **ポート**：nginx だけを `127.0.0.1:18080` に出します（`E2E_HTTP_PORT` で変えられます）。DB のポートは出しません（`compose.e2e.yaml` の `!reset`）
 - **パスワードは、実行のたびに作ります**：DB のパスワードと管理者のパスワードを `openssl rand` で作り、管理者のパスワードは `htpasswd` で bcrypt のハッシュにして backend に渡します。どちらも Git にもファイルにも残りません。テストは、平文のパスワードを環境変数 `E2E_ADMIN_PASSWORD` で受け取ります
-- **backend の起動を待ちます**：backend にはヘルスチェックがないので、`docker compose up --wait` はコンテナが動き出した時点で戻ります。Spring Boot の起動中は nginx が 502 を返すので、`/api/posts` が 200 を返すまで待ってからテストを始めます
+- **backend の起動を待ちます**：`docker-compose.yaml` の backend のヘルスチェック（Actuator の health）が成功するまで、`docker compose up --wait` が待ちます。以前はヘルスチェックがなく、Spring Boot の起動中に nginx が 502 を返したので、`/api/posts` が 200 を返すまで自前で待っていました
 - **Chromium だけで確かめます**：セッションの Cookie には `Secure` が付いています。`http://localhost` は、Chromium では安全な接続として扱われるので、Cookie が送られます
 - **Playwright は別の package にしています**：画面の依存（`frontend/`）にブラウザの自動操作を混ぜないためです。Playwright の版は、ブラウザの版と結び付くので固定しています
 
