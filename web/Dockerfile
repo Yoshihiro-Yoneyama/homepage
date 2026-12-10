@@ -13,8 +13,14 @@ COPY api/openapi.json /app/api/openapi.json
 COPY frontend/ ./
 RUN npm run build
 
+# index.html に埋め込まれたスクリプトのハッシュから、CSP のヘッダーを作る（ビルドごとに中身が変わるため）
+COPY web/scripts/csp.mjs /app/web/scripts/csp.mjs
+RUN node /app/web/scripts/csp.mjs build/client/index.html /app/csp.conf
+
 # Nginxの公式イメージを使用して、軽量なWebサーバー環境を構築
 FROM nginx:stable-alpine
-COPY web/conf/ /etc/nginx/conf.d/
+COPY web/conf/default.conf /etc/nginx/conf.d/default.conf
+COPY web/conf/snippets/ /etc/nginx/snippets/
+COPY --from=build /app/csp.conf /etc/nginx/snippets/csp.conf
 COPY --from=build /app/frontend/build/client /usr/share/nginx/html
 EXPOSE 80

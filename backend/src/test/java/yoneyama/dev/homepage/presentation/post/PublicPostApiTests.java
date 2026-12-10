@@ -2,6 +2,7 @@ package yoneyama.dev.homepage.presentation.post;
 
 import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -61,6 +63,33 @@ class PublicPostApiTests {
         .andExpect(jsonPath("$.body").value("# Public"))
         .andExpect(jsonPath("$.id").doesNotExist())
         .andExpect(jsonPath("$.version").doesNotExist());
+  }
+
+  @Test
+  void 公開の参照はブラウザには毎回確かめさせて共有キャッシュには1分だけ使わせ同じ内容ならETagで304を返す() throws Exception {
+    String tag = uniqueTag();
+    String slug = "cache-" + tag;
+    DraftPostOutput drafted = draftPost.execute(new DraftPostInput(slug, "キャッシュの記事", "本文", List.of(tag)));
+    publishPost.execute(new PublishPostInput(drafted.postId(), 1));
+    await().atMost(TIMEOUT).until(() -> mockMvc.perform(get("/api/posts/" + slug)).andReturn().getResponse().getStatus() == 200);
+
+    String etag = mockMvc.perform(get("/api/posts/" + slug))
+        .andExpect(status().isOk())
+        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "max-age=0, public, s-maxage=60"))
+        .andExpect(header().exists(HttpHeaders.ETAG))
+        .andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+
+    mockMvc.perform(get("/api/posts/" + slug).header(HttpHeaders.IF_NONE_MATCH, java.util.Objects.requireNonNull(etag)))
+        .andExpect(status().isNotModified());
+    mockMvc.perform(get("/api/posts").param("tag", tag))
+        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("public")));
+  }
+
+  @Test
+  void 見つからない記事の応答はキャッシュさせない() throws Exception {
+    mockMvc.perform(get("/api/posts/no-such-post-" + uniqueTag()))
+        .andExpect(status().isNotFound())
+        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("no-store")));
   }
 
   @Test

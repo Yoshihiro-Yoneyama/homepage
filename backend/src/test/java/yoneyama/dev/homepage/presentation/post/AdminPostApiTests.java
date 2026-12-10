@@ -70,6 +70,13 @@ class AdminPostApiTests {
   }
 
   @Test
+  void 管理用の参照はキャッシュさせない() throws Exception {
+    perform(get("/api/admin/posts"))
+        .andExpect(status().isOk())
+        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("no-store")));
+  }
+
+  @Test
   void ログインしていなければ401を返す() throws Exception {
     mockMvc.perform(post("/api/admin/posts").contentType(MediaType.APPLICATION_JSON).content(draftJson("no-login")))
         .andExpect(status().isUnauthorized())
