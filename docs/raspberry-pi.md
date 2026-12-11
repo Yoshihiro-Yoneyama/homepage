@@ -10,10 +10,11 @@ Mac で開発し、Pi は取り込みと起動だけを行います。
 cd <リポジトリの場所>
 git pull
 COMPOSE_BAKE=false docker compose up -d --build
-docker compose ps        # backend が healthy、web と db が Up、migrate が Exited (0)
+docker compose ps        # backend-a と backend-b と traefik が healthy、web と db が Up、migrate が Exited (0)
 ```
 
 - `<リポジトリの場所>` は、Pi で `cd ~/homepage && pwd` を実行して表示されるパスです
+- backend だけを変えたときは、`scripts/rolling-update.sh` で 1 台ずつ入れ替えます。サイトを止めずに済みます。web（画面）や traefik を変えたときは、`docker compose up -d --build web traefik` で作り直します（数秒止まります）
 - `COMPOSE_BAKE=false` は、ビルドが終わったあとに止まる不具合を避けるためです（`e2e/README.md` の「つまずいたこと」）
 - `docker compose ps` の `IMAGE` が `sha256:…` で、`CREATED` が古いままなら、コンテナが新しいイメージで作り直されていません。もう一度 `docker compose up -d --build` を実行します
 - `.env` には DB の設定と、最初の管理者（`ADMIN_LOGIN_ID`、`ADMIN_PASSWORD_HASH`）を書きます。書き方は `backend/README.md` の「認証の流れ」にあります

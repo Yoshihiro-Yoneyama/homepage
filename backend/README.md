@@ -179,8 +179,10 @@ API の仕様書を、OpenAPI 3.1 の形で `api/openapi.json`（リポジトリ
 
 ## 動かすときの設定
 
-- **ヘルスチェック**：Actuator は既定のまま health だけを出します（中身の詳細は出しません）。`docker-compose.yaml` の backend のヘルスチェックが、コンテナの中から `GET /actuator/health` を呼び、`"status":"UP"` を確かめます。イメージに curl も wget もないので、bash の `/dev/tcp` で HTTP のリクエストを送ります。web は、backend のヘルスチェックが成功してから起動します。nginx は `/actuator` を中継しないので、外からは届きません
+- **ヘルスチェック**：Actuator は既定のまま health だけを出します（中身の詳細は出しません）。`docker-compose.yaml` の backend のヘルスチェックが、コンテナの中から `GET /actuator/health` を呼び、`"status":"UP"` を確かめます。イメージに curl も wget もないので、bash の `/dev/tcp` で HTTP のリクエストを送ります。Traefik は `/api/` だけを backend に渡すので、`/actuator` は外からは届きません
 - **起動を待つ時間**：Pi では Spring Boot の起動に時間がかかるので、最初の 180 秒は失敗しても数えません（`start_period`）。その間も 5 秒ごとに確かめるので、起動したらすぐに healthy になります（`start_interval`）
+- **2 台で動かします**：backend は `backend-a` と `backend-b` の 2 台で、Traefik が振り分けます（`traefik/README.md`）。セッションは DB にあり、投影はチェックポイントの行を `SKIP LOCKED` で取り合い、画像は同じボリュームを使うので、どちらの台がリクエストを受けても同じ結果になります。1 台ずつの入れ替えは `scripts/rolling-update.sh` で行います
+- **止めるときは、処理中のリクエストを終えてから止まります**：`server.shutdown: graceful` で、新しいリクエストを受けるのをやめ、処理中のものを最大 20 秒（`spring.lifecycle.timeout-per-shutdown-phase`）待ちます
 - **転送元のヘッダー**：`server.request.header.forwarded.strategy: web-server` で、Tomcat が手前の中継（家の中や Docker のネットワークの IP アドレス）からの `X-Forwarded-For` と `X-Forwarded-Proto` を受け取ります。公開したあとも、元の IP アドレスと、元が HTTPS だったことが分かります。Spring Boot 4.2 で、以前の `server.forward-headers-strategy: native` から名前が変わりました。`ForwardedHeadersTests` が、実際に HTTP で `X-Forwarded-Proto: https` を送り、HTTPS として扱われること（Spring Security の HSTS のヘッダーが付くこと）を確かめます。設定の名前を間違えても起動時に何も言われないので、動きで確かめています
 
 ## エラー
@@ -220,7 +222,7 @@ API の仕様書を、OpenAPI 3.1 の形で `api/openapi.json`（リポジトリ
 | 409 | `POST_DELETED` | 削除した記事を操作しようとした |
 | 412 | `VERSION_CONFLICT` | `If-Match` のバージョンが今のバージョンと違う。画面が表示したあとに、ほかで変更された。`If-None-Match: *` で作ろうとしたが、すでにある |
 | 428 | `PRECONDITION_REQUIRED` | 変更する API に `If-Match`（プロフィールでは `If-Match` か `If-None-Match`）がない |
-| 429 | `TOO_MANY_REQUESTS` | `/api/login` を同じ IP アドレスから続けて呼んだ。backend ではなく、手前の nginx が返す（`web/README.md`） |
+| 429 | `TOO_MANY_REQUESTS` | `/api/login` を同じ IP アドレスから続けて呼んだ。backend ではなく、手前の Traefik が返す（`traefik/README.md`） |
 | 503 | `READ_MODEL_LAGGING` | 管理用の 1 件の参照で、記事がまだリードモデルに反映されていない |
 | 503 | `READ_MODEL_HALTED` | 管理用の 1 件の参照で、記事が見つからず、プロジェクションが止まっている |
 | 500 | `INTERNAL_ERROR` | 予期しないエラー。詳細はログにだけ残す |
