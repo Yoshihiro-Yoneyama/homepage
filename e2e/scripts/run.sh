@@ -29,3 +29,23 @@ trap cleanup EXIT
 
 "${compose[@]}" up --detach --build --wait
 E2E_BASE_URL="http://localhost:$E2E_HTTP_PORT" npx playwright test "$@"
+
+statuses="$(mktemp)"
+(
+  while :; do
+    curl --silent --output /dev/null --write-out '%{http_code}\n' "http://localhost:$E2E_HTTP_PORT/api/posts" >> "$statuses"
+    sleep 0.1
+  done
+) &
+probe=$!
+COMPOSE_PROJECT_NAME="$project" COMPOSE_FILE="$root/docker-compose.yaml:$PWD/compose.e2e.yaml" COMPOSE_ENV_FILES=/dev/null \
+  "$root/scripts/rolling-update.sh"
+kill "$probe"
+total="$(wc -l < "$statuses" | tr -d ' ')"
+failed="$(grep -cv '^200$' "$statuses" || true)"
+restarted="$(docker ps --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=backend-a" --format '{{.RunningFor}}')"
+echo "rolling update: $total requests during the update, $failed not 200 (backend-a started $restarted)"
+if [[ "$failed" -ne 0 ]]; then
+  sort "$statuses" | uniq -c
+  exit 1
+fi
