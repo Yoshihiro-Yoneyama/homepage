@@ -70,11 +70,11 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 
    Healthchecks.io の画面で、`homepage-backup` が緑になったことを確かめます
 
-5. **cron に登録する**：これまで利用者の cron で動かしていた `backup-db.sh` の行は消し（`crontab -e`）、root の cron（`sudo crontab -e`）に次の 2 行を足します。パスは Pi のリポジトリの場所に合わせます
+5. **cron に登録する**：これまで利用者の cron で動かしていた `backup-db.sh` の行は消し（`crontab -e`）、root の cron（`sudo crontab -e`）に次の 2 行を足します。`<リポジトリの場所>` は、Pi で `cd ~/homepage && pwd` を実行して表示されたパスに置き換えます。例の `/home/pi` のままにすると、cron がスクリプトを見つけられずに失敗します（最初の設定で実際に起きました）
 
    ```
-   30 3 * * * /home/pi/homepage/scripts/backup-offsite.sh >> /var/log/homepage-backup.log 2>&1
-   0 5 * * 0 /home/pi/homepage/scripts/backup-verify.sh >> /var/log/homepage-backup.log 2>&1
+   30 3 * * * <リポジトリの場所>/scripts/backup-offsite.sh >> /var/log/homepage-backup.log 2>&1
+   0 5 * * 0 <リポジトリの場所>/scripts/backup-verify.sh >> /var/log/homepage-backup.log 2>&1
    ```
 
 6. **毎月、復元の練習をする**：`sudo scripts/restore-drill.sh`。最後に「復元の練習に成功しました」と出れば成功です
