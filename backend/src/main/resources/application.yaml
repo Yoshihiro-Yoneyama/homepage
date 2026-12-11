@@ -1,6 +1,8 @@
 spring:
   application:
     name: homepage
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/postgres}
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
@@ -14,6 +16,7 @@ spring:
       table-name: homepage_auth.spring_session
       initialize-schema: never
 server:
+  shutdown: graceful
   request:
     header:
       forwarded:

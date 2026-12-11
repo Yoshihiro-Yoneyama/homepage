@@ -1,43 +1,66 @@
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: homepage-backend
+  restart: unless-stopped
+  stop_grace_period: 30s
+  environment:
+    SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+    SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+    SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+    ADMIN_LOGIN_ID: ${ADMIN_LOGIN_ID:-}
+    ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+    HOMEPAGE_IMAGES_DIR: /var/lib/homepage/images
+  volumes:
+    - images:/var/lib/homepage/images
+  healthcheck:
+    test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+    interval: 30s
+    timeout: 5s
+    retries: 3
+    start_period: 180s
+    start_interval: 5s
+  depends_on:
+    db:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
 services:
+  traefik:
+    image: traefik:v3.8.0
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      - web
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
   web:
     build:
       context: .
       dockerfile: web/Dockerfile
-    ports:
-      - "${HTTP_PORT:-8080}:80"
     volumes:
       - images:/usr/share/nginx/images:ro
     depends_on:
-      backend:
+      backend-a:
         condition: service_healthy
     restart: unless-stopped
 
-  backend:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    restart: unless-stopped
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      ADMIN_LOGIN_ID: ${ADMIN_LOGIN_ID:-}
-      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
-      HOMEPAGE_IMAGES_DIR: /var/lib/homepage/images
-    volumes:
-      - images:/var/lib/homepage/images
-    healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 180s
-      start_interval: 5s
-    depends_on:
-      db:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
+  backend-a: *backend
+
+  backend-b: *backend
 
   migrate:
     image: flyway/flyway:13-alpine

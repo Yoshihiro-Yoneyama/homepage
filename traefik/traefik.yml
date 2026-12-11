@@ -1,0 +1,19 @@
+entryPoints:
+  web:
+    address: ":80"
+    forwardedHeaders:
+      trustedIPs:
+        - 10.0.0.0/8
+        - 172.16.0.0/12
+        - 192.168.0.0/16
+        - 127.0.0.1/32
+
+providers:
+  file:
+    filename: /etc/traefik/dynamic.yml
+    watch: false
+
+ping: {}
+
+log:
+  level: INFO

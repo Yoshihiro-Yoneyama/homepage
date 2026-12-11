@@ -1,9 +1,13 @@
 services:
-  web:
+  traefik:
     ports: !override
       - "127.0.0.1:${E2E_HTTP_PORT:-18080}:80"
     restart: "no"
-  backend:
+  web:
+    restart: "no"
+  backend-a:
+    restart: "no"
+  backend-b:
     restart: "no"
   db:
     ports: !reset []

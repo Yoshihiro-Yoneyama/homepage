@@ -1,0 +1,61 @@
+http:
+  routers:
+    login:
+      rule: "Path(`/api/login`)"
+      entryPoints: [web]
+      service: backend
+      priority: 100
+      middlewares: [too-many-requests-problem, login-rate-limit, api-body-limit, retry-unreachable-backend]
+    api:
+      rule: "PathPrefix(`/api/`)"
+      entryPoints: [web]
+      service: backend
+      priority: 50
+      middlewares: [api-body-limit, retry-unreachable-backend]
+    web:
+      rule: "PathPrefix(`/`)"
+      entryPoints: [web]
+      service: web
+      priority: 1
+
+  services:
+    backend:
+      loadBalancer:
+        servers:
+          - url: "http://backend-a:8080"
+          - url: "http://backend-b:8080"
+        healthCheck:
+          path: /actuator/health
+          interval: 2s
+          timeout: 2s
+        passHostHeader: true
+    web:
+      loadBalancer:
+        servers:
+          - url: "http://web:80"
+
+  middlewares:
+    login-rate-limit:
+      rateLimit:
+        average: 5
+        period: 1m
+        burst: 5
+        sourceCriterion:
+          ipStrategy:
+            excludedIPs:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 127.0.0.1/32
+    too-many-requests-problem:
+      errors:
+        status: ["429"]
+        service: web
+        query: /errors/429
+    api-body-limit:
+      buffering:
+        maxRequestBodyBytes: 11534336
+    retry-unreachable-backend:
+      retry:
+        attempts: 2
+        initialInterval: 100ms
