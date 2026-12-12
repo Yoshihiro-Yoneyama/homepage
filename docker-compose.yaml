@@ -65,13 +65,13 @@ services:
 
   migrate:
     image: flyway/flyway:13-alpine
-    command: -connectRetries=10 migrate
+    command: -connectRetries=10 -locations=filesystem:/flyway/migrations migrate
     environment:
       FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       FLYWAY_USER: ${POSTGRES_USER}
       FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - ./migration/sql:/flyway/sql:ro
+      - ./migration/sql:/flyway/migrations:ro
     depends_on:
       db:
         condition: service_healthy
