@@ -1,0 +1,10 @@
+services:
+  backend-a:
+    build: !override
+      context: .
+      dockerfile: e2e/broken-backend.Dockerfile
+    environment:
+      FAIL_TO_START: ${E2E_FAIL_BACKEND_A:-false}
+  backend-b:
+    environment:
+      FAIL_TO_START: ${E2E_FAIL_BACKEND_B:-false}

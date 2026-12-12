@@ -30,25 +30,54 @@ trap cleanup EXIT
 "${compose[@]}" up --detach --build --wait
 E2E_BASE_URL="http://localhost:$E2E_HTTP_PORT" npx playwright test "$@"
 
-statuses="$(mktemp -d)"
-probes=()
-for probe in 1 2 3 4; do
-  (
-    while :; do
-      curl --silent --output /dev/null --write-out '%{http_code}\n' "http://localhost:$E2E_HTTP_PORT/api/posts" >> "$statuses/$probe"
-      sleep 0.1
-    done
-  ) &
-  probes+=($!)
-done
-COMPOSE_PROJECT_NAME="$project" COMPOSE_FILE="$root/docker-compose.yaml:$PWD/compose.e2e.yaml" COMPOSE_ENV_FILES=/dev/null \
-  "$root/scripts/rolling-update.sh"
-kill "${probes[@]}"
-total="$(cat "$statuses"/* | wc -l | tr -d ' ')"
-failed="$(cat "$statuses"/* | grep -cv '^200$' || true)"
+probe_rolling_update() {
+  local statuses probes=() status=0 total failed
+  statuses="$(mktemp -d)"
+  for probe in 1 2 3 4; do
+    (
+      while :; do
+        curl --silent --output /dev/null --write-out '%{http_code}\n' "http://localhost:$E2E_HTTP_PORT/api/posts" >> "$statuses/$probe"
+        sleep 0.1
+      done
+    ) &
+    probes+=($!)
+  done
+  COMPOSE_PROJECT_NAME="$project" COMPOSE_FILE="$1" COMPOSE_ENV_FILES=/dev/null "$root/scripts/rolling-update.sh" || status=$?
+  kill "${probes[@]}"
+  total="$(cat "$statuses"/* | wc -l | tr -d ' ')"
+  failed="$(cat "$statuses"/* | grep -cv '^200$' || true)"
+  echo "$total requests during the update, $failed not 200"
+  if [[ "$failed" -ne 0 ]]; then
+    cat "$statuses"/* | sort | uniq -c
+    exit 1
+  fi
+  return "$status"
+}
+
+backend_images() {
+  local service
+  for service in backend-a backend-b; do
+    docker inspect --format '{{.Image}}' "$("${compose[@]}" ps --quiet "$service")"
+  done
+}
+
+echo "rolling update:"
+probe_rolling_update "$root/docker-compose.yaml:$PWD/compose.e2e.yaml"
 restarted="$(docker ps --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=backend-a" --format '{{.RunningFor}}')"
-echo "rolling update: $total requests during the update, $failed not 200 (backend-a started $restarted)"
-if [[ "$failed" -ne 0 ]]; then
-  cat "$statuses"/* | sort | uniq -c
-  exit 1
-fi
+echo "backend-a started $restarted"
+
+for failing in A B; do
+  echo "rolling update where backend-$failing fails to start:"
+  before="$(backend_images)"
+  export E2E_FAIL_BACKEND_A=false E2E_FAIL_BACKEND_B=false "E2E_FAIL_BACKEND_$failing=true"
+  if probe_rolling_update "$root/docker-compose.yaml:$PWD/compose.e2e.yaml:$PWD/compose.broken-backend.yaml"; then
+    echo "the rolling update did not fail" >&2
+    exit 1
+  fi
+  after="$(backend_images)"
+  if [[ "$before" != "$after" ]]; then
+    printf 'backends did not return to the previous image\nbefore:\n%s\nafter:\n%s\n' "$before" "$after" >&2
+    exit 1
+  fi
+  echo "rolled back to the previous image"
+done

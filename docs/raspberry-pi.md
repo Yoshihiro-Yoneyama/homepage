@@ -16,7 +16,7 @@ docker compose ps        # backend-a と backend-b と traefik が healthy、web
 - `<リポジトリの場所>` は、Pi で `cd ~/homepage && pwd` を実行して表示されるパスです
 - backend だけを変えたときは、`scripts/rolling-update.sh` で 1 台ずつ入れ替えます。サイトを止めずに済みます。web（画面）や traefik を変えたときは、`docker compose up -d --no-deps --build web traefik` で作り直します（数秒止まります）
 - リードモデルの版を上げたとき（マイグレーションで `posts_v3` のようなテーブルを足したとき）は、必ず `scripts/rolling-update.sh` を使います。`docker compose up -d --build` で 2 台を同時に作り直すと、どちらも新しいリードモデルを作り終えるまで「準備中」になり、その間サイトが止まります
-- `scripts/rolling-update.sh` が失敗したら、`docker compose up -d` は実行しません。古い backend がまだリクエストを受けているので、原因を直してから `scripts/rolling-update.sh` をやり直します
+- `scripts/rolling-update.sh` は、新しい backend が healthy にならなければ、自動で前のイメージに戻して失敗で終わります。そのときは `docker compose up -d --build` を実行せず、原因を直してから `scripts/rolling-update.sh` をやり直します。マイグレーションは戻らないので、DB は新しい形のままです
 - `COMPOSE_BAKE=false` は、ビルドが終わったあとに止まる不具合を避けるためです（`e2e/README.md` の「つまずいたこと」）
 - `docker compose ps` の `IMAGE` が `sha256:…` で、`CREATED` が古いままなら、コンテナが新しいイメージで作り直されていません。もう一度 `docker compose up -d --build` を実行します
 - `.env` には DB の設定と、最初の管理者（`ADMIN_LOGIN_ID`、`ADMIN_PASSWORD_HASH`）を書きます。書き方は `backend/README.md` の「認証の流れ」にあります
