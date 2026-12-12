@@ -12,6 +12,7 @@ x-backend: &backend
     ADMIN_LOGIN_ID: ${ADMIN_LOGIN_ID:-}
     ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
     HOMEPAGE_IMAGES_DIR: /var/lib/homepage/images
+    HOMEPAGE_SHUTDOWN_DRAIN_DELAY: 5s
   volumes:
     - images:/var/lib/homepage/images
   healthcheck:

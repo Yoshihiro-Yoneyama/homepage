@@ -33,6 +33,8 @@ homepage:
   projection:
     auto-run: true
     polling-interval: 30s
+  shutdown:
+    drain-delay: ${HOMEPAGE_SHUTDOWN_DRAIN_DELAY:0s}
 springdoc:
   api-docs:
     enabled: false
