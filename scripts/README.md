@@ -44,7 +44,7 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 
 ## Pi への設定
 
-1. **アカウント**：Cloudflare で R2 のバケット `homepage-backup` と、そのバケットだけに Object Read & Write できる API トークンを作ります。Healthchecks.io でチェックを 2 つ作ります（`homepage-backup`：周期 1 日、猶予 2 時間。`homepage-backup-verify`：周期 7 日、猶予 1 日）
+1. **アカウント**：Cloudflare で R2 のバケット `homepage-backup` と、そのバケットだけに Object Read & Write できる API トークンを作ります。Healthchecks.io でチェックを 2 つ作ります（`homepage-backup`：周期 1 日、猶予 2 時間。`homepage-backup-verify`：周期 7 日、猶予 1 日）。設定ファイルに書くのは、各チェックの Ping URL（`https://hc-ping.com/` で始まるもの）です。チェックの画面のアドレス（`healthchecks.io/projects/…`）ではありません
 2. **パスワードを作る**
 
    ```shell
@@ -112,6 +112,7 @@ R2 の代わりに、S3 互換の versitygw（`versity/versitygw:v1.11.0`）を�
 
 ## つまずいたこと
 
+- **Healthchecks.io の画面のアドレスを書いて、知らせが届かなかった**：`HEALTHCHECK_URL` に画面のアドレス（`healthchecks.io/projects/…`）を書いたため、知らせが毎回 404 になり、2 日ほど一度も届いていませんでした。当時のスクリプトは、知らせが届かなくても何もログに残さなかったので、Healthchecks.io が「連絡がない」と判断して down にするまで気付けませんでした。今は、設定を読むときに `https://hc-ping.com/` で始まるかを確かめ、届かなかった知らせはログに残します
 - **MinIO は使えません**：Docker Hub での配布が終わっていたので、確認用の S3 には versitygw を使っています
 - **macOS の bash 3.2**：`set -u` のもとで空の配列を `"${array[@]}"` で展開すると、エラーになります。`${array[@]+"${array[@]}"}` と書きます（Pi の bash 5 では起きません）
 - **ログのローテーション**：`/var/log/homepage-backup.log` は、step 7 のログの整理で logrotate の対象にします

@@ -41,6 +41,8 @@ load_config() {
   RESTIC_HOST="${RESTIC_HOST:-homepage}"
   HEALTHCHECK_URL="${HEALTHCHECK_URL:-}"
   HEALTHCHECK_VERIFY_URL="${HEALTHCHECK_VERIFY_URL:-}"
+  require_ping_url HEALTHCHECK_URL "$HEALTHCHECK_URL"
+  require_ping_url HEALTHCHECK_VERIFY_URL "$HEALTHCHECK_VERIFY_URL"
   export RESTIC_REPOSITORY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
 }
 
@@ -60,7 +62,16 @@ run_restic() {
     "$RESTIC_IMAGE" "$@"
 }
 
-# Healthchecks.io に知らせる。URL がなければ何もしない。知らせられなくても、バックアップ自体は止めない
+# Healthchecks.io に知らせる。URL がなければ何もしない。知らせられなくてもバックアップ自体は止めず、届かなかったことをログに残す
+# 空なら知らせない。画面の URL（healthchecks.io/projects/...）を書いてしまうと、知らせが 404 で届かないので止める
+require_ping_url() {
+  local name="$1" url="$2"
+  if [[ -n "$url" && "$url" != https://hc-ping.com/* ]]; then
+    echo "$name には、チェックの画面に出ている Ping URL（https://hc-ping.com/ で始まるもの）を書いてください" >&2
+    exit 1
+  fi
+}
+
 # trap の EXIT で呼び、終了コードを Healthchecks.io に知らせる（0 なら成功、それ以外は失敗）
 report_exit() {
   local status=$?
@@ -70,6 +81,7 @@ report_exit() {
 ping_healthcheck() {
   local url="$1" suffix="${2:-}"
   if [[ -n "$url" ]]; then
-    curl --silent --show-error --max-time 10 --retry 5 --output /dev/null "$url$suffix" || true
+    curl --silent --show-error --fail --max-time 10 --retry 5 --output /dev/null "$url$suffix" \
+      || echo "$(date '+%F %T') Healthchecks.io への知らせが届きませんでした（${suffix:-/0}）" >&2
   fi
 }
