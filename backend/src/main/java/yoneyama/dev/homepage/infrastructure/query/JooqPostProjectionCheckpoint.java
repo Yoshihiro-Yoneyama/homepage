@@ -20,7 +20,7 @@ import yoneyama.dev.homepage.application.post.projection.PostProjectionCheckpoin
 @Transactional(propagation = Propagation.MANDATORY)
 public class JooqPostProjectionCheckpoint implements PostProjectionCheckpoint {
 
-  static final String NAME = "posts";
+  static final String NAME = "posts_v2";
   private static final int FAILURE_MAX_LENGTH = 200;
 
   private final DSLContext dsl;
@@ -49,6 +49,20 @@ public class JooqPostProjectionCheckpoint implements PostProjectionCheckpoint {
         .set(PROJECTION_CHECKPOINTS.FAILED_AT, failedAt.atOffset(ZoneOffset.UTC))
         .set(PROJECTION_CHECKPOINTS.FAILURE, failure.substring(0, Math.min(failure.length(), FAILURE_MAX_LENGTH)))
         .where(PROJECTION_CHECKPOINTS.NAME.eq(NAME).and(PROJECTION_CHECKPOINTS.FAILED_AT.isNull()))
+        .execute();
+  }
+
+  @Override
+  public boolean isBuilt() {
+    return dsl.fetchExists(PROJECTION_CHECKPOINTS,
+        PROJECTION_CHECKPOINTS.NAME.eq(NAME).and(PROJECTION_CHECKPOINTS.BUILT_AT.isNotNull()));
+  }
+
+  @Override
+  public void markBuilt(Instant builtAt) {
+    dsl.update(PROJECTION_CHECKPOINTS)
+        .set(PROJECTION_CHECKPOINTS.BUILT_AT, builtAt.atOffset(ZoneOffset.UTC))
+        .where(PROJECTION_CHECKPOINTS.NAME.eq(NAME).and(PROJECTION_CHECKPOINTS.BUILT_AT.isNull()))
         .execute();
   }
 

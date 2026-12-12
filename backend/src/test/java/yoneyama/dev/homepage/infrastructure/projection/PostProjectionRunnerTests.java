@@ -3,7 +3,7 @@ package yoneyama.dev.homepage.infrastructure.projection;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static yoneyama.dev.homepage.jooq.homepage_command.Tables.EVENTS;
-import static yoneyama.dev.homepage.jooq.homepage_query.Tables.POSTS;
+import static yoneyama.dev.homepage.jooq.homepage_query.Tables.POSTS_V2;
 import static yoneyama.dev.homepage.jooq.homepage_query.Tables.PROJECTION_CHECKPOINTS;
 
 import java.time.Duration;
@@ -53,7 +53,7 @@ class PostProjectionRunnerTests {
         .setNull(PROJECTION_CHECKPOINTS.FAILED_AT)
         .setNull(PROJECTION_CHECKPOINTS.FAILURE)
         .set(PROJECTION_CHECKPOINTS.POSITION, DSL.select(DSL.coalesce(DSL.max(EVENTS.POSITION), 0L)).from(EVENTS))
-        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts"))
+        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
         .execute();
   }
 
@@ -61,14 +61,14 @@ class PostProjectionRunnerTests {
   void コマンドがコミットされるとリードモデルに反映される() {
     UUID id = draft("runner-committed");
 
-    await().atMost(TIMEOUT).until(() -> dsl.fetchExists(POSTS, POSTS.ID.eq(id)));
+    await().atMost(TIMEOUT).until(() -> dsl.fetchExists(POSTS_V2, POSTS_V2.ID.eq(id)));
   }
 
   @Test
   void イベントを処理できなければプロジェクションを止めて失敗を記録する() {
     UUID id = draft("runner-failure");
-    await().atMost(TIMEOUT).until(() -> dsl.fetchExists(POSTS, POSTS.ID.eq(id)));
-    dsl.deleteFrom(POSTS).where(POSTS.ID.eq(id)).execute();
+    await().atMost(TIMEOUT).until(() -> dsl.fetchExists(POSTS_V2, POSTS_V2.ID.eq(id)));
+    dsl.deleteFrom(POSTS_V2).where(POSTS_V2.ID.eq(id)).execute();
 
     publishPost.execute(new PublishPostInput(id.toString(), 1));
 
@@ -83,8 +83,19 @@ class PostProjectionRunnerTests {
 
     runner.run(new DefaultApplicationArguments());
 
-    await().atMost(TIMEOUT).until(() -> dsl.fetchExists(POSTS, POSTS.ID.eq(id)));
+    await().atMost(TIMEOUT).until(() -> dsl.fetchExists(POSTS_V2, POSTS_V2.ID.eq(id)));
     assertThat(checkpointRow().getFailedAt()).isNull();
+  }
+
+  @Test
+  void 起動して最新まで反映するとリードモデルを作り終えたと記録する() {
+    dsl.update(PROJECTION_CHECKPOINTS).setNull(PROJECTION_CHECKPOINTS.BUILT_AT)
+        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2")).execute();
+    draft("runner-built");
+
+    runner.run(new DefaultApplicationArguments());
+
+    await().atMost(TIMEOUT).until(() -> checkpointRow().getBuiltAt() != null);
   }
 
   private UUID draft(String slug) {
@@ -92,6 +103,6 @@ class PostProjectionRunnerTests {
   }
 
   private ProjectionCheckpointsRecord checkpointRow() {
-    return dsl.selectFrom(PROJECTION_CHECKPOINTS).where(PROJECTION_CHECKPOINTS.NAME.eq("posts")).fetchSingle();
+    return dsl.selectFrom(PROJECTION_CHECKPOINTS).where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2")).fetchSingle();
   }
 }

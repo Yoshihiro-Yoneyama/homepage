@@ -45,14 +45,15 @@
 
 1. backend のイメージをビルドする
 2. マイグレーションを流す（`docker compose run --rm migrate`）
-3. `backend-a` を作り直し、ヘルスチェックが成功するまで待つ。その間は `backend-b` がリクエストを受ける
+3. `backend-a` を作り直し、ヘルスチェックが成功するまで待つ。その間は `backend-b` がリクエストを受ける。リードモデルの版を上げたときは、新しい版を作り終えるまでヘルスチェックが成功しない（`backend/README.md` の「リードモデルの作り直し」）
 4. Traefik が `backend-a` を振り分け先に戻すまで、6 秒待つ（ヘルスチェックの間隔の 3 倍）
 5. `backend-b` で同じことをする
 
 - **`--force-recreate` で、必ず作り直します**：イメージが変わっていないと、Compose はコンテナを作り直しません。付けないと、入れ替えたつもりで何もしていないことがあります。最初はこれに気付かず、E2E の確認が何も確かめていないまま通っていました
 - **backend は止めるとき、処理中のリクエストを終えてから止まります**（`server.shutdown: graceful`、最大 20 秒）。Compose も止めてから強制的に終わらせるまで 30 秒待ちます（`stop_grace_period`）
 - **マイグレーションは、古い backend でも動く形にします**：入れ替えの途中は、新しい表の形の DB を、古い backend も使います。列を消したり名前を変えたりするときは、「足す → 新しい backend を出す → 古い列を消す」の順に分けます
-- **web と traefik は入れ替えません**：1 台ずつなので、変えたときは `docker compose up -d --build web traefik` で作り直します。数秒だけ、画面や API が止まります
+- **web と traefik は入れ替えません**：1 台ずつなので、変えたときは `docker compose up -d --no-deps --build web traefik` で作り直します。数秒だけ、画面や API が止まります。`--no-deps` を付けないと、Compose が依存先の backend まで作り直すことがあります
+- **入れ替えに失敗したら、`docker compose up -d` を実行しません**：2 台とも新しいイメージで作り直され、リードモデルの版を上げたときは 2 台とも「準備中」になります。原因を直してから、`scripts/rolling-update.sh` をやり直します
 
 ## 回数制限と元の IP アドレス
 

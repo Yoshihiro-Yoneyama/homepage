@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # backend を 1 台ずつ新しいイメージに入れ替える。止めている台には Traefik がリクエストを送らないので、サイトは止まらない。
-# web と traefik は入れ替えない（変えたときは docker compose up -d --build web traefik）。
+# web と traefik は入れ替えない（変えたときは docker compose up -d --no-deps --build web traefik）。
 #
 #   scripts/rolling-update.sh
 set -euo pipefail

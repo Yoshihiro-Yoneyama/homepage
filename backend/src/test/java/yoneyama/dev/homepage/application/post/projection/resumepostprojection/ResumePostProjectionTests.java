@@ -53,6 +53,6 @@ class ResumePostProjectionTests {
   }
 
   private ProjectionCheckpointsRecord checkpointRow() {
-    return dsl.selectFrom(PROJECTION_CHECKPOINTS).where(PROJECTION_CHECKPOINTS.NAME.eq("posts")).fetchSingle();
+    return dsl.selectFrom(PROJECTION_CHECKPOINTS).where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2")).fetchSingle();
   }
 }

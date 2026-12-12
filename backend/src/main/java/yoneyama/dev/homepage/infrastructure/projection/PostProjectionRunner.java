@@ -18,6 +18,7 @@ import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.event.TransactionalEventListener;
 import yoneyama.dev.homepage.application.post.projection.haltpostprojection.HaltPostProjection;
 import yoneyama.dev.homepage.application.post.projection.haltpostprojection.HaltPostProjectionInput;
+import yoneyama.dev.homepage.application.post.projection.markpostreadmodelbuilt.MarkPostReadModelBuilt;
 import yoneyama.dev.homepage.application.post.projection.projectposts.ProjectPosts;
 import yoneyama.dev.homepage.application.post.projection.resumepostprojection.ResumePostProjection;
 import yoneyama.dev.homepage.infrastructure.command.PostEventsAppended;
@@ -29,6 +30,7 @@ public class PostProjectionRunner implements ApplicationRunner, DisposableBean {
   private final ProjectPosts projectPosts;
   private final HaltPostProjection haltPostProjection;
   private final ResumePostProjection resumePostProjection;
+  private final MarkPostReadModelBuilt markPostReadModelBuilt;
   private final ExecutorService executor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
       new ArrayBlockingQueue<>(1), Thread.ofPlatform().name("post-projection").factory(), new ThreadPoolExecutor.DiscardPolicy());
 
@@ -62,6 +64,9 @@ public class PostProjectionRunner implements ApplicationRunner, DisposableBean {
   private void runUntilCaughtUp() {
     try {
       Stream.generate(projectPosts::execute).filter(output -> !output.hasMore()).findFirst();
+      if (markPostReadModelBuilt.execute().marked()) {
+        log.info("記事のリードモデルを最後まで作り終えました");
+      }
     } catch (RuntimeException e) {
       if (isTransient(e)) {
         log.warn("記事のプロジェクションを DB に接続できないため中断します。次の機会に再開します", e);

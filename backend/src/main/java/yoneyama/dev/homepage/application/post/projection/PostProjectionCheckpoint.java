@@ -14,4 +14,8 @@ public interface PostProjectionCheckpoint {
   void halt(Instant failedAt, String failure);
 
   boolean resume();
+
+  boolean isBuilt();
+
+  void markBuilt(Instant builtAt);
 }

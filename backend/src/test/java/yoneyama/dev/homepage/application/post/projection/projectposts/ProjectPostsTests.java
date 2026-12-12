@@ -3,7 +3,7 @@ package yoneyama.dev.homepage.application.post.projection.projectposts;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static yoneyama.dev.homepage.jooq.homepage_command.Tables.EVENTS;
-import static yoneyama.dev.homepage.jooq.homepage_query.Tables.POSTS;
+import static yoneyama.dev.homepage.jooq.homepage_query.Tables.POSTS_V2;
 import static yoneyama.dev.homepage.jooq.homepage_query.Tables.PROJECTION_CHECKPOINTS;
 
 import java.time.Instant;
@@ -44,7 +44,7 @@ import yoneyama.dev.homepage.domain.post.Slug;
 import yoneyama.dev.homepage.domain.post.Tag;
 import yoneyama.dev.homepage.domain.post.Tags;
 import yoneyama.dev.homepage.domain.post.Title;
-import yoneyama.dev.homepage.jooq.homepage_query.tables.records.PostsRecord;
+import yoneyama.dev.homepage.jooq.homepage_query.tables.records.PostsV2Record;
 import yoneyama.dev.homepage.jooq.homepage_query.tables.records.ProjectionCheckpointsRecord;
 
 @SpringBootTest(properties = "homepage.projection.auto-run=false")
@@ -91,7 +91,7 @@ class ProjectPostsTests {
         .setNull(PROJECTION_CHECKPOINTS.FAILED_AT)
         .setNull(PROJECTION_CHECKPOINTS.FAILURE)
         .set(PROJECTION_CHECKPOINTS.POSITION, DSL.select(DSL.coalesce(DSL.max(EVENTS.POSITION), 0L)).from(EVENTS))
-        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts"))
+        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
         .execute();
   }
 
@@ -101,7 +101,7 @@ class ProjectPostsTests {
 
     drain();
 
-    PostsRecord row = row(id).orElseThrow();
+    PostsV2Record row = row(id).orElseThrow();
     assertThat(row.getVersion()).isEqualTo(1);
     assertThat(row.getStatus()).isEqualTo("DRAFT");
     assertThat(row.getSlug()).isEqualTo(slugOf(id).value());
@@ -121,7 +121,7 @@ class ProjectPostsTests {
 
     drain();
 
-    PostsRecord row = row(id).orElseThrow();
+    PostsV2Record row = row(id).orElseThrow();
     assertThat(row.getVersion()).isEqualTo(2);
     assertThat(row.getSlug()).isEqualTo(newSlug.value());
     assertThat(row.getTitle()).isEqualTo("改訂版");
@@ -138,7 +138,7 @@ class ProjectPostsTests {
 
     drain();
 
-    PostsRecord row = row(id).orElseThrow();
+    PostsV2Record row = row(id).orElseThrow();
     assertThat(row.getStatus()).isEqualTo("PUBLISHED");
     assertThat(row.getVersion()).isEqualTo(4);
     assertThat(row.getFirstPublishedAt().toInstant()).isEqualTo(PUBLISHED_AT);
@@ -151,7 +151,7 @@ class ProjectPostsTests {
 
     drain();
 
-    PostsRecord row = row(id).orElseThrow();
+    PostsV2Record row = row(id).orElseThrow();
     assertThat(row.getStatus()).isEqualTo("UNPUBLISHED");
     assertThat(row.getVersion()).isEqualTo(3);
   }
@@ -228,7 +228,7 @@ class ProjectPostsTests {
     Id<Post> id = draftNew();
     Id<Post> other = draftNew();
     drain();
-    dsl.deleteFrom(POSTS).where(POSTS.ID.eq(id.value())).execute();
+    dsl.deleteFrom(POSTS_V2).where(POSTS_V2.ID.eq(id.value())).execute();
     long position = checkpointRow().getPosition();
     append(other, 1, new PostPublished(other, PUBLISHED_AT));
     append(id, 1, new PostPublished(id, PUBLISHED_AT));
@@ -283,16 +283,16 @@ class ProjectPostsTests {
     Stream.generate(projectPosts::execute).filter(output -> !output.hasMore()).findFirst();
   }
 
-  private Optional<PostsRecord> row(Id<Post> id) {
-    return dsl.selectFrom(POSTS).where(POSTS.ID.eq(id.value())).fetchOptional();
+  private Optional<PostsV2Record> row(Id<Post> id) {
+    return dsl.selectFrom(POSTS_V2).where(POSTS_V2.ID.eq(id.value())).fetchOptional();
   }
 
   private ProjectionCheckpointsRecord checkpointRow() {
-    return dsl.selectFrom(PROJECTION_CHECKPOINTS).where(PROJECTION_CHECKPOINTS.NAME.eq("posts")).fetchSingle();
+    return dsl.selectFrom(PROJECTION_CHECKPOINTS).where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2")).fetchSingle();
   }
 
   private String checkpointRowLocker() {
-    return dsl.resultQuery("select xmax::text from homepage_query.projection_checkpoints where name = 'posts'").fetchSingle().get(0, String.class);
+    return dsl.resultQuery("select xmax::text from homepage_query.projection_checkpoints where name = 'posts_v2'").fetchSingle().get(0, String.class);
   }
 
   private static void await(CountDownLatch latch) {

@@ -1,6 +1,6 @@
 package yoneyama.dev.homepage.infrastructure.query;
 
-import static yoneyama.dev.homepage.jooq.homepage_query.Tables.POSTS;
+import static yoneyama.dev.homepage.jooq.homepage_query.Tables.POSTS_V2;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -31,28 +31,28 @@ public class JooqPostReadModelWriter implements PostReadModelWriter {
 
   @Override
   public void addDraft(Id<Post> id, int version, Slug slug, Title title, Body body, Tags tags, Instant draftedAt) {
-    dsl.insertInto(POSTS)
-        .set(POSTS.ID, id.value())
-        .set(POSTS.VERSION, version)
-        .set(POSTS.STATUS, PostStatus.DRAFT.name())
-        .set(POSTS.SLUG, slug.value())
-        .set(POSTS.TITLE, title.value())
-        .set(POSTS.BODY, body.markdown())
-        .set(POSTS.TAGS, toArray(tags))
-        .set(POSTS.CREATED_AT, toOffset(draftedAt))
-        .set(POSTS.UPDATED_AT, toOffset(draftedAt))
+    dsl.insertInto(POSTS_V2)
+        .set(POSTS_V2.ID, id.value())
+        .set(POSTS_V2.VERSION, version)
+        .set(POSTS_V2.STATUS, PostStatus.DRAFT.name())
+        .set(POSTS_V2.SLUG, slug.value())
+        .set(POSTS_V2.TITLE, title.value())
+        .set(POSTS_V2.BODY, body.markdown())
+        .set(POSTS_V2.TAGS, toArray(tags))
+        .set(POSTS_V2.CREATED_AT, toOffset(draftedAt))
+        .set(POSTS_V2.UPDATED_AT, toOffset(draftedAt))
         .execute();
   }
 
   @Override
   public void replaceContent(Id<Post> id, int version, Slug slug, Title title, Body body, Tags tags, Instant editedAt) {
-    int updated = dsl.update(POSTS)
-        .set(POSTS.VERSION, version)
-        .set(POSTS.SLUG, slug.value())
-        .set(POSTS.TITLE, title.value())
-        .set(POSTS.BODY, body.markdown())
-        .set(POSTS.TAGS, toArray(tags))
-        .set(POSTS.UPDATED_AT, toOffset(editedAt))
+    int updated = dsl.update(POSTS_V2)
+        .set(POSTS_V2.VERSION, version)
+        .set(POSTS_V2.SLUG, slug.value())
+        .set(POSTS_V2.TITLE, title.value())
+        .set(POSTS_V2.BODY, body.markdown())
+        .set(POSTS_V2.TAGS, toArray(tags))
+        .set(POSTS_V2.UPDATED_AT, toOffset(editedAt))
         .where(isPreviousVersion(id, version))
         .execute();
     requireOneRow(updated, id, version);
@@ -60,10 +60,10 @@ public class JooqPostReadModelWriter implements PostReadModelWriter {
 
   @Override
   public void markPublished(Id<Post> id, int version, Instant publishedAt) {
-    int updated = dsl.update(POSTS)
-        .set(POSTS.VERSION, version)
-        .set(POSTS.STATUS, PostStatus.PUBLISHED.name())
-        .set(POSTS.FIRST_PUBLISHED_AT, DSL.coalesce(POSTS.FIRST_PUBLISHED_AT, toOffset(publishedAt)))
+    int updated = dsl.update(POSTS_V2)
+        .set(POSTS_V2.VERSION, version)
+        .set(POSTS_V2.STATUS, PostStatus.PUBLISHED.name())
+        .set(POSTS_V2.FIRST_PUBLISHED_AT, DSL.coalesce(POSTS_V2.FIRST_PUBLISHED_AT, toOffset(publishedAt)))
         .where(isPreviousVersion(id, version))
         .execute();
     requireOneRow(updated, id, version);
@@ -71,9 +71,9 @@ public class JooqPostReadModelWriter implements PostReadModelWriter {
 
   @Override
   public void markUnpublished(Id<Post> id, int version) {
-    int updated = dsl.update(POSTS)
-        .set(POSTS.VERSION, version)
-        .set(POSTS.STATUS, PostStatus.UNPUBLISHED.name())
+    int updated = dsl.update(POSTS_V2)
+        .set(POSTS_V2.VERSION, version)
+        .set(POSTS_V2.STATUS, PostStatus.UNPUBLISHED.name())
         .where(isPreviousVersion(id, version))
         .execute();
     requireOneRow(updated, id, version);
@@ -81,14 +81,14 @@ public class JooqPostReadModelWriter implements PostReadModelWriter {
 
   @Override
   public void remove(Id<Post> id, int version) {
-    int deleted = dsl.deleteFrom(POSTS)
+    int deleted = dsl.deleteFrom(POSTS_V2)
         .where(isPreviousVersion(id, version))
         .execute();
     requireOneRow(deleted, id, version);
   }
 
   private static Condition isPreviousVersion(Id<Post> id, int version) {
-    return POSTS.ID.eq(id.value()).and(POSTS.VERSION.eq(version - 1));
+    return POSTS_V2.ID.eq(id.value()).and(POSTS_V2.VERSION.eq(version - 1));
   }
 
   private static void requireOneRow(int count, Id<Post> id, int version) {
