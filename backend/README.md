@@ -30,7 +30,7 @@ homepage のバックエンドです。Java と Spring Boot（Spring MVC）で�
 docker compose up -d --build
 ```
 
-起動の順序は `db`（healthy）→ `migrate`（マイグレーションを適用して終了）→ `backend` です。マイグレーションはアプリでは行いません。`migrate` コンテナ（Flyway）が `migration/sql` を適用します。コンテナの中では `/flyway/migrations` に置き、`-locations` で場所を指定します。Flyway 13 は既定の `/flyway/sql` から読むと、将来は読まなくなるかもしれないという警告を出すためです。
+起動の順序は `db`（healthy）→ `migrate`（マイグレーションを適用して終了）→ `backend` です。マイグレーションはアプリでは行いません。`migrate` コンテナ（Flyway）が `migration/sql` を適用します。コンテナの中では `/flyway/migrations` に置き、環境変数 `FLYWAY_LOCATIONS` で場所を指定します。Flyway 13 は既定の `/flyway/sql` から読むと、将来は読まなくなるかもしれないという警告を出すためです。場所をコマンドの引数（`-locations`）で書くと、`docker compose run --rm migrate info` のようにコマンドを差し替えたときに場所が消え、マイグレーションが見つからなくなるので、環境変数にしています。
 
 ## テスト
 
