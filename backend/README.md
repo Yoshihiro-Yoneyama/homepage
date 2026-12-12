@@ -778,10 +778,11 @@ backend が起動したときに、`failed_at` と `failure` を `NULL` に戻�
 - 直っていないまま再開しても、同じイベントでまた失敗し、ロールバックして止まるだけです。リードモデルは壊れません
 - 管理画面から再開する API は作りません。外から呼べる操作を増やさないためです
 - 止まったことに気づく手段は、今はエラーのログだけです
+- `failure` に例外のメッセージを入れないのは、メッセージに記事の内容や SQL の値が混ざることがあるためです。詳しい内容はログで見ます
 
 ### リードモデルの作り直し
 
-リードモデルの形を変えるときは、テーブルに版の番号を付けて、新しい版を横に作ります。版は記事の集約の `version`（イベントの通し番号）とは別のものです。いまは 2 つ目の版（`posts_v2`）です。最初の版（`posts`）と列は同じで、この仕組みを試すために作り直しました。
+リードモデルの形を変えるときは、テーブルに版の番号を付けて、新しい版を横に作ります。版は記事の集約の `version`（イベントの通し番号）とは別のものです。いまは 2 つ目の版（`posts_v2`）です。最初の版（`posts`）と列は同じで、この仕組みを試すために作り直しました。最初の版は、すべての backend が `posts_v2` を使うようになった次のデプロイで消しました（V10）。
 
 | もの | 中身 |
 |---|---|
@@ -810,15 +811,6 @@ backend が起動したときに、`failed_at` と `failure` を `NULL` に戻�
 2. `JooqPostProjectionCheckpoint` の `NAME` と、jOOQ のクラス（`POSTS_V2`、`PostsV2Record`）を新しい版に変える。テストも同じ名前に変える
 3. `scripts/rolling-update.sh` で入れ替える。版を上げたときは、`docker compose up -d --build` で 2 台を同時に作り直さない（2 台とも「準備中」になる）
 4. 次のデプロイで、古いテーブルとチェックポイントの行を消すマイグレーションを出す
-
-```sql
-BEGIN;
-UPDATE homepage_query.projection_checkpoints SET position = 0, failed_at = NULL, failure = NULL WHERE name = 'posts';
-DELETE FROM homepage_query.posts;
-COMMIT;
-```
-
-- `failure` に例外のメッセージを入れないのは、メッセージに記事の内容や SQL の値が混ざることがあるためです。詳しい内容はログで見ます
 
 ## jOOQ のコード生成
 

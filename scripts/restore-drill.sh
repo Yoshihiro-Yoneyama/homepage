@@ -35,7 +35,6 @@ query() {
   docker exec "$container" psql -U postgres -d drill -At -c "$1"
 }
 events="$(query 'SELECT count(*) FROM homepage_command.events')"
-posts="$(query 'SELECT count(*) FROM homepage_query.posts')"
 image_rows="$(query 'SELECT count(*) FROM homepage_image.images')"
 
 image_files=0
@@ -52,7 +51,7 @@ if [[ -d "$images" ]]; then
   done < <(find "$images" -type f \( -name '*.jpg' -o -name '*.png' \) -print0)
 fi
 
-echo "events=$events posts=$posts image_rows=$image_rows image_files=$image_files broken_images=$broken"
+echo "events=$events image_rows=$image_rows image_files=$image_files broken_images=$broken"
 if [[ "$broken" -ne 0 || "$image_files" -lt "$image_rows" ]]; then
   echo "復元した画像に、壊れたものか足りないものがあります" >&2
   exit 1
