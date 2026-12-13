@@ -77,6 +77,30 @@ API の仕様書を、OpenAPI 3.1 の形で `api/openapi.json`（リポジトリ
 | `LAGGING` | まだ反映されていない |
 | `HALTED` | プロジェクションが止まっている |
 
+```mermaid
+sequenceDiagram
+  participant W as 管理画面
+  participant C as コマンド（保存、公開など）
+  participant P as プロジェクション
+  participant Q as 管理用の参照
+
+  W->>C: 保存する
+  C-->>W: position（例：42）
+  C-)P: コミットの直後に起こす（非同期）
+  W->>Q: GET /api/admin/posts?minPosition=42
+  alt 1 秒以内に追いつく（ふだん）
+    Q-->>W: 最新のデータと CAUGHT_UP
+  else 1 秒で追いつかない
+    Q-->>W: いまのデータと LAGGING（「保存した内容を反映しています」）
+    loop 1〜2 秒ごと
+      W->>Q: GET /api/admin/read-models/posts?minPosition=42
+    end
+    Q-->>W: CAUGHT_UP（「更新があります」のボタン。押したら読み込み直す）
+  else プロジェクションが止まっている
+    Q-->>W: すぐに HALTED（「反映が止まっています」）
+  end
+```
+
 - 画面は、コマンドが返した `position` を、次の参照の `minPosition` に渡します。参照は、反映されるまで最大 1 秒待ってから返します。普段は待たずに `CAUGHT_UP` になります
 - 1 秒で追いつかなければ、エラーにせず、今あるデータを `LAGGING` と一緒に返します。画面は「保存した内容を反映しています」と表示し、`GET /api/admin/read-models/posts?minPosition=...` を 1〜2 秒ごとに呼びます。`CAUGHT_UP` になったら「更新があります」とボタンを出し、押されたら読み込み直します。編集中の内容が勝手に入れ替わらないよう、自動では読み込み直しません
 - 止まっていれば、待たずに `HALTED` を返します。画面は「反映が止まっています」と表示します

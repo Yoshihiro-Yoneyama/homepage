@@ -2,15 +2,43 @@
 
 Raspberry Pi 5 の上で動かす、個人のホームページ（ブログと自己紹介）です。Docker、nginx、Traefik、イベントソーシングと CQRS などを学ぶために、小さなサイトをあえて本番に近い形で作っています。
 
-```
-ブラウザ（公開したあとは Cloudflare Tunnel を通る）
-   │
-Traefik ──── /api/ ───→ backend-a、backend-b（Spring Boot）──→ PostgreSQL
-   │                                      └──→ 画像のボリューム
-   └──── それ以外 ──→ web（nginx。画面と画像を配る）
+## 構成
 
-毎晩 3:30  DB と画像を暗号化して Cloudflare R2 へ送る
+```mermaid
+flowchart LR
+  user["ブラウザ"]
+
+  subgraph pi["Raspberry Pi 5（Docker Compose）"]
+    traefik["Traefik<br/>入口、振り分け、回数制限"]
+    web["web（nginx）<br/>画面と画像を配る"]
+    subgraph backend["backend（Spring Boot）"]
+      a["backend-a"]
+      b["backend-b"]
+    end
+    db[("PostgreSQL<br/>イベントストア、リードモデル、<br/>セッション、プロフィール")]
+    images[("画像のボリューム")]
+    migrate["migrate（Flyway）<br/>起動のときに 1 回"]
+    backup["バックアップ（cron）<br/>restic"]
+  end
+
+  r2[("Cloudflare R2")]
+  hc["Healthchecks.io"]
+
+  user -->|":8080"| traefik
+  traefik -->|"/api/"| backend
+  traefik -->|"それ以外"| web
+  backend --> db
+  backend -->|"書き込む"| images
+  web -->|"読み取り専用"| images
+  migrate --> db
+  db & images --> backup
+  backup -->|"暗号化して毎晩送る"| r2
+  backup -.->|"成功と失敗を知らせる"| hc
 ```
+
+- backend は 2 台で、Traefik が振り分けます。1 台ずつ入れ替えるので、backend を更新するときもサイトは止まりません（[traefik/README.md](traefik/README.md)）
+- 公開したあとは、ブラウザと Traefik の間に Cloudflare Tunnel が入ります
+- バックアップは毎晩 3:30 に動きます（[scripts/README.md](scripts/README.md)）
 
 ## どこを読むか
 

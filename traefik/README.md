@@ -2,13 +2,25 @@
 
 外から届くリクエストを最初に受けるリバースプロキシです。`/api/` を 2 台の backend に振り分け、それ以外を web（nginx）に渡します。ロードバランサー（AWS の ALB のようなもの）の役割を、学ぶために置いています。
 
-```
-（5c-3 で Cloudflare Tunnel を足す）
-        │
-     Traefik ── /api/login ──→ 回数制限 ──┐
-        │                                 ├──→ backend-a ┐
-        ├──── /api/ ─────────────────────┘     backend-b ┘── PostgreSQL、画像のボリューム
-        └──── それ以外 ──→ web（nginx。画面と画像を配る）
+```mermaid
+flowchart LR
+  client["ブラウザ<br/>（公開したあとは Cloudflare Tunnel を通る）"]
+  traefik["Traefik（:80）"]
+  login["/api/login<br/>429 の本文の差し替え → 回数制限<br/>→ 本文の大きさの上限 → やり直し"]
+  api["/api/<br/>本文の大きさの上限 → やり直し"]
+  web["web（nginx）<br/>画面と画像を配る"]
+  subgraph backend["backend（2 秒ごとにヘルスチェック）"]
+    a["backend-a"]
+    b["backend-b"]
+  end
+
+  client --> traefik
+  traefik -->|"優先度 100"| login
+  traefik -->|"優先度 50"| api
+  traefik -->|"それ以外（優先度 1）"| web
+  login --> backend
+  api --> backend
+  login -.->|"429 のとき /errors/429 の本文を取る"| web
 ```
 
 ## 設定
@@ -43,12 +55,34 @@
 
 `scripts/rolling-update.sh` で行います。
 
-1. いま動いている backend のイメージに、`homepage-backend:previous` という名前を付ける
-2. backend のイメージをビルドする
-3. マイグレーションを流す（`docker compose run --rm migrate`）
-4. `backend-a` を作り直し、ヘルスチェックが成功するまで待つ。その間は `backend-b` がリクエストを受ける。リードモデルの版を上げたときは、新しい版を作り終えるまでヘルスチェックが成功しない（[backend/docs/design.md](../backend/docs/design.md) の「リードモデルの作り直し」）
-5. Traefik が `backend-a` を振り分け先に戻すまで、6 秒待つ（ヘルスチェックの間隔の 3 倍）
-6. `backend-b` で同じことをする
+```mermaid
+sequenceDiagram
+  participant S as rolling-update.sh
+  participant T as Traefik
+  participant A as backend-a
+  participant B as backend-b
+
+  S->>S: 動いているイメージに homepage-backend:previous と名前を付ける
+  S->>S: イメージをビルドし、マイグレーションを流す
+  S->>A: 作り直す（止める合図）
+  A-->>T: ヘルスチェックに「準備中」（503）と答える。5 秒はリクエストも受ける
+  T->>T: backend-a を振り分け先から外す
+  Note over T,B: その間のリクエストは、すべて backend-b が受ける
+  A->>A: 処理中のリクエストを終えて止まり、新しいイメージで起動する
+  A-->>T: healthy（200）
+  S->>S: healthy を確かめ、6 秒待つ
+  T->>T: backend-a を振り分け先に戻す
+  S->>B: 同じことをする（今度は backend-a が受ける）
+  alt 新しい backend が healthy にならない
+    S->>S: homepage-backend の名前を previous のイメージに戻す
+    S->>B: 止まっている台から、前のイメージで作り直す
+    S->>A: 次に、入れ替え済みの台を戻す
+    Note over S: 失敗として終わる。マイグレーションは戻らない
+  end
+```
+
+- **healthy を待つのは最大 300 秒です**（`--wait-timeout`）：リードモデルの版を上げたときは、新しい版を作り終えるまで healthy になりません（[backend/docs/design.md](../backend/docs/design.md) の「リードモデルの作り直し」）
+- **6 秒待つのは、ヘルスチェックの間隔（2 秒）の 3 倍です**：Traefik が新しい台を振り分け先に戻すのを待ってから、次の台を止めます
 
 - **`--force-recreate` で、必ず作り直します**：イメージが変わっていないと、Compose はコンテナを作り直しません。付けないと、入れ替えたつもりで何もしていないことがあります。最初はこれに気付かず、E2E の確認が何も確かめていないまま通っていました
 - **backend は止める前に、振り分け先から外れます**：止める合図を受けると、ヘルスチェックに「準備中」（503）と答えながら、5 秒だけリクエストを受け続けます。その間に Traefik がこの台を外します。そのあとで、処理中のリクエストを終えてから止まります（`server.shutdown: graceful`、最大 20 秒）。Compose は止めてから強制的に終わらせるまで 30 秒待ちます（`stop_grace_period`）
