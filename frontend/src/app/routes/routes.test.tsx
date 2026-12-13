@@ -67,7 +67,7 @@ test("公開されていない記事は、ヘッダーの下にページが見�
   expect(screen.getByRole("navigation", { name: "サイト" })).toBeVisible();
 });
 
-test("記事を読み込めなければ、見つからないとは言わずに知らせる", async () => {
+test("記事を読み込めなければ、2 回やり直したあとで、見つからないとは言わずに知らせる", async () => {
   apiServer.use(
     http.get("*/api/posts/:slug", () =>
       HttpResponse.json({ title: "Internal Server Error", status: 500, code: "INTERNAL_ERROR" }, { status: 500 }),
@@ -76,7 +76,7 @@ test("記事を読み込めなければ、見つからないとは言わずに�
 
   renderSite("/posts/broken");
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("ページを表示できませんでした");
+  expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("ページを表示できませんでした");
 });
 
 test("自己紹介がまだなければ、エラーにせずにそう表示する", async () => {

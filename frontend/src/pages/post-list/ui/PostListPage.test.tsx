@@ -1,11 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { createRoutesStub } from "react-router";
 import { expect, test } from "vitest";
 import type { components } from "@/shared/api";
-import { apiServer } from "@/shared/testing";
+import { apiServer, renderRoutes } from "@/shared/testing";
 import { PostListPage } from "./PostListPage";
 
 type PublishedPostList = components["schemas"]["PublishedPostListResponse"];
@@ -16,13 +14,7 @@ function summary(slug: string, title: string, tags: string[] = []): PublishedPos
 }
 
 function renderPostList(url = "/") {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const Stub = createRoutesStub([{ path: "/", Component: PostListPage }]);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <Stub initialEntries={[url]} />
-    </QueryClientProvider>,
-  );
+  renderRoutes([{ path: "/", Component: PostListPage }], url);
 }
 
 test("公開中の記事を、公開日と一緒に一覧にする", async () => {
@@ -83,7 +75,24 @@ test("記事がなければそう表示する", async () => {
   expect(await screen.findByText("まだ記事はありません")).toBeVisible();
 });
 
-test("読み込めなければ知らせる", async () => {
+test("一時的に読み込めなくても、やり直して表示する", async () => {
+  const response: PublishedPostList = { posts: [summary("first-post", "はじめての記事")], nextCursor: null };
+  apiServer.use(
+    http.get(
+      "*/api/posts",
+      () => HttpResponse.json({ title: "Internal Server Error", status: 500, code: "INTERNAL_ERROR" }, { status: 500 }),
+      { once: true },
+    ),
+    http.get("*/api/posts", () => HttpResponse.json(response)),
+  );
+
+  renderPostList();
+
+  expect(await screen.findByRole("link", { name: "はじめての記事" })).toBeVisible();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("やり直しても読み込めなければ知らせる", async () => {
   apiServer.use(
     http.get("*/api/posts", () =>
       HttpResponse.json({ title: "Internal Server Error", status: 500, code: "INTERNAL_ERROR" }, { status: 500 }),

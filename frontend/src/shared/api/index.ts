@@ -3,5 +3,5 @@ export { commandErrorMessage } from "./commandError";
 export { forgetCsrfToken, rememberCsrfToken } from "./csrf";
 export { entityTag } from "./entityTag";
 export { hasProblemCode, type Problem, type ProblemCode, problemOf } from "./problem";
-export { queryClient } from "./queryClient";
+export { queryClient, queryDefaults } from "./queryClient";
 export type { components, paths } from "./schema";
