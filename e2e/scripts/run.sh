@@ -112,6 +112,8 @@ notifications() {
 }
 
 check_projection_alert() {
+  # $POSTGRES_USER などは db コンテナの中の sh が展開する。
+  # shellcheck disable=SC2016
   "${compose[@]}" exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > /dev/null <<'SQL'
 update homepage_query.projection_checkpoints set failed_at = now(), failure = 'e2e' where name = 'posts_v2';
 SQL
