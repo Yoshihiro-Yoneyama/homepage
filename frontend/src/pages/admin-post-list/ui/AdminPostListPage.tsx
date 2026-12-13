@@ -45,7 +45,7 @@ function PostTable({ posts }: { readonly posts: readonly AdminPostSummary[] }) {
   }
   return (
     <table className={styles.table}>
-      <thead>
+      <thead className={styles.head}>
         <tr>
           <th className={styles.headerCell} scope="col">
             タイトル
@@ -60,8 +60,8 @@ function PostTable({ posts }: { readonly posts: readonly AdminPostSummary[] }) {
       </thead>
       <tbody>
         {posts.map((post) => (
-          <tr key={post.id}>
-            <td className={styles.cell}>
+          <tr key={post.id} className={styles.row}>
+            <td className={styles.titleCell}>
               <Link className={styles.postLink} to={`/admin/posts/${encodeURIComponent(post.id)}`}>
                 {post.title}
               </Link>

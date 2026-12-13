@@ -1,9 +1,8 @@
 import { globalStyle, style } from "@vanilla-extract/css";
-import { vars } from "@/shared/theme";
+import { narrowScreen, vars } from "@/shared/theme";
 
 const dateColumn = "7.5rem";
 const columnGap = "28px";
-const narrow = "screen and (max-width: 560px)";
 const rail = `2px solid color-mix(in srgb, ${vars.color.accent} 55%, transparent)`;
 
 export const visuallyHidden = style({
@@ -49,7 +48,7 @@ export const entry = style({
   display: "grid",
   gridTemplateColumns: `${dateColumn} minmax(0, 1fr)`,
   columnGap,
-  "@media": { [narrow]: { gridTemplateColumns: "minmax(0, 1fr)" } },
+  "@media": { [narrowScreen]: { gridTemplateColumns: "minmax(0, 1fr)" } },
 });
 
 export const date = style({
@@ -59,7 +58,7 @@ export const date = style({
   color: vars.color.muted,
   paddingTop: "5px",
   textAlign: "right",
-  "@media": { [narrow]: { textAlign: "left", padding: "0 0 4px 28px", borderLeft: rail } },
+  "@media": { [narrowScreen]: { textAlign: "left", padding: "0 0 4px 28px", borderLeft: rail } },
 });
 
 export const body = style({
@@ -116,7 +115,7 @@ export const more = style({
   padding: "10px 22px",
   cursor: "pointer",
   ":disabled": { opacity: 0.6, cursor: "progress" },
-  "@media": { [narrow]: { marginLeft: 0 } },
+  "@media": { [narrowScreen]: { marginLeft: 0 } },
 });
 
 export const status = style({ color: vars.color.muted });

@@ -1,5 +1,5 @@
-import { style } from "@vanilla-extract/css";
-import { vars } from "@/shared/theme";
+import { globalStyle, style } from "@vanilla-extract/css";
+import { narrowScreen, vars } from "@/shared/theme";
 
 export const heading = style({
   display: "flex",
@@ -24,6 +24,35 @@ export const newPost = style({
 export const table = style({
   width: "100%",
   borderCollapse: "collapse",
+  "@media": { [narrowScreen]: { display: "block" } },
+});
+
+globalStyle(`${table} tbody`, { "@media": { [narrowScreen]: { display: "block" } } });
+
+export const head = style({
+  "@media": {
+    [narrowScreen]: {
+      position: "absolute",
+      width: "1px",
+      height: "1px",
+      overflow: "hidden",
+      clipPath: "inset(50%)",
+      whiteSpace: "nowrap",
+    },
+  },
+});
+
+export const row = style({
+  "@media": {
+    [narrowScreen]: {
+      display: "grid",
+      gridTemplateColumns: "auto 1fr",
+      alignItems: "center",
+      gap: "8px 12px",
+      padding: "14px 0",
+      borderBottom: `1px solid ${vars.color.line}`,
+    },
+  },
 });
 
 export const headerCell = style({
@@ -39,7 +68,10 @@ export const cell = style({
   padding: "12px 8px",
   borderBottom: `1px solid ${vars.color.line}`,
   verticalAlign: "baseline",
+  "@media": { [narrowScreen]: { display: "block", padding: 0, borderBottom: 0 } },
 });
+
+export const titleCell = style([cell, { "@media": { [narrowScreen]: { gridColumn: "1 / -1" } } }]);
 
 export const date = style({
   fontFamily: vars.font.code,

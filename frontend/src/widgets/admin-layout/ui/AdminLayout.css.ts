@@ -1,5 +1,5 @@
-import { style } from "@vanilla-extract/css";
-import { vars } from "@/shared/theme";
+import { globalStyle, style } from "@vanilla-extract/css";
+import { narrowScreen, vars } from "@/shared/theme";
 
 export const header = style({
   display: "flex",
@@ -18,6 +18,7 @@ export const siteName = style({
   fontSize: "1.125rem",
   color: vars.color.heading,
   textDecoration: "none",
+  "@media": { [narrowScreen]: { flexBasis: "100%" } },
 });
 
 export const nav = style({
@@ -26,6 +27,13 @@ export const nav = style({
   gap: "20px",
   flexGrow: 1,
   fontSize: "0.9375rem",
+  "@media": { [narrowScreen]: { gap: "16px" } },
+});
+
+export const logout = style({});
+
+globalStyle(`${logout} button`, {
+  "@media": { [narrowScreen]: { padding: "6px 12px", fontSize: "0.875rem" } },
 });
 
 export const navLink = style({

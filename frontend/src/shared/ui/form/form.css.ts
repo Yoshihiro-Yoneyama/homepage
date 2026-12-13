@@ -41,7 +41,7 @@ export const input = style([control]);
 
 export const textArea = style([
   control,
-  { fontFamily: vars.font.code, fontSize: "0.9375rem", lineHeight: 1.7, minHeight: "6rem", resize: "vertical" },
+  { fontFamily: vars.font.code, lineHeight: 1.7, minHeight: "6rem", resize: "vertical" },
 ]);
 
 const buttonBase = style({

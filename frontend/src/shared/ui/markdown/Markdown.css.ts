@@ -66,4 +66,10 @@ globalStyle(`${prose} blockquote`, {
   color: vars.color.muted,
 });
 globalStyle(`${prose} table`, { borderCollapse: "collapse", margin: "0 0 1.6em", display: "block", overflowX: "auto" });
-globalStyle(`${prose} th, ${prose} td`, { border: `1px solid ${vars.color.line}`, padding: "6px 12px" });
+globalStyle(`${prose} th, ${prose} td`, {
+  border: `1px solid ${vars.color.line}`,
+  padding: "6px 12px",
+  minWidth: "5em",
+  wordBreak: "auto-phrase",
+});
+globalStyle(`${prose} th`, { whiteSpace: "nowrap" });

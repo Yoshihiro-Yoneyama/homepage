@@ -8,6 +8,14 @@ const RED_PNG = Buffer.from(
 const loginId = process.env["ADMIN_LOGIN_ID"] ?? "";
 const password = process.env["E2E_ADMIN_PASSWORD"] ?? "";
 
+async function expectNoHorizontalScroll(page: Page) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth, page.url()).toBeLessThanOrEqual(clientWidth);
+}
+
 async function reloadUntil(page: Page, check: () => Promise<void>) {
   await expect(async () => {
     await page.reload();
@@ -43,7 +51,9 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     await page.getByLabel("タグ").fill("e2e playwright");
     await page
       .getByLabel("本文（Markdown）")
-      .fill("E2E の本文です。\n\n## 見出し\n\n```java\npublic record Post(String title) {}\n```\n\n");
+      .fill(
+        "E2E の本文です。\n\n## 見出し\n\n```java\npublic record Post(String title) {}\n```\n\n| 段階 | 中身 | 状態 |\n|---|---|---|\n| 6a | Traefik と backend 2 台 | 終わり |\n\n",
+      );
     await page.getByLabel("貼る画像").setInputFiles({ name: "red.png", mimeType: "image/png", buffer: RED_PNG });
     await expect(page.getByLabel("本文（Markdown）")).toHaveValue(/!\[画像の説明\]\(\/images\/[0-9a-f]{64}\.png\)/);
     await page.getByRole("button", { name: "下書きとして保存する" }).click();
@@ -74,6 +84,25 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     await page.getByRole("link", { name: "#playwright" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("タグ #playwright の記事");
     await expect(page.getByRole("link", { name: title })).toBeVisible();
+  });
+
+  await test.step("スマホの幅でも横にはみ出さず、入力欄を触っても拡大されない", async () => {
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ width: 375, height: 812 });
+    for (const path of ["/", `/posts/${slug}`, "/profile", "/admin"]) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      await expectNoHorizontalScroll(page);
+    }
+    await page.goto("/admin/posts/new");
+    await expectNoHorizontalScroll(page);
+    const fontSizes = await page
+      .locator("input:not([type=file]):not([type=hidden]), textarea")
+      .evaluateAll((fields) => fields.map((field) => Number.parseFloat(getComputedStyle(field).fontSize)));
+    expect(Math.min(...fontSizes)).toBeGreaterThanOrEqual(16);
+    if (viewport !== null) {
+      await page.setViewportSize(viewport);
+    }
   });
 
   await test.step("非公開にすると、読者には見つからない", async () => {

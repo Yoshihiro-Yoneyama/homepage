@@ -23,7 +23,9 @@ export function AdminLayout({ children }: { readonly children: ReactNode }) {
             サイトを見る
           </Link>
         </nav>
-        <LogoutButton onLoggedOut={() => navigate("/admin/login")} />
+        <div className={styles.logout}>
+          <LogoutButton onLoggedOut={() => navigate("/admin/login")} />
+        </div>
       </header>
       <main className={styles.main}>{children}</main>
     </>
