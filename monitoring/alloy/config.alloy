@@ -1,0 +1,54 @@
+local.file_match "containers" {
+  path_targets = [{"__path__" = "/var/lib/docker/containers/*/*-json.log"}]
+}
+
+loki.source.file "containers" {
+  targets    = local.file_match.containers.targets
+  forward_to = [loki.process.containers.receiver]
+}
+
+loki.process "containers" {
+  stage.json {
+    expressions = {
+      output    = "log",
+      stream    = "stream",
+      timestamp = "time",
+      project   = "attrs.\"com.docker.compose.project\"",
+      service   = "attrs.\"com.docker.compose.service\"",
+    }
+  }
+
+  stage.labels {
+    values = {
+      project = "",
+      service = "",
+      stream  = "",
+    }
+  }
+
+  stage.match {
+    selector = "{stream=~\".+\", service!~\".+\"}"
+    action   = "drop"
+  }
+
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339Nano"
+  }
+
+  stage.output {
+    source = "output"
+  }
+
+  stage.label_drop {
+    values = ["filename"]
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

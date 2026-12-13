@@ -71,7 +71,20 @@ check_monitoring() {
     echo "Grafana answered without a login" >&2
     exit 1
   fi
-  echo "monitoring: every target is up, metrics stay inside, Grafana needs a login"
+  local services=""
+  for _ in $(seq 1 12); do
+    services="$("${compose[@]}" exec -T prometheus wget -q -O - http://loki:3100/loki/api/v1/label/service/values)"
+    if python3 -c 'import json,sys; v=set(json.load(sys.stdin).get("data") or []); sys.exit(0 if {"backend-a", "backend-b", "traefik", "web"} <= v else 1)' <<< "$services"; then
+      break
+    fi
+    sleep 5
+  done
+  echo "loki services: $services"
+  if ! python3 -c 'import json,sys; v=set(json.load(sys.stdin).get("data") or []); sys.exit(0 if {"backend-a", "backend-b", "traefik", "web"} <= v else 1)' <<< "$services"; then
+    echo "Loki did not receive logs from every service" >&2
+    exit 1
+  fi
+  echo "monitoring: every target is up, metrics stay inside, Grafana needs a login, logs reach Loki"
 }
 check_monitoring
 E2E_BASE_URL="http://localhost:$E2E_HTTP_PORT" npx playwright test "$@"

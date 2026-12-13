@@ -1,8 +1,16 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+    labels: com.docker.compose.project,com.docker.compose.service
+
 x-backend: &backend
   build:
     context: .
     dockerfile: backend/Dockerfile
   image: homepage-backend
+  logging: *logging
   restart: unless-stopped
   stop_grace_period: 30s
   environment:
@@ -30,6 +38,7 @@ x-backend: &backend
 
 services:
   traefik:
+    logging: *logging
     image: traefik:v3.8.0
     ports:
       - "${HTTP_PORT:-8080}:80"
@@ -49,6 +58,7 @@ services:
     restart: unless-stopped
 
   web:
+    logging: *logging
     build:
       context: .
       dockerfile: web/Dockerfile
@@ -64,6 +74,7 @@ services:
   backend-b: *backend
 
   migrate:
+    logging: *logging
     image: flyway/flyway:13-alpine
     command: -connectRetries=10 migrate
     environment:
@@ -79,6 +90,7 @@ services:
     restart: "no"
 
   prometheus:
+    logging: *logging
     image: prom/prometheus:v3.16.0
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -99,6 +111,7 @@ services:
     restart: unless-stopped
 
   node-exporter:
+    logging: *logging
     image: prom/node-exporter:v1.13.1
     command:
       - --path.procfs=/host/proc
@@ -114,6 +127,7 @@ services:
     restart: unless-stopped
 
   grafana:
+    logging: *logging
     image: grafana/grafana:13.3.2
     entrypoint: ["sh", "-c", "test -n \"$$GF_SECURITY_ADMIN_PASSWORD\" || { echo 'GRAFANA_ADMIN_PASSWORD を .env に書いてください' >&2; exit 1; }; test -n \"$$NTFY_TOPIC\" || { echo 'NTFY_TOPIC を .env に書いてください' >&2; exit 1; }; exec /run.sh"]
     ports:
@@ -143,7 +157,41 @@ services:
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
+  loki:
+    image: grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/loki.yml"]
+    logging: *logging
+    volumes:
+      - ./monitoring/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.22.0
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --storage.path=/alloy-data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    logging: *logging
+    user: "0"
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - alloy-data:/alloy-data
+    depends_on:
+      - loki
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
   db:
+    logging: *logging
     image: postgres:18
     restart: unless-stopped
     ports:
@@ -166,3 +214,5 @@ volumes:
   images:
   prometheus-data:
   grafana-data:
+  loki-data:
+  alloy-data:

@@ -32,6 +32,8 @@ expect_plan "API の仕様書（画面の型が変わる）" "api/openapi.json" 
 expect_plan "Traefik の設定" "traefik/dynamic.yml" "recreate-traefik start-services"
 expect_plan "Prometheus の設定" "monitoring/prometheus/prometheus.yml" "recreate-prometheus start-services"
 expect_plan "Grafana の設定" "monitoring/grafana/provisioning/alerting/alert-rules.yml" "recreate-grafana start-services"
+expect_plan "Loki の設定" "monitoring/loki/loki.yml" "recreate-loki start-services"
+expect_plan "Alloy の設定" "monitoring/alloy/config.alloy" "recreate-alloy start-services"
 expect_plan "いくつも変わったときは、backend から順に" $'traefik/traefik.yml\nfrontend/package.json\nbackend/build.gradle.kts\nmonitoring/grafana/dashboards/homepage.json' \
   "rolling-update build-web recreate-traefik recreate-grafana start-services"
 

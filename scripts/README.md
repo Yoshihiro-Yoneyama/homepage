@@ -13,6 +13,8 @@ Pi で `scripts/deploy.sh` を実行すると、`git pull` で取り込み、変
 | `traefik/` | Traefik を作り直して、設定を読み直す |
 | `monitoring/prometheus/` | Prometheus を作り直す |
 | `monitoring/grafana/` | Grafana を作り直す |
+| `monitoring/loki/` | Loki を作り直す |
+| `monitoring/alloy/` | Alloy を作り直す |
 | いつも | 止まっているサービスと、新しく増えたサービスを起動する（DB と backend は除く）。最後に、すべてのサービスが動いているかを最大 180 秒待って確かめる |
 
 | 使い方 | 中身 |

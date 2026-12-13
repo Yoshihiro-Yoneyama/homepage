@@ -23,6 +23,8 @@ plan_actions() {
   if matches '^traefik/'; then echo recreate-traefik; fi
   if matches '^monitoring/prometheus/'; then echo recreate-prometheus; fi
   if matches '^monitoring/grafana/'; then echo recreate-grafana; fi
+  if matches '^monitoring/loki/'; then echo recreate-loki; fi
+  if matches '^monitoring/alloy/'; then echo recreate-alloy; fi
   echo start-services
 }
 
@@ -33,6 +35,8 @@ describe() {
     recreate-traefik) echo "Traefik の設定を読み直す: docker compose up -d --no-deps --force-recreate traefik" ;;
     recreate-prometheus) echo "Prometheus の設定を読み直す: docker compose up -d --no-deps --force-recreate prometheus" ;;
     recreate-grafana) echo "Grafana の設定を読み直す: docker compose up -d --no-deps --force-recreate grafana" ;;
+    recreate-loki) echo "Loki の設定を読み直す: docker compose up -d --no-deps --force-recreate loki" ;;
+    recreate-alloy) echo "Alloy の設定を読み直す: docker compose up -d --no-deps --force-recreate alloy" ;;
     start-services) echo "止まっているサービスと新しいサービスを起動する（DB と backend は除く）: docker compose up -d --no-deps <サービス>" ;;
   esac
 }
@@ -54,6 +58,8 @@ run_action() {
     recreate-traefik) docker compose up -d --no-deps --force-recreate traefik ;;
     recreate-prometheus) docker compose up -d --no-deps --force-recreate prometheus ;;
     recreate-grafana) docker compose up -d --no-deps --force-recreate grafana ;;
+    recreate-loki) docker compose up -d --no-deps --force-recreate loki ;;
+    recreate-alloy) docker compose up -d --no-deps --force-recreate alloy ;;
     start-services)
       local services=() service
       while IFS= read -r service; do services+=("$service"); done < <(other_services)
