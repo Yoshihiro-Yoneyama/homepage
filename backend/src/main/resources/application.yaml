@@ -15,6 +15,14 @@ spring:
     jdbc:
       table-name: homepage_auth.spring_session
       initialize-schema: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    tags:
+      application: homepage-backend
 server:
   shutdown: graceful
   request:
