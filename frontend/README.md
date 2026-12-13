@@ -175,6 +175,7 @@ src/
 - **CSP（5c で決めること）**：shiki は色を `style` 属性で付けます。Content-Security-Policy で `style-src` を絞るときは、この点を考えます
 - **セッションと CSRF**：ログインのセッションは、backend の Cookie（`HttpOnly`）で持ちます。画面の JS からは読めません。CSRF トークンは、ログインと `GET /api/admin/session` の応答で受け取り、メモリにだけ持ちます。`localStorage` には、トークンもデータも保存しません
 - **開発のときの Cookie**：セッションの Cookie には `Secure` を付けています。`http://localhost` は、Chrome と Firefox では安全な接続として扱われるので、Cookie が送られます。Safari では送られないことがあるので、開発には Chrome か Firefox を使います
+- **css-what を 8.1.0 に上書きしています**（`package.json` の `overrides`）：vanilla-extract が使う css-what 6 系に、`npm audit` が中程度の注意を 2 件出していたためです。css-what は、ビルドのときに自分たちが書いた CSS のセレクターを確かめるためだけに使われ、ブラウザに届くコードには入りません。そのため実際の危険はほぼありませんが、直ったもの（8.1.0）があるので上げました。上げる前と後で、生成される CSS が同じであること、誤ったセレクターがビルドで止まることを確かめています。vanilla-extract が新しい css-what を使うようになったら、上書きを外します
 
 ## 見た目
 
