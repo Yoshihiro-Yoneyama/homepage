@@ -112,7 +112,9 @@ notifications() {
 }
 
 check_projection_alert() {
-  "${compose[@]}" exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "update homepage_query.projection_checkpoints set failed_at = now(), failure = '\''e2e'\'' where name = '\''posts_v2'\''"' > /dev/null
+  "${compose[@]}" exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > /dev/null <<'SQL'
+update homepage_query.projection_checkpoints set failed_at = now(), failure = 'e2e' where name = 'posts_v2';
+SQL
   for _ in $(seq 1 24); do
     if grep -q "異常：プロジェクションが止まった" <<< "$(notifications)"; then
       echo "alert: ntfy received the halted projection notification"
