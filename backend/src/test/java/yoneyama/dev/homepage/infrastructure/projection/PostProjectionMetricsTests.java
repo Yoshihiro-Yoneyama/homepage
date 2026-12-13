@@ -1,0 +1,54 @@
+package yoneyama.dev.homepage.infrastructure.projection;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static yoneyama.dev.homepage.jooq.homepage_query.Tables.PROJECTION_CHECKPOINTS;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import java.time.OffsetDateTime;
+import org.jooq.DSLContext;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import yoneyama.dev.homepage.TestcontainersConfiguration;
+
+@SpringBootTest(properties = "homepage.projection.auto-run=false")
+@Import(TestcontainersConfiguration.class)
+class PostProjectionMetricsTests {
+
+  @Autowired
+  MeterRegistry registry;
+
+  @Autowired
+  DSLContext dsl;
+
+  @AfterEach
+  void resume() {
+    dsl.update(PROJECTION_CHECKPOINTS)
+        .setNull(PROJECTION_CHECKPOINTS.FAILED_AT)
+        .setNull(PROJECTION_CHECKPOINTS.FAILURE)
+        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
+        .execute();
+  }
+
+  @Test
+  void 動いているあいだは0を出す() {
+    assertThat(halted()).isEqualTo(0);
+  }
+
+  @Test
+  void 止まったら1を出す() {
+    dsl.update(PROJECTION_CHECKPOINTS)
+        .set(PROJECTION_CHECKPOINTS.FAILED_AT, OffsetDateTime.now())
+        .set(PROJECTION_CHECKPOINTS.FAILURE, "java.lang.IllegalStateException")
+        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
+        .execute();
+
+    assertThat(halted()).isEqualTo(1);
+  }
+
+  private double halted() {
+    return registry.get("homepage.projection.halted").tag("projection", "posts").gauge().value();
+  }
+}

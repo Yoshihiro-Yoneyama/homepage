@@ -34,7 +34,8 @@ class ActuatorEndpointsTests {
     assertThat(metrics.body())
         .contains("http_server_requests_seconds_count{")
         .contains("application=\"homepage-backend\"")
-        .contains("jvm_memory_used_bytes");
+        .contains("jvm_memory_used_bytes")
+        .contains("homepage_projection_halted{");
   }
 
   @ParameterizedTest
