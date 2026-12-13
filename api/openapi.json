@@ -617,37 +617,6 @@
         "tags" : [ "auth-controller" ]
       }
     },
-    "/api/hello" : {
-      "get" : {
-        "operationId" : "hello",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : {
-                    "type" : "string"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "default" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description" : "Problem Details（RFC 9457）。種類は code で表す"
-          }
-        },
-        "tags" : [ "hello-controller" ]
-      }
-    },
     "/api/login" : {
       "post" : {
         "operationId" : "login",
