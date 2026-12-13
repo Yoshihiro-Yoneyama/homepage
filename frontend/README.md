@@ -18,7 +18,7 @@ homepage の画面です。React と TypeScript で作り、Vite でビルドし
 | 書き方と書式の検査 | Biome | 検査と書式の整えを、1 つの道具で行うため |
 | 型の検査 | TypeScript（strict） | null になり得る値や型の誤りを、コンパイルで止めるため |
 | 設計の層の検査 | Steiger | FSD の層の向きを守らせるため |
-| テスト | Vitest、Testing Library、MSW、Playwright | 部品と画面を利用者と同じ操作で確かめ、API は偽の応答で置き換えるため。通しの確認は Playwright で 1 本作り、リポジトリ直下の `e2e/` に置く（`e2e/README.md`） |
+| テスト | Vitest、Testing Library、MSW、Playwright | 部品と画面を利用者と同じ操作で確かめ、API は偽の応答で置き換えるため。通しの確認は Playwright で 1 本作り、リポジトリ直下の `e2e/` に置く（[e2e/README.md](../e2e/README.md)） |
 
 ### 選ばなかったもの
 
@@ -47,7 +47,7 @@ npm test        # Vitest
 ```
 
 - `npm run build` は、最初に `npm run check` を流します。検査に通らないコードは、Docker のビルドで止まり、Pi に載りません
-- CI（GitHub Actions、`.github/workflows/frontend.yml`）でも、push とプルリクエストのたびに、同じ検査、ビルド、テストを流します。`frontend/`、`api/`、`web/` が変わったときだけ動きます
+- CI（`.github/workflows/frontend.yml`）でも、同じ検査、ビルド、テストを流します。動くときと決まりは [直下の README](../README.md) の「CI」にあります
 - **通しの確認（E2E）は `e2e/` にあります**：本番と同じ構成を Docker Compose で立ち上げ、本物の backend につないで、記事を書いて公開し、読者に見えるまでを確かめます
 - **ロジックは `model` と `lib` に置き、単体テストを書きます**：React に頼らない、入力から出力が決まる関数（入力の規則、API の形との変換、エラーから画面に出すものを決める処理など）です。たとえば、自己紹介を保存できなかったときの文言、競合したかどうか、どの欄を確かめるべきかは、`pages/admin-profile/model/profileForm.ts` の `saveFailureOf` が決めます。境目の値やエラーの種類ごとの違いは、ここで細かく確かめます
 - **画面の状態やデータの取得は、無理に分けません**：`useState` やデータの取得を、テストのためだけにフックへ切り出すことはしません。フックの戻り値を確かめるテストは、フックの分け方を変えるたびに壊れるためです。画面は利用者と同じように操作して確かめます（Testing Library）。API の応答と状態と表示がかみ合っているかは、この画面のテストでしか分かりません
@@ -121,7 +121,7 @@ src/
 - **正規表現は JavaScript のエンジンを使います**（`shiki/engine/javascript`）：WebAssembly を読み込まずに済みます
 - **配色は、サイトに合わせた自前のテーマです**（`codeTheme.ts`）：キーワードは黄、文字列はミント、型は白の太字、コメントは薄い紫
 - **外へのリンク**：`http://` と `https://` のリンクは、別のタブで開き、`rel="noopener noreferrer"` を付けます
-- **画像は、このサイトの画像だけを表示します**：`/images/<64 文字のハッシュ>.jpg|png` の形の URL だけを `<img>` にし、遅延読み込み（`loading="lazy"`）にします。ほかの URL の画像は読み込まず、`[画像: 説明]` と表示します。外部の画像は、読者の閲覧を外部に知らせる追跡に使われることがあり、5c の CSP も `img-src 'self'` にできるためです
+- **画像は、このサイトの画像だけを表示します**：`/images/<64 文字のハッシュ>.jpg|png` の形の URL だけを `<img>` にし、遅延読み込み（`loading="lazy"`）にします。ほかの URL の画像は読み込まず、`[画像: 説明]` と表示します。外部の画像は、読者の閲覧を外部に知らせる追跡に使われることがあり、CSP も `img-src 'self'` に絞れるためです（[web/README.md](../web/README.md)）
 
 ## 管理画面
 
@@ -172,7 +172,7 @@ src/
 
 - **Markdown は必ずサニタイズします**：本文を HTML にするときに rehype-sanitize を通し、本文に書かれたスクリプトが動かないようにします。`dangerouslySetInnerHTML` は使いません
 - **リンクの URL**：プロフィールのリンクは backend が `https://` だけに絞っています。画面でも `https://` で始まるものだけを表示し、外へのリンクには `rel="noopener noreferrer"` を付けます
-- **CSP（5c で決めること）**：shiki は色を `style` 属性で付けます。Content-Security-Policy で `style-src` を絞るときは、この点を考えます
+- **CSP**：nginx が付けます。shiki の色分けが `style-src 'self'` のままで表示できる理由も、[web/README.md](../web/README.md) の「CSP」にあります
 - **セッションと CSRF**：ログインのセッションは、backend の Cookie（`HttpOnly`）で持ちます。画面の JS からは読めません。CSRF トークンは、ログインと `GET /api/admin/session` の応答で受け取り、メモリにだけ持ちます。`localStorage` には、トークンもデータも保存しません
 - **開発のときの Cookie**：セッションの Cookie には `Secure` を付けています。`http://localhost` は、Chrome と Firefox では安全な接続として扱われるので、Cookie が送られます。Safari では送られないことがあるので、開発には Chrome か Firefox を使います
 - **css-what を 8.1.0 に上書きしています**（`package.json` の `overrides`）：vanilla-extract が使う css-what 6 系に、`npm audit` が中程度の注意を 2 件出していたためです。css-what は、ビルドのときに自分たちが書いた CSS のセレクターを確かめるためだけに使われ、ブラウザに届くコードには入りません。そのため実際の危険はほぼありませんが、直ったもの（8.1.0）があるので上げました。上げる前と後で、生成される CSS が同じであること、誤ったセレクターがビルドで止まることを確かめています。vanilla-extract が新しい css-what を使うようになったら、上書きを外します

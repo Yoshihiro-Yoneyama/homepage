@@ -1,6 +1,6 @@
 # web
 
-画面（`frontend/` のビルド結果）と画像を配る nginx です。`/api/` の振り分け、回数制限、元の IP アドレスの受け取りは、手前の Traefik（`traefik/README.md`）が行います。`web/Dockerfile` で、画面のビルドと nginx のイメージをまとめて作ります。
+画面（`frontend/` のビルド結果）と画像を配る nginx です。`/api/` の振り分け、回数制限、元の IP アドレスの受け取りは、手前の Traefik（[traefik/README.md](../traefik/README.md)）が行います。`web/Dockerfile` で、画面のビルドと nginx のイメージをまとめて作ります。
 
 ## 場所ごとの扱い
 
@@ -44,7 +44,7 @@ connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; fram
 
 ## 元の IP アドレス
 
-nginx の手前には Traefik がいるので、nginx から見える相手は、いつも Traefik のコンテナです。アクセスのログに元の IP アドレスを残すため、家の中や Docker のネットワーク（`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`127.0.0.1`）から届いた `X-Forwarded-For` を右から読み、最初の外の IP アドレスを元の相手とします（`real_ip_recursive on`）。回数制限は、Traefik が同じ考え方で行います。
+nginx の手前には Traefik がいるので、nginx から見える相手は、いつも Traefik のコンテナです。アクセスのログに元の IP アドレスを残すため、`set_real_ip_from` と `real_ip_recursive on` で、Traefik と同じ範囲を信頼して `X-Forwarded-For` を読みます。範囲と読み方は、[traefik/README.md](../traefik/README.md) の「回数制限と元の IP アドレス」にあります。
 
 ## 確かめ方
 

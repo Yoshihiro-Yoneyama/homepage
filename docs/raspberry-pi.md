@@ -1,6 +1,15 @@
 # Raspberry Pi
 
-サイトを動かす Raspberry Pi 5 の設定です。Pi が壊れて作り直すときに、この順に進めれば元の状態に戻せるように書いています。秘密の値（パスワードや鍵）は書きません。
+サイトを動かす Raspberry Pi 5 の設定です。秘密の値（パスワードや鍵）は書きません。
+
+Pi が壊れて作り直すときは、次の順に進めます。
+
+1. Raspberry Pi OS を入れ、Mac から SSH でつなぐ（この文書の「SSH は鍵だけにする」）
+2. OS のセキュリティ更新を自動で入れる（この文書の「OS のセキュリティ更新を自動で入れる」）
+3. Docker の公式の手順で Docker を入れ、`systemctl is-enabled docker` が `enabled` であることを確かめる
+4. リポジトリを clone し、直下に `.env` を作る（この文書の「動かし方」）
+5. バックアップから DB と画像を戻す（[scripts/README.md](../scripts/README.md) の「Pi が壊れたときの戻し方」）
+6. 全体を起動し、バックアップの cron を登録し直す（[scripts/README.md](../scripts/README.md) の「Pi でのバックアップの設定」）
 
 ## 動かし方
 
@@ -14,12 +23,17 @@ docker compose ps        # backend-a と backend-b と traefik が healthy、web
 ```
 
 - `<リポジトリの場所>` は、Pi で `cd ~/homepage && pwd` を実行して表示されるパスです
-- backend だけを変えたときは、`scripts/rolling-update.sh` で 1 台ずつ入れ替えます。サイトを止めずに済みます。web（画面）や traefik を変えたときは、`docker compose up -d --no-deps --build web traefik` で作り直します（数秒止まります）
-- リードモデルの版を上げたとき（マイグレーションで `posts_v3` のようなテーブルを足したとき）は、必ず `scripts/rolling-update.sh` を使います。`docker compose up -d --build` で 2 台を同時に作り直すと、どちらも新しいリードモデルを作り終えるまで「準備中」になり、その間サイトが止まります
-- `scripts/rolling-update.sh` は、新しい backend が healthy にならなければ、自動で前のイメージに戻して失敗で終わります。そのときは `docker compose up -d --build` を実行せず、原因を直してから `scripts/rolling-update.sh` をやり直します。マイグレーションは戻らないので、DB は新しい形のままです
-- `COMPOSE_BAKE=false` は、ビルドが終わったあとに止まる不具合を避けるためです（`e2e/README.md` の「つまずいたこと」）
+- 2 回目からは変えたものに合わせて作り直します。`docker compose up -d --build` で全体を作り直すのは、最初の 1 回だけです
+
+  | 変えたもの | コマンド |
+  |---|---|
+  | backend（マイグレーションを含む） | `scripts/rolling-update.sh`。1 台ずつ入れ替えるので、サイトは止まらない |
+  | 画面（web）、traefik | `docker compose up -d --no-deps --build web traefik`。数秒止まる |
+
+  リードモデルの版を上げたときは、必ず `scripts/rolling-update.sh` を使います。失敗したら自動で前のイメージに戻ります。そのあとの扱いは [traefik/README.md](../traefik/README.md) の「1 台ずつの入れ替え」にあります
+- `COMPOSE_BAKE=false` は、ビルドが終わったあとに止まる不具合を避けるためです（[e2e/README.md](../e2e/README.md) の「つまずいたこと」）
 - `docker compose ps` の `IMAGE` が `sha256:…` で、`CREATED` が古いままなら、コンテナが新しいイメージで作り直されていません。もう一度 `docker compose up -d --build` を実行します
-- `.env` には DB の設定と、最初の管理者（`ADMIN_LOGIN_ID`、`ADMIN_PASSWORD_HASH`）を書きます。書き方は `backend/README.md` の「認証の流れ」にあります
+- `.env` には DB の設定と、最初の管理者（`ADMIN_LOGIN_ID`、`ADMIN_PASSWORD_HASH`）を書きます。書き方は [backend/docs/api.md](../backend/docs/api.md) の「最初の管理者」にあります
 
 ## コンテナを止めたままにしない
 
@@ -94,4 +108,4 @@ ssh -N -L 8080:localhost:8080 <ユーザー名>@<つなぎ先>
 
 ## バックアップ
 
-DB と画像を、毎晩 Cloudflare R2 へ暗号化して送ります。設定と復元の手順は `scripts/README.md` にあります。
+DB と画像を、毎晩 Cloudflare R2 へ暗号化して送ります。設定と復元の手順は [scripts/README.md](../scripts/README.md) にあります。

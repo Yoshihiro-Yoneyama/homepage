@@ -1,6 +1,6 @@
 # homepage-e2e
 
-本番と同じ構成（nginx、backend、PostgreSQL、Flyway）を Docker Compose で立ち上げ、ブラウザで通しの動きを 1 本確かめます。部品ごとの確認は、frontend の Vitest と backend のテストが受け持ちます。
+本番と同じ構成（Traefik、nginx、backend 2 台、PostgreSQL、Flyway）を Docker Compose で立ち上げ、ブラウザで通しの動きを 1 本確かめます。部品ごとの確認は、frontend の Vitest と backend のテストが受け持ちます。
 
 ## 確かめること
 
@@ -51,6 +51,5 @@ GitHub Actions の `e2e` ワークフロー（`.github/workflows/e2e.yml`）で�
 
 ## つまずいたこと
 
-- **npm の `min-release-age`**：公開から 7 日たっていない版は入れない設定なので、最新の 1.65.2 は入らず、1.65.1 を使っています
 - **前回の残り**：`E2E_KEEP=1` で残したボリュームには、前回のランダムな DB のパスワードが残っています。そのまま立ち上げると、Flyway が接続できずに止まります。`scripts/run.sh` は、始める前に `down --volumes` で片付けます
 - **Compose の bake を使うと、ときどき止まります**：Docker Compose 2.37 は、イメージのビルドを `docker buildx bake` に任せます。この環境（Rancher Desktop、BuildKit 0.16）では、ビルドが数秒で終わったあとも bake が終了しないことがあり、進まなくなりました（5 回中 4 回）。`scripts/run.sh` は `COMPOSE_BAKE=false` で、bake を使わない経路でビルドします

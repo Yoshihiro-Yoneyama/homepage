@@ -1,4 +1,8 @@
-# バックアップ
+# scripts
+
+Pi で使うスクリプトです。backend の入れ替え（`rolling-update.sh`）のほかは、バックアップのためのものです。入れ替えの仕組みは [traefik/README.md](../traefik/README.md) の「1 台ずつの入れ替え」にあります。
+
+## バックアップの流れ
 
 Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号化して送ります。SD カードや Pi が壊れても、記事と画像を失わないためです。
 
@@ -24,6 +28,7 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 | `restore-drill.sh` | 復元の練習。動いているサイトには触れない |
 | `backup.env.example` | `/etc/homepage/backup.env` の見本 |
 | `backup-local-test.sh` | Mac の上で、ここまでの全部を通しで確かめる |
+| `rolling-update.sh` | backend を 1 台ずつ新しいイメージに入れ替える。失敗したら前のイメージに戻す |
 
 ## 決めたこと
 
@@ -32,7 +37,7 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 - **世代**：毎日の 7 世代、毎週の 4 世代、毎月の 6 世代を残します（`forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune`）
 - **DB は最新の 1 ファイルだけを送ります**：Pi の中の 14 日分を全部送ると、どの世代にも 14 ファイルが入ってしまいます。最新のファイルを、いつも同じ名前（`/backup/db/homepage.dump`）で送るので、restic が前の日との違いだけを送ります
 - **画像はボリュームを読み取り専用で載せて送ります**：画像の名前は中身のハッシュなので、復元の練習では、全ファイルのハッシュを計算し直して壊れていないかを確かめられます
-- **復元の練習は使い捨ての PostgreSQL で行います**：Compose と同じイメージ（`docker-compose.yaml` の `postgres:` の行から読みます）で立てた DB に `pg_restore` し、イベント、記事、画像の件数を表示します。画像のファイルが DB の行より少ないか、壊れたものがあれば失敗にします
+- **復元の練習は使い捨ての PostgreSQL で行います**：Compose と同じイメージ（`docker-compose.yaml` の `postgres:` の行から読みます）で立てた DB に `pg_restore` し、イベントと画像の件数を表示します。記事の件数は数えません。リードモデルはイベントから作り直せるうえ、テーブルの名前が版ごとに変わるためです。画像のファイルが DB の行より少ないか、壊れたものがあれば失敗にします
 
 ## 安全のために
 
@@ -40,9 +45,10 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 - **設定ファイルは root だけが読めるようにします**：`/etc/homepage/backup.env` とパスワードのファイルが 600 でなければ、スクリプトは動かずに止まります
 - **R2 の鍵はこのバケットだけを読み書きできるものにします**：ほかのバケットやアカウントの設定には触れられません
 - **鍵や Healthchecks.io の URL は Git に入れません**：Git に入るのは、値のない `backup.env.example` だけです
+- **Healthchecks.io には Ping URL だけを受け付けます**：設定を読むときに、`https://hc-ping.com/` で始まるかを確かめます。知らせが届かなかったときは、URL を伏せてログに残します。以前、チェックの画面のアドレスを書いたため知らせが毎回 404 になり、ログにも残らなかったので、2 日ほど誰も気付きませんでした
 - **残る弱点**：Pi を乗っ取られると、同じ鍵でバックアップも消されます。R2 のバケットロック（決めた日数のあいだ消せなくする）で防げますが、`forget --prune` と組み合わせる設計が要るので、step 7 で考えます
 
-## Pi への設定
+## Pi でのバックアップの設定
 
 1. **アカウント**：Cloudflare で R2 のバケット `homepage-backup` と、そのバケットだけに Object Read & Write できる API トークンを作ります。Healthchecks.io でチェックを 2 つ作ります（`homepage-backup`：周期 1 日、猶予 2 時間。`homepage-backup-verify`：周期 7 日、猶予 1 日）。設定ファイルに書くのは、各チェックの Ping URL（`https://hc-ping.com/` で始まるもの）です。チェックの画面のアドレス（`healthchecks.io/projects/…`）ではありません
 2. **パスワードを作る**
@@ -97,7 +103,7 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
    docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < /tmp/restore/backup/db/homepage.dump
    ```
 
-6. 画像をボリュームに戻します：`docker compose create backend` でボリューム `homepage_images` を作り、`docker run --rm -v homepage_images:/images -v /tmp/restore/backup/images:/from:ro alpine cp -a /from/. /images/` で写します
+6. 画像をボリュームに戻します：`docker compose create backend-a` でボリューム `homepage_images` を作り、`docker run --rm -v homepage_images:/images -v /tmp/restore/backup/images:/from:ro alpine cp -a /from/. /images/` で写します
 7. 全体を起動します：`docker compose up -d`。`migrate` は、ダンプに入っている適用済みの記録を見て、何もしません
 
 この手順はまだ通しで試していません。step 7 で、空の環境に戻す練習として確かめます。
@@ -112,7 +118,5 @@ R2 の代わりに、S3 互換の versitygw（`versity/versitygw:v1.11.0`）を�
 
 ## つまずいたこと
 
-- **Healthchecks.io の画面のアドレスを書いて、知らせが届かなかった**：`HEALTHCHECK_URL` に画面のアドレス（`healthchecks.io/projects/…`）を書いたため、知らせが毎回 404 になり、2 日ほど一度も届いていませんでした。当時のスクリプトは、知らせが届かなくても何もログに残さなかったので、Healthchecks.io が「連絡がない」と判断して down にするまで気付けませんでした。今は、設定を読むときに `https://hc-ping.com/` で始まるかを確かめ、届かなかった知らせはログに残します
 - **MinIO は使えません**：Docker Hub での配布が終わっていたので、確認用の S3 には versitygw を使っています
 - **macOS の bash 3.2**：`set -u` のもとで空の配列を `"${array[@]}"` で展開すると、エラーになります。`${array[@]+"${array[@]}"}` と書きます（Pi の bash 5 では起きません）
-- **ログのローテーション**：`/var/log/homepage-backup.log` は、step 7 のログの整理で logrotate の対象にします

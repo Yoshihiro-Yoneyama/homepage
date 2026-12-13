@@ -1,0 +1,87 @@
+# homepage
+
+Raspberry Pi 5 の上で動かす、個人のホームページ（ブログと自己紹介）です。Docker、nginx、Traefik、イベントソーシングと CQRS などを学ぶために、小さなサイトをあえて本番に近い形で作っています。
+
+```
+ブラウザ（公開したあとは Cloudflare Tunnel を通る）
+   │
+Traefik ──── /api/ ───→ backend-a、backend-b（Spring Boot）──→ PostgreSQL
+   │                                      └──→ 画像のボリューム
+   └──── それ以外 ──→ web（nginx。画面と画像を配る）
+
+毎晩 3:30  DB と画像を暗号化して Cloudflare R2 へ送る
+```
+
+## どこを読むか
+
+| 場所 | 中身 | 読む人 |
+|---|---|---|
+| [backend/](backend/README.md) | API と業務のロジック。設計は [design.md](backend/docs/design.md)、API は [api.md](backend/docs/api.md) | backend を変える人 |
+| [frontend/](frontend/README.md) | 画面（React） | 画面を変える人 |
+| [web/](web/README.md) | 画面と画像を配る nginx、セキュリティのヘッダー | ヘッダーや配り方を変える人 |
+| [traefik/](traefik/README.md) | 入口の振り分け、回数制限、backend の 1 台ずつの入れ替え | 振り分けや入れ替えを触る人 |
+| [e2e/](e2e/README.md) | 本物の構成での通しの確認（Playwright） | E2E を流す、足す人 |
+| [scripts/](scripts/README.md) | バックアップと復元 | バックアップを触る人、Pi を作り直す人 |
+| [docs/raspberry-pi.md](docs/raspberry-pi.md) | Pi の設定（SSH、自動更新、動かし方） | Pi を作り直す人 |
+| `migration/sql/` | DB のマイグレーション（Flyway） | DB の形を変える人 |
+| `api/openapi.json` | API の仕様書。backend のテストが作り、frontend が型を作る | API を変える人 |
+
+## 動かす
+
+| したいこと | 手順 |
+|---|---|
+| Mac で全体を動かす | リポジトリの直下に `.env` を置き、`docker compose up -d --build`。`.env` の中身は [docs/raspberry-pi.md](docs/raspberry-pi.md) の「動かし方」 |
+| 画面を開発する | [frontend の「起動」](frontend/README.md) |
+| backend を開発する | [backend の「起動」と「テスト」](backend/README.md) |
+| 通しで確かめる | `cd e2e && npm test`（[e2e/README.md](e2e/README.md)） |
+| Pi に出す | `git pull` のあと、backend を変えたら `scripts/rolling-update.sh`、画面だけなら `docker compose up -d --no-deps --build web`（[docs/raspberry-pi.md](docs/raspberry-pi.md)） |
+
+## リポジトリ全体の決まり
+
+- **コードにはコメントを書きません**：意図は名前、型、テストで表します。設計の理由は部品ごとの README と `backend/docs/` に書きます
+- **秘密の値は Git に入れません**：DB のパスワードと最初の管理者は `.env`、バックアップの鍵は Pi の `/etc/homepage/` に置きます。Git に入るのは、値のない見本だけです
+
+### CI（GitHub Actions）
+
+| ワークフロー | 動くとき | 流すもの |
+|---|---|---|
+| `backend.yml` | `backend/`、`migration/`、`api/`、`docker-compose.yaml` が変わった push とプルリクエスト | `./gradlew test`（アーキテクチャテスト、Testcontainers を使うテスト、OpenAPI の仕様書のずれの検出） |
+| `frontend.yml` | `frontend/`、`api/`、`web/` が変わった push とプルリクエスト | 検査、ビルド、テスト |
+| `e2e.yml` | Actions の画面から手で動かしたとき | E2E（[e2e/README.md](e2e/README.md) の「CI」） |
+| `runtime-support.yml` | 毎月 1 日 | ランタイムの版の見張り（下の節） |
+
+- **Markdown だけの変更では動きません**（`"!**/*.md"`）：README を直すたびにテストを流さないためです
+- **権限は読むことだけ**：`permissions: contents: read` にしています。チェックアウトした認証情報も残しません（`persist-credentials: false`）。CI が動かすのはリポジトリのコードなので、書き込みの権限を渡さないためです
+- **秘密の値を使いません**：テストに秘密の値は不要です。外部の人のプルリクエストのコードを強い権限で動かす `pull_request_target` も使いません
+- **アクションはコミットの SHA で固定します**：`v7` のようなタグは、持ち主が中身を差し替えられます。SHA で固定すると、確かめた版のコードだけが動きます。更新は Dependabot が提案します
+- **Gradle Wrapper の確認**（`backend.yml`）：`gradle/actions/setup-gradle` が、`gradle-wrapper.jar` が正規のものかを確かめます
+- **失敗したとき**（`backend.yml`、`e2e.yml`）：テストの結果のレポートを、7 日間アーティファクトとして残します
+
+### ランタイムの版の見張り
+
+`.github/workflows/runtime-support.yml` が、毎月 1 日に、Node.js、Java（Temurin）、PostgreSQL の版を確かめます。Dependabot は、これらのメジャーの更新を提案しない設定にしているので、その代わりの見張りです。
+
+- **確かめること**：リポジトリで使っている版（`web/Dockerfile`、`backend/Dockerfile`、`docker-compose.yaml`）と、[endoflife.date](https://endoflife.date) のサポート期間を比べます（`.github/scripts/check_runtime_support.py`）
+  - Node.js と Java は、新しい LTS の版が使えるようになったら知らせます。LTS でない版（Node の奇数の版、Java の 26 や 27 など）は知らせません
+  - PostgreSQL は、新しいメジャーの版が出たら知らせます
+  - どれも、今の版のサポートが 180 日以内に終わるなら知らせます
+- **知らせ方**：GitHub の Issue を作ります。同じ題名の Issue が開いていれば、作りません。Issue を見たら、リリースノートを確かめてから、手で上げます
+- **権限**：このワークフローだけが、Issue を作る権限（`issues: write`）を持ちます。決まった時間に動くだけなので、外部のプルリクエストのコードは動きません
+- **手で動かす**：GitHub の Actions の画面から、`workflow_dispatch` で今すぐ確かめられます。手元では `python3 .github/scripts/check_runtime_support.py --dry-run` で、Issue を作らずに結果だけを表示します
+
+### Dependabot
+
+`.github/dependabot.yml` で、依存の更新を週に 1 回、プルリクエストで提案させます。プルリクエストのテストは、CI が流します。
+
+| 対象 | 場所 | 扱い |
+|---|---|---|
+| Gradle | `backend/` | マイナーとパッチの更新は、1 つのプルリクエストにまとめる |
+| npm | `frontend/` | 同上 |
+| Docker | `backend/Dockerfile`、`web/Dockerfile` | ベースのイメージ |
+| Docker Compose | `docker-compose.yaml` | Postgres のメジャーの更新は提案させない |
+| GitHub Actions | `.github/workflows/` | SHA で固定したアクションの更新を、まとめて提案する |
+
+- **公開から 7 日待つ**：新しい版は、公開から 7 日たってから提案させます（`cooldown`）。乗っ取られたパッケージが公開されても、多くは数日で見つかって取り下げられるためです
+- **jOOQ のコード生成は除外**：`jooq-meta-extensions` と `jooq { version }` は、Spring Boot が管理する jOOQ の版とそろえる必要があります。Dependabot は片方しか上げないので、除外して、Spring Boot を上げるときに手でそろえます
+- **Node のメジャーの更新は手で行う**：Node は偶数の版だけが長期サポート（LTS）で、奇数の版は短期間でサポートが終わります。Dependabot は奇数の版も提案するので、Node のイメージ（`web/Dockerfile`）と `@types/node` のメジャーの更新は提案させません。新しい LTS が出たら、イメージと型をそろえて手で上げます
+- **Postgres のメジャーの更新は手で行う**：18 から 19 のような更新は、データの移行が必要です。compose のイメージはテストにも使われるので、気づかないうちに上がらないようにしています
