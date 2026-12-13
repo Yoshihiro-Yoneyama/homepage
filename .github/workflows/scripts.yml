@@ -1,0 +1,48 @@
+name: scripts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/**
+      - e2e/scripts/**
+      - docker-compose.yaml
+      - e2e/compose.e2e.yaml
+      - .github/workflows/scripts.yml
+      - "!**/*.md"
+  pull_request:
+    paths:
+      - scripts/**
+      - e2e/scripts/**
+      - docker-compose.yaml
+      - e2e/compose.e2e.yaml
+      - .github/workflows/scripts.yml
+      - "!**/*.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scripts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ShellCheck
+        run: shellcheck -x scripts/*.sh e2e/scripts/*.sh
+      - name: Deploy plan
+        run: scripts/deploy-test.sh
+      - name: Compose files
+        env:
+          POSTGRES_DB: ci
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+        run: |
+          docker compose --env-file /dev/null -f docker-compose.yaml config --quiet
+          docker compose --env-file /dev/null -f docker-compose.yaml -f e2e/compose.e2e.yaml config --quiet

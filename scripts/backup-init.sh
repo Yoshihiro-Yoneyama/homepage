@@ -3,6 +3,7 @@
 #
 #   sudo scripts/backup-init.sh
 set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=backup-common.sh
 source "$(dirname "$0")/backup-common.sh"
 
 load_config
