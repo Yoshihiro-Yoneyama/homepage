@@ -1,6 +1,39 @@
 # scripts
 
-Pi で使うスクリプトです。backend の入れ替え（`rolling-update.sh`）のほかは、バックアップのためのものです。入れ替えの仕組みは [traefik/README.md](../traefik/README.md) の「1 台ずつの入れ替え」にあります。
+Pi で使うスクリプトです。取り込みと入れ替え（`deploy.sh`、`rolling-update.sh`）と、バックアップのためのものがあります。
+
+## 取り込みと入れ替え
+
+Pi で `scripts/deploy.sh` を実行すると、`git pull` で取り込み、変わったものに合わせて、必要なコンテナだけを入れ替えます。
+
+| 変わったもの | すること |
+|---|---|
+| `backend/`、`migration/`、`docker-compose.yaml` | `rolling-update.sh` で、backend を 1 台ずつ入れ替える（マイグレーションも流す） |
+| `frontend/`、`web/`、`api/` | 画面をビルドして、web を作り直す。`api/openapi.json` が変わると、画面の型も変わるため |
+| `traefik/` | Traefik を作り直して、設定を読み直す |
+| `monitoring/prometheus/` | Prometheus を作り直す |
+| `monitoring/grafana/` | Grafana を作り直す |
+| いつも | 止まっているサービスと、新しく増えたサービスを起動する（DB と backend は除く）。最後に、すべてのサービスが動いているかを最大 180 秒待って確かめる |
+
+| 使い方 | 中身 |
+|---|---|
+| `scripts/deploy.sh` | 取り込んで入れ替える |
+| `scripts/deploy.sh --dry-run` | 取り込まずに、何をするかだけを表示する |
+| `scripts/deploy.sh --apply <コミット>` | そのコミットからの変更を、もう一度当てる。途中で失敗して、直してからやり直すときに使う |
+
+- **取り込んだあとの新しい `deploy.sh` で入れ替えます**：取り込みが終わると、取り込んだ `deploy.sh` に切り替えてから入れ替えます。新しく増えた手順や、`.env` に必要な値も、そのまま使えるようにするためです
+- **`.env` を先に確かめます**：必要な値（DB、`GRAFANA_ADMIN_PASSWORD`、`NTFY_TOPIC`）がなければ、何を足すかを表示して止まります。値は表示しません。`.env` がほかのユーザーから読める権限なら、600 にするよう注意を出します
+- **DB には触りません**：作り直すとサイトが止まり、データにも関わるためです。`db` の設定を変えたときは、手で入れ替えます
+- **手で変えたファイルがあれば止まります**：Pi では Git で管理しているファイルを手で変えない決まりです。取り込みとぶつからないようにするためです
+- **決めた手順は、すべて実行します**：最初は、`rolling-update.sh` の中の `docker compose` が残りの手順の一覧まで読み込んでしまい、Grafana の作り直しなどが実行されませんでした。一覧を先にすべて読み込んでから実行します。`deploy-test.sh` が、この取りこぼしも確かめます
+
+### 確かめ方
+
+```shell
+scripts/deploy-test.sh
+```
+
+変わったファイルの一覧から、実行する手順を正しく決めるかを確かめます。CI（`.github/workflows/scripts.yml`）でも、shellcheck と一緒に流します。本物の構成では、E2E と同じ構成を立ち上げて `scripts/deploy.sh --apply` を流し、サイトを止めずに入れ替わることを確かめました。
 
 ## バックアップの流れ
 
@@ -28,6 +61,8 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 | `restore-drill.sh` | 復元の練習。動いているサイトには触れない |
 | `backup.env.example` | `/etc/homepage/backup.env` の見本 |
 | `backup-local-test.sh` | Mac の上で、ここまでの全部を通しで確かめる |
+| `deploy.sh` | 取り込んで、変わったものだけを入れ替える（上の節） |
+| `deploy-test.sh` | `deploy.sh` の判断を確かめる |
 | `rolling-update.sh` | backend を 1 台ずつ新しいイメージに入れ替える。失敗したら前のイメージに戻す |
 
 ## 決めたこと

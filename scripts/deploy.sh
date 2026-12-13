@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# Pi で git pull し、変わったものに合わせて必要なコンテナだけを入れ替える。DB には触らない。
+#
+#   scripts/deploy.sh             取り込んで入れ替える
+#   scripts/deploy.sh --dry-run   取り込まずに、何をするかだけを表示する
+#   scripts/deploy.sh --apply <コミット>   そのコミットからの変更を、もう一度当てる
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+export COMPOSE_BAKE=false
+
+REQUIRED_ENV=(POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD GRAFANA_ADMIN_PASSWORD NTFY_TOPIC)
+UNTOUCHED_SERVICES=(db migrate backend-a backend-b)
+HEALTH_TIMEOUT_SECONDS="${HEALTH_TIMEOUT_SECONDS:-180}"
+ENV_FILE="${DEPLOY_ENV_FILE:-.env}"
+
+plan_actions() {
+  local changed
+  changed="$(cat)"
+  matches() { grep -qE "$1" <<< "$changed"; }
+  if matches '^(backend|migration)/|^docker-compose\.yaml$'; then echo rolling-update; fi
+  if matches '^(frontend|web|api)/'; then echo build-web; fi
+  if matches '^traefik/'; then echo recreate-traefik; fi
+  if matches '^monitoring/prometheus/'; then echo recreate-prometheus; fi
+  if matches '^monitoring/grafana/'; then echo recreate-grafana; fi
+  echo start-services
+}
+
+describe() {
+  case "$1" in
+    rolling-update) echo "backend を 1 台ずつ入れ替える（マイグレーションも流す）: scripts/rolling-update.sh" ;;
+    build-web) echo "画面をビルドして web を作り直す: docker compose up -d --no-deps --build web" ;;
+    recreate-traefik) echo "Traefik の設定を読み直す: docker compose up -d --no-deps --force-recreate traefik" ;;
+    recreate-prometheus) echo "Prometheus の設定を読み直す: docker compose up -d --no-deps --force-recreate prometheus" ;;
+    recreate-grafana) echo "Grafana の設定を読み直す: docker compose up -d --no-deps --force-recreate grafana" ;;
+    start-services) echo "止まっているサービスと新しいサービスを起動する（DB と backend は除く）: docker compose up -d --no-deps <サービス>" ;;
+  esac
+}
+
+other_services() {
+  local service untouched
+  for service in $(docker compose config --services); do
+    for untouched in "${UNTOUCHED_SERVICES[@]}"; do
+      [[ "$service" == "$untouched" ]] && continue 2
+    done
+    echo "$service"
+  done
+}
+
+run_action() {
+  case "$1" in
+    rolling-update) scripts/rolling-update.sh ;;
+    build-web) docker compose up -d --no-deps --build web ;;
+    recreate-traefik) docker compose up -d --no-deps --force-recreate traefik ;;
+    recreate-prometheus) docker compose up -d --no-deps --force-recreate prometheus ;;
+    recreate-grafana) docker compose up -d --no-deps --force-recreate grafana ;;
+    start-services)
+      local services=() service
+      while IFS= read -r service; do services+=("$service"); done < <(other_services)
+      docker compose up -d --no-deps "${services[@]}"
+      ;;
+  esac
+}
+
+check_env() {
+  local key missing=()
+  if [[ ! -f "$ENV_FILE" ]]; then
+    echo "$ENV_FILE がありません。リポジトリの直下に作ってください（docs/raspberry-pi.md の「動かし方」）" >&2
+    exit 1
+  fi
+  for key in "${REQUIRED_ENV[@]}"; do
+    grep -qE "^${key}=.+" "$ENV_FILE" || missing+=("$key")
+  done
+  if (( ${#missing[@]} > 0 )); then
+    echo "$ENV_FILE に次の値がありません: ${missing[*]}" >&2
+    echo "書き方は docs/raspberry-pi.md の「動かし方」にあります。値は画面に出さずに書き足してください" >&2
+    exit 1
+  fi
+  if [[ ! "$(stat -c %a "$ENV_FILE" 2>/dev/null || stat -f %Lp "$ENV_FILE")" =~ ^[0-7]00$ ]]; then
+    echo "注意: $ENV_FILE はほかのユーザーからも読めます。chmod 600 $ENV_FILE で、持ち主だけが読めるようにしてください" >&2
+  fi
+}
+
+require_clean_worktree() {
+  if ! git diff --quiet || ! git diff --cached --quiet; then
+    echo "Git で管理しているファイルに、手で変えたところがあります。git status で確かめ、元に戻してから実行してください" >&2
+    exit 1
+  fi
+}
+
+wait_until_healthy() {
+  local deadline=$((SECONDS + HEALTH_TIMEOUT_SECONDS)) service state health pending
+  while :; do
+    pending=()
+    while IFS=$'\t' read -r service state health; do
+      [[ "$service" == migrate ]] && continue
+      if [[ "$state" != running || "$health" == starting || "$health" == unhealthy ]]; then
+        pending+=("$service($state${health:+, $health})")
+      fi
+    done < <(docker compose ps --all --format '{{.Service}}\t{{.State}}\t{{.Health}}')
+    if (( ${#pending[@]} == 0 )); then
+      echo "$(date '+%F %T') すべてのサービスが動いています"
+      return
+    fi
+    if (( SECONDS >= deadline )); then
+      echo "$(date '+%F %T') 動いていないサービスがあります: ${pending[*]}" >&2
+      exit 1
+    fi
+    sleep 5
+  done
+}
+
+show_plan() {
+  local changed="$1" action
+  if [[ -z "$changed" ]]; then
+    echo "取り込む変更はありません"
+  else
+    echo "変わったファイル: $(wc -l <<< "$changed" | tr -d ' ') 個"
+  fi
+  echo "することの一覧:"
+  while read -r action; do
+    echo "  - $(describe "$action")"
+  done < <(plan_actions <<< "$changed")
+}
+
+run_plan() {
+  local actions=() action
+  while IFS= read -r action; do actions+=("$action"); done < <(plan_actions <<< "$1")
+  for action in "${actions[@]}"; do
+    echo "$(date '+%F %T') $(describe "$action")"
+    run_action "$action"
+  done
+}
+
+apply_changes() {
+  local from="$1" changed
+  check_env
+  changed="$(git diff --name-only "$from" HEAD)"
+  show_plan "$changed"
+  run_plan "$changed"
+  wait_until_healthy
+}
+
+main() {
+  case "${1:-}" in
+    --dry-run)
+      require_clean_worktree
+      git fetch --quiet
+      show_plan "$(git diff --name-only HEAD "@{upstream}")"
+      ;;
+    --apply)
+      apply_changes "${2:?--apply には、変更を数え始めるコミットを渡してください}"
+      ;;
+    "")
+      require_clean_worktree
+      local before
+      before="$(git rev-parse HEAD)"
+      git pull --ff-only
+      exec scripts/deploy.sh --apply "$before"
+      ;;
+    *)
+      echo "使い方: scripts/deploy.sh [--dry-run | --apply <コミット>]" >&2
+      exit 1
+      ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+  exit
+fi

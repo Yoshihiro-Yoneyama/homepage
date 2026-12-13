@@ -66,7 +66,7 @@ flowchart LR
 | 画面を開発する | [frontend の「起動」](frontend/README.md) |
 | backend を開発する | [backend の「起動」と「テスト」](backend/README.md) |
 | 通しで確かめる | `cd e2e && npm test`（[e2e/README.md](e2e/README.md)） |
-| Pi に出す | `git pull` のあと、backend を変えたら `scripts/rolling-update.sh`、画面だけなら `docker compose up -d --no-deps --build web`（[docs/raspberry-pi.md](docs/raspberry-pi.md)） |
+| Pi に出す | Pi で `scripts/deploy.sh`。取り込んで、変わったものだけを入れ替える（[scripts/README.md](scripts/README.md)） |
 
 ## リポジトリ全体の決まり
 
@@ -80,6 +80,7 @@ flowchart LR
 | `backend.yml` | `backend/`、`migration/`、`api/`、`docker-compose.yaml` が変わった push とプルリクエスト | `./gradlew test`（アーキテクチャテスト、Testcontainers を使うテスト、OpenAPI の仕様書のずれの検出） |
 | `frontend.yml` | `frontend/`、`api/`、`web/` が変わった push とプルリクエスト | 検査、ビルド、テスト |
 | `e2e.yml` | Actions の画面から手で動かしたとき | E2E（[e2e/README.md](e2e/README.md) の「CI」） |
+| `scripts.yml` | `scripts/`、`e2e/scripts/`、compose のファイルが変わった push とプルリクエスト | shellcheck、`deploy.sh` の判断のテスト、compose のファイルが読めるかの確認 |
 | `runtime-support.yml` | 毎月 1 日 | ランタイムの版の見張り（下の節） |
 
 - **Markdown だけの変更では動きません**（`"!**/*.md"`）：README を直すたびにテストを流さないためです

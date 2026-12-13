@@ -23,14 +23,7 @@ docker compose ps        # backend-a と backend-b と traefik が healthy、web
 ```
 
 - `<リポジトリの場所>` は、Pi で `cd ~/homepage && pwd` を実行して表示されるパスです
-- 2 回目からは変えたものに合わせて作り直します。`docker compose up -d --build` で全体を作り直すのは、最初の 1 回だけです
-
-  | 変えたもの | コマンド |
-  |---|---|
-  | backend（マイグレーションを含む） | `scripts/rolling-update.sh`。1 台ずつ入れ替えるので、サイトは止まらない |
-  | 画面（web）、traefik | `docker compose up -d --no-deps --build web traefik`。数秒止まる |
-
-  リードモデルの版を上げたときは、必ず `scripts/rolling-update.sh` を使います。失敗したら自動で前のイメージに戻ります。そのあとの扱いは [traefik/README.md](../traefik/README.md) の「1 台ずつの入れ替え」にあります
+- **2 回目からは `scripts/deploy.sh` を使います**：`git pull` で取り込み、変わったものに合わせて、必要なコンテナだけを入れ替えます。`docker compose up -d --build` で全体を作り直すのは、最初の 1 回だけです。2 台の backend が同時に作り直され、サイトが止まるためです。何をするかは `scripts/deploy.sh --dry-run` で、取り込む前に確かめられます。詳しくは [scripts/README.md](../scripts/README.md) の「取り込みと入れ替え」にあります
 - `COMPOSE_BAKE=false` は、ビルドが終わったあとに止まる不具合を避けるためです（[e2e/README.md](../e2e/README.md) の「つまずいたこと」）
 - `docker compose ps` の `IMAGE` が `sha256:…` で、`CREATED` が古いままなら、コンテナが新しいイメージで作り直されていません。もう一度 `docker compose up -d --build` を実行します
 - `.env` には DB の設定と、最初の管理者（`ADMIN_LOGIN_ID`、`ADMIN_PASSWORD_HASH`）を書きます。書き方は [backend/docs/api.md](../backend/docs/api.md) の「最初の管理者」にあります
