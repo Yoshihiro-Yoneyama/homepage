@@ -20,6 +20,9 @@ export ADMIN_PASSWORD_HASH
 GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 16)"
 export GRAFANA_ADMIN_PASSWORD
 export E2E_GRAFANA_PORT="${E2E_GRAFANA_PORT:-13000}"
+export NTFY_SERVER=http://ntfy
+NTFY_TOPIC="alerts-$(openssl rand -hex 8)"
+export NTFY_TOPIC
 
 cleanup() {
   if [[ "${E2E_KEEP:-}" != "1" ]]; then
@@ -57,6 +60,13 @@ check_monitoring() {
   local grafana="http://localhost:$E2E_GRAFANA_PORT"
   curl --silent --fail --user "admin:$GRAFANA_ADMIN_PASSWORD" "$grafana/api/datasources/uid/prometheus/health" > /dev/null
   curl --silent --fail --user "admin:$GRAFANA_ADMIN_PASSWORD" "$grafana/api/dashboards/uid/homepage" > /dev/null
+  local unhealthy_rules
+  unhealthy_rules="$(curl --silent --fail --user "admin:$GRAFANA_ADMIN_PASSWORD" "$grafana/api/prometheus/grafana/api/v1/rules" \
+    | python3 -c 'import json,sys; r=[x for g in json.load(sys.stdin)["data"]["groups"] for x in g["rules"]]; print(3 - sum(x["health"] == "ok" for x in r))')"
+  if [[ "$unhealthy_rules" != "0" ]]; then
+    echo "Grafana did not load the 3 alert rules or could not evaluate them" >&2
+    exit 1
+  fi
   if curl --silent --fail "$grafana/api/dashboards/uid/homepage" > /dev/null; then
     echo "Grafana answered without a login" >&2
     exit 1
@@ -97,6 +107,23 @@ backend_images() {
   done
 }
 
+notifications() {
+  "${compose[@]}" exec -T prometheus wget -q -O - "http://ntfy/$NTFY_TOPIC/json?poll=1"
+}
+
+check_projection_alert() {
+  "${compose[@]}" exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "update homepage_query.projection_checkpoints set failed_at = now(), failure = '\''e2e'\'' where name = '\''posts_v2'\''"' > /dev/null
+  for _ in $(seq 1 24); do
+    if grep -q "異常：プロジェクションが止まった" <<< "$(notifications)"; then
+      echo "alert: ntfy received the halted projection notification"
+      return
+    fi
+    sleep 10
+  done
+  echo "no notification arrived for the halted projection" >&2
+  exit 1
+}
+
 echo "rolling update:"
 probe_rolling_update "$root/docker-compose.yaml:$PWD/compose.e2e.yaml"
 restarted="$(docker ps --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=backend-a" --format '{{.RunningFor}}')"
@@ -117,3 +144,6 @@ for failing in A B; do
   fi
   echo "rolled back to the previous image"
 done
+
+echo "alert when the projection halts:"
+check_projection_alert

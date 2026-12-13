@@ -56,9 +56,3 @@ docker compose up -d --build
 - **止めるときは、先に振り分け先から外れます**：止める合図を受けると、health を `OUT_OF_SERVICE` にして、`homepage.shutdown.drain-delay` の間はリクエストを受け続けます（`ShutdownDrain`）。その間に Traefik のヘルスチェック（2 秒ごと）がこの台を外します。Compose では 5 秒（`HOMEPAGE_SHUTDOWN_DRAIN_DELAY`）、Traefik のいない開発とテストでは 0 秒です。health の `OUT_OF_SERVICE` は、Spring Boot 4 が既定で health に含める readiness の状態（`ReadinessState.REFUSING_TRAFFIC`）で出します
 - **そのあと、処理中のリクエストを終えてから止まります**：`server.shutdown: graceful` で、新しいリクエストを受けるのをやめ、処理中のものを最大 20 秒（`spring.lifecycle.timeout-per-shutdown-phase`）待ちます。外れるのを待つ 5 秒と合わせて 25 秒で、Compose が強制的に終わらせる 30 秒（`stop_grace_period`）より短くしています
 - **転送元のヘッダー**：`server.request.header.forwarded.strategy: web-server` で、Tomcat が手前の中継（家の中や Docker のネットワークの IP アドレス）からの `X-Forwarded-For` と `X-Forwarded-Proto` を受け取ります。公開したあとも、元の IP アドレスと、元が HTTPS だったことが分かります。Spring Boot 4.2 で、以前の `server.forward-headers-strategy: native` から名前が変わりました。`ForwardedHeadersTests` が、実際に HTTP で `X-Forwarded-Proto: https` を送り、HTTPS として扱われること（Spring Security の HSTS のヘッダーが付くこと）を確かめます。設定の名前を間違えても起動時に何も言われないので、動きで確かめています
-
-## 未決事項
-
-- **画像の保存先**：画像を扱うときに決めます
-- **リードモデルの自動の作り直し**：コードにプロジェクションの版の番号を持たせ、起動時に DB の記録と違えば作り直す仕組みです。リードモデルの列を変えたくなったときに作ります。それまでは、作り直しの SQL を手で流します
-- **プロジェクションが止まったことの通知**：今はエラーのログだけです

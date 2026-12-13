@@ -52,7 +52,7 @@ flowchart LR
 | [web/](web/README.md) | 画面と画像を配る nginx、セキュリティのヘッダー | ヘッダーや配り方を変える人 |
 | [traefik/](traefik/README.md) | 入口の振り分け、回数制限、backend の 1 台ずつの入れ替え | 振り分けや入れ替えを触る人 |
 | [e2e/](e2e/README.md) | 本物の構成での通しの確認（Playwright） | E2E を流す、足す人 |
-| [monitoring/](monitoring/README.md) | 動きを数字で集めて見る（Prometheus、Grafana） | Pi の調子を見る人 |
+| [monitoring/](monitoring/README.md) | 動きを数字で集めて見て、おかしければスマホに知らせる（Prometheus、Grafana、ntfy） | Pi の調子を見る人 |
 | [scripts/](scripts/README.md) | バックアップと復元 | バックアップを触る人、Pi を作り直す人 |
 | [docs/raspberry-pi.md](docs/raspberry-pi.md) | Pi の設定（SSH、自動更新、動かし方） | Pi を作り直す人 |
 | `migration/sql/` | DB のマイグレーション（Flyway） | DB の形を変える人 |

@@ -35,6 +35,7 @@ docker compose ps        # backend-a と backend-b と traefik が healthy、web
 - `docker compose ps` の `IMAGE` が `sha256:…` で、`CREATED` が古いままなら、コンテナが新しいイメージで作り直されていません。もう一度 `docker compose up -d --build` を実行します
 - `.env` には DB の設定と、最初の管理者（`ADMIN_LOGIN_ID`、`ADMIN_PASSWORD_HASH`）を書きます。書き方は [backend/docs/api.md](../backend/docs/api.md) の「最初の管理者」にあります
 - `.env` には Grafana の管理者のパスワード（`GRAFANA_ADMIN_PASSWORD`）も書きます。`openssl rand -base64 24` で作り、パスワード管理アプリに控えます。書かないと、Grafana だけが起動しません（[monitoring/README.md](../monitoring/README.md)）
+- `.env` には、知らせを受け取る ntfy のトピックの名前（`NTFY_TOPIC`）も書きます。`echo "NTFY_TOPIC=homepage-$(openssl rand -hex 16)" >> .env` で作り、スマホの ntfy のアプリで同じ名前を購読します。名前を知っている人は誰でも読み書きできるので、Git には入れません。書かないと、Grafana は起動しません
 
 ## コンテナを止めたままにしない
 

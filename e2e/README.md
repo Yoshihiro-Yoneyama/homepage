@@ -15,9 +15,10 @@
 7. 画面にセキュリティのヘッダーが付き、CSP に止められた読み込みがない（途中で開いたどの画面でも）
 8. ログアウトすると、管理画面はまたログインを求める
 9. ログインを続けて試すと、Traefik が 429（`TOO_MANY_REQUESTS`）で止める
-10. 立ち上げたあと、Prometheus が 5 つの相手すべてから数字を集めていること、外から `/actuator/prometheus` の数字が見えないこと、Grafana がログインを求め、ダッシュボードを持っていること（`scripts/run.sh` が確かめる。[monitoring/README.md](../monitoring/README.md)）
+10. 立ち上げたあと、Prometheus が 5 つの相手すべてから数字を集めていること、外から `/actuator/prometheus` の数字が見えないこと、Grafana がログインを求め、ダッシュボードと 3 つの知らせの規則を持っていること（`scripts/run.sh` が確かめる。[monitoring/README.md](../monitoring/README.md)）
 11. Playwright のテストのあと、4 つの並んだ流れで 0.1 秒ごとに `/api/posts` を呼び続けながら `scripts/rolling-update.sh` で backend を 1 台ずつ入れ替え、すべて 200 であること（`scripts/run.sh` が確かめる）。1 本だけでは、Traefik の振り分けの順番がずれず、止まる台に当たる失敗を見逃すので、同時に送ります
 12. 起動するとすぐ終了する backend のイメージで入れ替え、`backend-a` で失敗する場面と `backend-b` で失敗する場面の両方で、2 台とも前のイメージに戻り、その間の一覧がすべて 200 であること（`scripts/run.sh` が確かめる）
+13. 最後に、DB でプロジェクションを止めたことにし、手元に立てた ntfy に「異常：プロジェクションが止まった」の知らせが届くこと（`scripts/run.sh` が確かめる）
 
 リードモデルへの反映は非同期なので、読者側の確認は、表示されるまで読み込み直します（最大 30 秒）。
 

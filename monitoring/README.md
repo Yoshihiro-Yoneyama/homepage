@@ -1,6 +1,6 @@
 # monitoring
 
-サイトの動きを数字で集めて、グラフで見る仕組みです。Prometheus が数字を集め、Grafana が表示します。どれも Pi の中だけで動き、外には出しません。
+サイトの動きを数字で集めて、グラフで見て、おかしければスマホに知らせる仕組みです。Prometheus が数字を集め、Grafana が表示し、ntfy で知らせます。数字と画面は Pi の中だけで扱い、外には出しません。
 
 ```mermaid
 flowchart RL
@@ -12,16 +12,20 @@ flowchart RL
   subgraph store["集めて貯める"]
     prometheus[("Prometheus<br/>30 秒ごとに取りに行き、<br/>15 日分を貯める")]
   end
-  subgraph draw["問い合わせて描く"]
+  subgraph draw["問い合わせて描き、知らせる"]
     grafana["Grafana<br/>PromQL で問い合わせて<br/>ダッシュボードに描く"]
   end
   mac["Mac のブラウザ"]
+  ntfy["ntfy の公開サーバー<br/>（https://ntfy.sh）"]
+  phone["スマホの ntfy のアプリ"]
 
   prometheus -->|"取りに行く"| backend
   prometheus -->|"取りに行く"| traefik
   prometheus -->|"取りに行く"| node
   grafana -->|"PromQL"| prometheus
   mac -->|"SSH のポート転送で<br/>127.0.0.1:3000"| grafana
+  grafana -->|"知らせの規則に当たったとき<br/>（プロジェクションの停止、<br/>backend 2 台の停止、ディスクの空き不足）"| ntfy
+  ntfy --> phone
 ```
 
 ## 数字の出どころ
@@ -55,6 +59,9 @@ Prometheus は相手から送ってもらわず、自分から取りに行きま
 | `grafana/provisioning/datasources/prometheus.yml` | Grafana から Prometheus を読む設定 |
 | `grafana/provisioning/dashboards/dashboards.yml` | ダッシュボードをファイルから読む設定 |
 | `grafana/dashboards/homepage.json` | ダッシュボード「homepage」 |
+| `grafana/provisioning/alerting/alert-rules.yml` | 知らせの規則 |
+| `grafana/provisioning/alerting/contact-points.yml` | 知らせの届け先（ntfy）と文面 |
+| `grafana/provisioning/alerting/notification-policies.yml` | 知らせをまとめる間隔と、繰り返す間隔 |
 
 - **ダッシュボードはファイルで管理します**：画面から変えても保存できない設定（`allowUiUpdates: false`）にしています。変えるときは `homepage.json` を直してコミットします。Grafana のデータ（ボリューム `grafana-data`）が消えても、ダッシュボードは作り直せます
 - **数字は使い捨てです**：Prometheus のデータ（ボリューム `prometheus-data`）はバックアップしません。15 日か 1GB を超えた古いものから消えます
@@ -67,6 +74,20 @@ Prometheus は相手から送ってもらわず、自分から取りに行きま
 | Raspberry Pi | CPU とメモリーの使用率、温度 |
 
 温度は Pi の温度センサー（`node_thermal_zone_temp`）から読みます。Mac で動かしたときは、仮想マシンにセンサーがないので空になります。
+
+## 知らせ
+
+| 規則 | 条件 | 知らせるまで |
+|---|---|---|
+| プロジェクションが止まった | `homepage_projection_halted` が 1 | 1 分続いたら |
+| backend が 2 台とも止まった | `up{job="backend"}` の合計が 0。数字がまったく取れないときも知らせる | 1 分続いたら |
+| ディスクの空きが少ない | ルート（`/`）の空きが 10% 未満 | 5 分続いたら |
+
+- **届け先は ntfy の公開サーバー（`https://ntfy.sh`）です**：Grafana がこのサーバーの決まったトピックに送り、スマホの ntfy のアプリがそのトピックを購読して受け取ります。題名は「異常：規則の名前」か「回復：規則の名前」、本文は何が起きたかと、することの 1 行です
+- **知らせの間隔**：同じ規則の知らせは 5 分ごとにまとめて送り、異常が続くあいだは 4 時間ごとに送り直します。回復の知らせもこの 5 分の区切りで届くので、直してから届くまで最大 5 分ほどかかります
+- **プロジェクションが止まっているかの数字は、backend が出します**：`homepage_projection_halted` は、数字を読みに来られるたびに、チェックポイントの行が止まった状態かを DB で確かめます（`PostProjectionMetrics`）
+- **Pi ごと止まったときは、この知らせは届きません**：Grafana も Pi の上で動いているためです。そのときは、毎晩のバックアップが Healthchecks.io に知らせないので、Healthchecks.io からメールが届きます
+- **届け先を変えるとき**：`contact-points.yml` だけを書き換えます。規則は届け先の名前（`ntfy`）を指しているだけなので、Discord やメールに替えても、規則には手を入れずに済みます
 
 ## 開き方
 
@@ -84,6 +105,8 @@ ssh -N -L 3000:localhost:3000 <ユーザー名>@<つなぎ先>
 - **Grafana は Pi の外から開けません**：ポートは `127.0.0.1` だけに出します。ログインしないと何も見えず（`GF_AUTH_ANONYMOUS_ENABLED: false`）、新しいユーザーも作れません
 - **Grafana のパスワードがなければ起動しません**：`.env` に `GRAFANA_ADMIN_PASSWORD` がないと、Grafana は既定のパスワード（`admin`）で起動してしまいます。それを防ぐため、値が空なら起動を止めます。ほかのサービスは、値がなくても動きます。Pi で毎晩動くバックアップのスクリプトも `docker compose` を使うので、値がないだけで全部が止まらないようにしています
 - **パスワードは最初に起動したときだけ使われます**：あとから `.env` の値を変えても、Grafana のパスワードは変わりません。変えるときは `docker compose exec grafana grafana cli admin reset-admin-password <新しいパスワード>` を実行します
+- **ntfy のトピックの名前は秘密の値です**：名前を知っている人は誰でも、そのトピックを読み書きできます。推測されない長いランダムな名前にして `.env` の `NTFY_TOPIC` に置き、Git には入れません。値がなければ、Grafana は起動しません
+- **知らせの文面には、事実だけを書きます**：知らせは ntfy の公開サーバーを通り、運営者から見えます。文面は規則の名前と 1 行の説明だけにし、記事の中身やエラーの詳細は入れません
 - **外への送信を止めます**：Grafana の利用状況の報告、更新の確認、ニュースの読み込みを切っています
 - **コンテナの権限を絞ります**：どのコンテナも Linux の特権（capability）を外し、権限の昇格を禁止します。Prometheus と node-exporter は、ファイルシステムも読み取り専用です。node-exporter は Pi の `/proc`、`/sys`、`/` を読み取り専用で読みます
 
@@ -95,5 +118,7 @@ E2E（`e2e/`）は、立ち上げたあとに次を確かめます。
 - 外（Traefik）から `/actuator/prometheus` を開いても、数字が返らないこと
 - Grafana で、Prometheus を読めることと、ダッシュボードがあること
 - ログインしないと、Grafana がダッシュボードを返さないこと
+- Grafana が 3 つの知らせの規則を読み込み、どれも評価できること
+- 最後に、DB でプロジェクションを止めたことにすると、手元に立てた ntfy に「異常：プロジェクションが止まった」の知らせが届くこと
 
 ログインなしで見られる設定にすると、ダッシュボードが 200 で返ることも確かめました。最後の確認で見つけられます。backend の Actuator の出し方は、`ActuatorEndpointsTests` が確かめます。
