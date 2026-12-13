@@ -74,6 +74,12 @@ class ArchitectureTest {
       .should().dependOnClassesThat().resideInAPackage("yoneyama.dev.homepage.jooq..");
 
   @ArchTest
+  static final ArchRule 一番上のパッケージにはHomepageApplicationだけを置く = classes()
+      .that().resideInAPackage("yoneyama.dev.homepage")
+      .and().doNotHaveSimpleName("package-info")
+      .should().be(HomepageApplication.class);
+
+  @ArchTest
   static final ArchRule レイヤーの依存は外側から内側に向かう = layeredArchitecture()
       .consideringOnlyDependenciesInLayers()
       .layer("presentation").definedBy("yoneyama.dev.homepage.presentation..")

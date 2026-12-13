@@ -327,6 +327,7 @@ application/
 | コントローラーの名前とパス | `@RestController` のうち、名前が `Admin` で始まるものは、すべての API を `/api/admin/` の下に置く。名前が `Public` で始まるものは、`/api/admin/` の下に API を置かない。管理用の API を、認証のないパスに作ってしまう事故を防ぐ |
 | 記事の query の読み先 | `application.post.query` は `PostRepository` を使わない。記事の query は、リードモデルだけを読む |
 | jOOQ の生成コードの範囲 | jOOQ の生成コードを使えるのは、infrastructure だけ |
+| 一番上のパッケージ | `yoneyama.dev.homepage` に置けるのは `HomepageApplication` だけ。レイヤーの規則は、どのレイヤーにも属さないクラスを調べないので、レイヤーの外に置いたクラスをここで止める。最初の準備のときの `HelloController` が、この置き方で残っていた |
 | domain の参照透過 | domain は、`java.time` の `now`、`System.currentTimeMillis`、`System.nanoTime`、`UUID.randomUUID` を呼ばず、`Clock` と乱数のクラスを使わない |
 
 - infrastructure が application を使えるのは、起動時に最初の管理者を作る処理と、プロジェクションを起動する処理が、application のユースケースを呼ぶためです
