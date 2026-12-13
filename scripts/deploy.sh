@@ -15,10 +15,11 @@ HEALTH_TIMEOUT_SECONDS="${HEALTH_TIMEOUT_SECONDS:-180}"
 ENV_FILE="${DEPLOY_ENV_FILE:-.env}"
 
 plan_actions() {
-  local changed
+  local changed drifted="${1:-}"
   changed="$(cat)"
   matches() { grep -qE "$1" <<< "$changed"; }
-  if matches '^(backend|migration)/|^docker-compose\.yaml$'; then echo rolling-update; fi
+  drifted_has() { grep -qxE "$1" <<< "$drifted"; }
+  if matches '^(backend|migration)/|^docker-compose\.yaml$' || drifted_has 'backend-a|backend-b'; then echo rolling-update; fi
   if matches '^(frontend|web|api)/'; then echo build-web; fi
   if matches '^traefik/'; then echo recreate-traefik; fi
   if matches '^monitoring/prometheus/'; then echo recreate-prometheus; fi
@@ -39,6 +40,24 @@ describe() {
     recreate-alloy) echo "Alloy の設定を読み直す: docker compose up -d --no-deps --force-recreate alloy" ;;
     start-services) echo "止まっているサービスと新しいサービスを起動する（DB と backend は除く）: docker compose up -d --no-deps <サービス>" ;;
   esac
+}
+
+drifted_services() {
+  local service hash container running
+  while read -r service hash; do
+    container="$(docker compose ps --all --quiet "$service" < /dev/null)"
+    running=""
+    if [[ -n "$container" ]]; then
+      running="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.config-hash"}}' "$container" < /dev/null)"
+    fi
+    [[ "$running" == "$hash" ]] || echo "$service"
+  done < <(docker compose config --hash='*')
+}
+
+db_notice() {
+  if grep -qx db <<< "$1"; then
+    echo "注意: db のコンテナの設定が compose のファイルと違います。deploy.sh は db を作り直しません。時間のあるときに docker compose up -d --no-deps db で作り直してください（数秒、API が止まります）"
+  fi
 }
 
 other_services() {
@@ -117,21 +136,25 @@ wait_until_healthy() {
 }
 
 show_plan() {
-  local changed="$1" action
+  local changed="$1" drifted="$2" action
   if [[ -z "$changed" ]]; then
     echo "取り込む変更はありません"
   else
     echo "変わったファイル: $(wc -l <<< "$changed" | tr -d ' ') 個"
   fi
+  if [[ -n "$drifted" ]]; then
+    echo "compose のファイルと設定が違うコンテナ: $(tr '\n' ' ' <<< "$drifted")"
+  fi
   echo "することの一覧:"
   while read -r action; do
     echo "  - $(describe "$action")"
-  done < <(plan_actions <<< "$changed")
+  done < <(plan_actions "$drifted" <<< "$changed")
+  db_notice "$drifted"
 }
 
 run_plan() {
   local actions=() action
-  while IFS= read -r action; do actions+=("$action"); done < <(plan_actions <<< "$1")
+  while IFS= read -r action; do actions+=("$action"); done < <(plan_actions "${2:-}" <<< "$1")
   for action in "${actions[@]}"; do
     echo "$(date '+%F %T') $(describe "$action")"
     run_action "$action"
@@ -139,11 +162,12 @@ run_plan() {
 }
 
 apply_changes() {
-  local from="$1" changed
+  local from="$1" changed drifted
   check_env
   changed="$(git diff --name-only "$from" HEAD)"
-  show_plan "$changed"
-  run_plan "$changed"
+  drifted="$(drifted_services)"
+  show_plan "$changed" "$drifted"
+  run_plan "$changed" "$drifted"
   wait_until_healthy
 }
 
@@ -152,7 +176,7 @@ main() {
     --dry-run)
       require_clean_worktree
       git fetch --quiet
-      show_plan "$(git diff --name-only HEAD "@{upstream}")"
+      show_plan "$(git diff --name-only HEAD "@{upstream}")" "$(drifted_services)"
       ;;
     --apply)
       apply_changes "${2:?--apply には、変更を数え始めるコミットを渡してください}"

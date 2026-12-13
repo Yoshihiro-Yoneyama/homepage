@@ -51,6 +51,44 @@ else
   failures=$((failures + 1))
 fi
 
+expect_drift_plan() {
+  local name="$1" drifted="$2" expected="$3" actual
+  actual="$(plan_actions "$drifted" <<< "" | tr '\n' ' ' | sed 's/ $//')"
+  if [[ "$actual" == "$expected" ]]; then
+    echo "ok   $name"
+  else
+    echo "FAIL $name: expected [$expected], got [$actual]" >&2
+    failures=$((failures + 1))
+  fi
+}
+
+expect_drift_plan "手で git pull したあと、backend の設定が compose と違う" "backend-a" "rolling-update start-services"
+expect_drift_plan "web の設定だけが違う（起動し直すときに作り直される）" "web" "start-services"
+expect_drift_plan "db の設定が違っても、db には触らない" "db" "start-services"
+
+if [[ "$(db_notice "db")" == 注意:* && -z "$(db_notice "web")" ]]; then
+  echo "ok   db の設定が違うときだけ、手で作り直すよう知らせる"
+else
+  echo "FAIL db の知らせ" >&2
+  failures=$((failures + 1))
+fi
+
+docker() {
+  case "$*" in
+    "compose config --hash=*") printf 'backend-a same\nweb new\ndb same\ngrafana new\n' ;;
+    "compose ps --all --quiet grafana") ;;
+    "compose ps --all --quiet "*) cat > /dev/null; echo "container-${*##* }" ;;
+    "inspect "*) cat > /dev/null; if [[ "$*" == *container-web ]]; then echo old; else echo same; fi ;;
+  esac
+}
+if [[ "$(drifted_services | tr '\n' ' ')" == "web grafana " ]]; then
+  echo "ok   設定の違うコンテナと、まだないコンテナを、すべて見つける"
+else
+  echo "FAIL 設定の違うコンテナ: [$(drifted_services | tr '\n' ' ')]" >&2
+  failures=$((failures + 1))
+fi
+unset -f docker
+
 if (( failures > 0 )); then
   exit 1
 fi
