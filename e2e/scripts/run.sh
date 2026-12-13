@@ -17,6 +17,9 @@ E2E_ADMIN_PASSWORD="$(openssl rand -hex 16)"
 export E2E_ADMIN_PASSWORD
 ADMIN_PASSWORD_HASH="{bcrypt}$(docker run --rm httpd:2.4-alpine htpasswd -nbBC 10 "" "$E2E_ADMIN_PASSWORD" | tr -d ':\n')"
 export ADMIN_PASSWORD_HASH
+GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 16)"
+export GRAFANA_ADMIN_PASSWORD
+export E2E_GRAFANA_PORT="${E2E_GRAFANA_PORT:-13000}"
 
 cleanup() {
   if [[ "${E2E_KEEP:-}" != "1" ]]; then
@@ -28,6 +31,39 @@ trap cleanup EXIT
 "${compose[@]}" down --volumes --remove-orphans
 
 "${compose[@]}" up --detach --build --wait
+
+all_targets_up() {
+  python3 -c 'import json,sys; t=json.load(sys.stdin)["data"]["activeTargets"]; sys.exit(0 if len(t) == 5 and all(x["health"] == "up" for x in t) else 1)' <<< "$1"
+}
+
+check_monitoring() {
+  local targets=""
+  for _ in $(seq 1 18); do
+    targets="$("${compose[@]}" exec -T prometheus wget -q -O - http://localhost:9090/api/v1/targets)"
+    if all_targets_up "$targets"; then
+      break
+    fi
+    sleep 5
+  done
+  python3 -c 'import json,sys; [print("prometheus target", x["labels"]["job"], x["labels"]["instance"], x["health"]) for x in json.load(sys.stdin)["data"]["activeTargets"]]' <<< "$targets"
+  if ! all_targets_up "$targets"; then
+    echo "Prometheus could not scrape every target" >&2
+    exit 1
+  fi
+  if grep -q "jvm_memory_used_bytes" <<< "$(curl --silent "http://localhost:$E2E_HTTP_PORT/actuator/prometheus")"; then
+    echo "the backend metrics are reachable from outside" >&2
+    exit 1
+  fi
+  local grafana="http://localhost:$E2E_GRAFANA_PORT"
+  curl --silent --fail --user "admin:$GRAFANA_ADMIN_PASSWORD" "$grafana/api/datasources/uid/prometheus/health" > /dev/null
+  curl --silent --fail --user "admin:$GRAFANA_ADMIN_PASSWORD" "$grafana/api/dashboards/uid/homepage" > /dev/null
+  if curl --silent --fail "$grafana/api/dashboards/uid/homepage" > /dev/null; then
+    echo "Grafana answered without a login" >&2
+    exit 1
+  fi
+  echo "monitoring: every target is up, metrics stay inside, Grafana needs a login"
+}
+check_monitoring
 E2E_BASE_URL="http://localhost:$E2E_HTTP_PORT" npx playwright test "$@"
 
 probe_rolling_update() {

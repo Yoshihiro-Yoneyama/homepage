@@ -34,6 +34,7 @@ docker compose ps        # backend-a と backend-b と traefik が healthy、web
 - `COMPOSE_BAKE=false` は、ビルドが終わったあとに止まる不具合を避けるためです（[e2e/README.md](../e2e/README.md) の「つまずいたこと」）
 - `docker compose ps` の `IMAGE` が `sha256:…` で、`CREATED` が古いままなら、コンテナが新しいイメージで作り直されていません。もう一度 `docker compose up -d --build` を実行します
 - `.env` には DB の設定と、最初の管理者（`ADMIN_LOGIN_ID`、`ADMIN_PASSWORD_HASH`）を書きます。書き方は [backend/docs/api.md](../backend/docs/api.md) の「最初の管理者」にあります
+- `.env` には Grafana の管理者のパスワード（`GRAFANA_ADMIN_PASSWORD`）も書きます。`openssl rand -base64 24` で作り、パスワード管理アプリに控えます。書かないと、Grafana だけが起動しません（[monitoring/README.md](../monitoring/README.md)）
 
 ## コンテナを止めたままにしない
 
@@ -104,7 +105,7 @@ systemctl list-timers 'apt-daily*'
 ssh -N -L 8080:localhost:8080 <ユーザー名>@<つなぎ先>
 ```
 
-つないだまま、Mac のブラウザで `http://localhost:8080/admin` を開きます。
+つないだまま、Mac のブラウザで `http://localhost:8080/admin` を開きます。Grafana も同じように、`ssh -N -L 3000:localhost:3000 <ユーザー名>@<つなぎ先>` でつないで `http://localhost:3000` を開きます。
 
 ## バックアップ
 

@@ -19,6 +19,7 @@ flowchart LR
     images[("画像のボリューム")]
     migrate["migrate（Flyway）<br/>起動のときに 1 回"]
     backup["バックアップ（cron）<br/>restic"]
+    monitoring["Prometheus、Grafana<br/>数字を集めて見る"]
   end
 
   r2[("Cloudflare R2")]
@@ -34,6 +35,8 @@ flowchart LR
   db & images --> backup
   backup -->|"暗号化して毎晩送る"| r2
   backup -.->|"成功と失敗を知らせる"| hc
+  monitoring -.->|"数字を読む"| backend
+  monitoring -.->|"数字を読む"| traefik
 ```
 
 - backend は 2 台で、Traefik が振り分けます。1 台ずつ入れ替えるので、backend を更新するときもサイトは止まりません（[traefik/README.md](traefik/README.md)）
@@ -49,6 +52,7 @@ flowchart LR
 | [web/](web/README.md) | 画面と画像を配る nginx、セキュリティのヘッダー | ヘッダーや配り方を変える人 |
 | [traefik/](traefik/README.md) | 入口の振り分け、回数制限、backend の 1 台ずつの入れ替え | 振り分けや入れ替えを触る人 |
 | [e2e/](e2e/README.md) | 本物の構成での通しの確認（Playwright） | E2E を流す、足す人 |
+| [monitoring/](monitoring/README.md) | 動きを数字で集めて見る（Prometheus、Grafana） | Pi の調子を見る人 |
 | [scripts/](scripts/README.md) | バックアップと復元 | バックアップを触る人、Pi を作り直す人 |
 | [docs/raspberry-pi.md](docs/raspberry-pi.md) | Pi の設定（SSH、自動更新、動かし方） | Pi を作り直す人 |
 | `migration/sql/` | DB のマイグレーション（Flyway） | DB の形を変える人 |

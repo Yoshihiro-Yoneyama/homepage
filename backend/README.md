@@ -49,7 +49,7 @@ docker compose up -d --build
 
 ## 動かすときの設定
 
-- **ヘルスチェック**：Actuator は既定のまま health だけを出します（中身の詳細は出しません）。`docker-compose.yaml` の backend のヘルスチェックが、コンテナの中から `GET /actuator/health` を呼び、`"status":"UP"` を確かめます。イメージに curl も wget もないので、bash の `/dev/tcp` で HTTP のリクエストを送ります。Traefik は `/api/` だけを backend に渡すので、`/actuator` は外からは届きません
+- **ヘルスチェック**：Actuator は health（中身の詳細は出さない）と、Prometheus が数字を読む prometheus だけを出します（[monitoring/README.md](../monitoring/README.md)）。`docker-compose.yaml` の backend のヘルスチェックが、コンテナの中から `GET /actuator/health` を呼び、`"status":"UP"` を確かめます。イメージに curl も wget もないので、bash の `/dev/tcp` で HTTP のリクエストを送ります。Traefik は `/api/` だけを backend に渡すので、`/actuator` は外からは届きません
 - **リードモデルができるまでは「準備中」**：記事のリードモデルを一度最後まで作り終えるまで、health は `OUT_OF_SERVICE`（503）を返します（`PostReadModelReadiness`）。Docker のヘルスチェックは healthy にならず、Traefik もリクエストを送りません。理由は [docs/design.md](docs/design.md) の「リードモデルの作り直し」にあります
 - **起動を待つ時間**：Pi では Spring Boot の起動に時間がかかるので、最初の 180 秒は失敗しても数えません（`start_period`）。その間も 5 秒ごとに確かめるので、起動したらすぐに healthy になります（`start_interval`）
 - **2 台で動かします**：backend は `backend-a` と `backend-b` の 2 台で、Traefik が振り分けます（[traefik/README.md](../traefik/README.md)）。セッションは DB にあり、投影はチェックポイントの行を `SKIP LOCKED` で取り合い、画像は同じボリュームを使うので、どちらの台がリクエストを受けても同じ結果になります。1 台ずつの入れ替えは `scripts/rolling-update.sh` で行います

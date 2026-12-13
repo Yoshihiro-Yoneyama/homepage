@@ -3,22 +3,49 @@
 サイトの動きを数字で集めて、グラフで見る仕組みです。Prometheus が数字を集め、Grafana が表示します。どれも Pi の中だけで動き、外には出しません。
 
 ```mermaid
-flowchart LR
-  subgraph pi["Raspberry Pi 5"]
-    prometheus["Prometheus<br/>30 秒ごとに集め、15 日残す"]
-    a["backend-a、backend-b<br/>/actuator/prometheus"]
-    traefik["Traefik<br/>:8082"]
-    node["node-exporter<br/>Pi の CPU、メモリー、ディスク、温度"]
-    grafana["Grafana<br/>127.0.0.1:3000"]
+flowchart RL
+  subgraph make["計測して数字を出す"]
+    backend["backend-a、backend-b<br/>Micrometer<br/>/actuator/prometheus"]
+    traefik["Traefik<br/>組み込みの計測<br/>:8082"]
+    node["node-exporter<br/>Pi の /proc と /sys を読む<br/>:9100"]
+  end
+  subgraph store["集めて貯める"]
+    prometheus[("Prometheus<br/>30 秒ごとに取りに行き、<br/>15 日分を貯める")]
+  end
+  subgraph draw["問い合わせて描く"]
+    grafana["Grafana<br/>PromQL で問い合わせて<br/>ダッシュボードに描く"]
   end
   mac["Mac のブラウザ"]
 
-  prometheus --> a
-  prometheus --> traefik
-  prometheus --> node
-  grafana --> prometheus
-  mac -->|"SSH のポート転送"| grafana
+  prometheus -->|"取りに行く"| backend
+  prometheus -->|"取りに行く"| traefik
+  prometheus -->|"取りに行く"| node
+  grafana -->|"PromQL"| prometheus
+  mac -->|"SSH のポート転送で<br/>127.0.0.1:3000"| grafana
 ```
+
+## 数字の出どころ
+
+| 出すもの | 仕組み | 出す数字 |
+|---|---|---|
+| backend | Spring Boot に組み込まれた計測の部品（Micrometer）。`micrometer-registry-prometheus` で、Prometheus の形式で書き出す | HTTP のリクエストの件数と時間（パスとステータスごと）、JVM のメモリー |
+| Traefik | Traefik に組み込まれた計測の機能 | 振り分けたリクエストの件数（行き先とステータスごと） |
+| node-exporter | Linux が `/proc` と `/sys` に出している情報を読む | Pi の CPU、メモリー、ディスク、温度 |
+| Prometheus 自身 | 取りに行けたかどうかを、相手ごとに `up`（1 か 0）として記録する | 相手が動いているか |
+
+Prometheus は相手から送ってもらわず、自分から取りに行きます。相手が止まっていると取りに行けないので、止まったこと自体が `up` に表れます。
+
+## グラフの計算
+
+ダッシュボードのグラフは、Grafana が PromQL（Prometheus への問い合わせの言葉）で計算を頼み、その結果を描いています。
+
+| グラフ | 計算 |
+|---|---|
+| 動いているか | `up` をそのまま表示する |
+| リクエストの数、エラーの数 | 件数の増え方を、5 分ごとに 1 秒あたりへ直す（`rate`）。エラーはステータスが 4xx と 5xx のものだけ |
+| 応答の時間（平均） | かかった時間の合計の増え方を、件数の増え方で割る |
+| ディスクの空き | 空いている量を全体の量で割る |
+| CPU の使用率 | 何もしていなかった時間の割合を、1 から引く |
 
 ## 設定
 

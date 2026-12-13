@@ -9,6 +9,14 @@ services:
     restart: "no"
   backend-b:
     restart: "no"
+  prometheus:
+    restart: "no"
+  node-exporter:
+    restart: "no"
+  grafana:
+    ports: !override
+      - "127.0.0.1:${E2E_GRAFANA_PORT:-13000}:3000"
+    restart: "no"
   db:
     ports: !reset []
     restart: "no"
