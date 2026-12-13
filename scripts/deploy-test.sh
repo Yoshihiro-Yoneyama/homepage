@@ -75,14 +75,14 @@ fi
 
 docker() {
   case "$*" in
-    "compose config --hash=*") printf 'backend-a same\nweb new\ndb same\ngrafana new\n' ;;
+    "compose config --hash=*") printf 'backend-a same\nmigrate new\nweb new\ndb same\ngrafana new\n' ;;
     "compose ps --all --quiet grafana") ;;
     "compose ps --all --quiet "*) cat > /dev/null; echo "container-${*##* }" ;;
     "inspect "*) cat > /dev/null; if [[ "$*" == *container-web ]]; then echo old; else echo same; fi ;;
   esac
 }
 if [[ "$(drifted_services | tr '\n' ' ')" == "web grafana " ]]; then
-  echo "ok   設定の違うコンテナと、まだないコンテナを、すべて見つける"
+  echo "ok   設定の違うコンテナと、まだないコンテナを、すべて見つける（毎回作り直す migrate は比べない）"
 else
   echo "FAIL 設定の違うコンテナ: [$(drifted_services | tr '\n' ' ')]" >&2
   failures=$((failures + 1))

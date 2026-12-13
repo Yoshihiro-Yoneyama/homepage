@@ -11,6 +11,7 @@ export COMPOSE_BAKE=false
 
 REQUIRED_ENV=(POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD GRAFANA_ADMIN_PASSWORD NTFY_TOPIC)
 UNTOUCHED_SERVICES=(db migrate backend-a backend-b)
+ONE_OFF_SERVICES=(migrate)
 HEALTH_TIMEOUT_SECONDS="${HEALTH_TIMEOUT_SECONDS:-180}"
 ENV_FILE="${DEPLOY_ENV_FILE:-.env}"
 
@@ -43,8 +44,11 @@ describe() {
 }
 
 drifted_services() {
-  local service hash container running
+  local service hash container running one_off
   while read -r service hash; do
+    for one_off in "${ONE_OFF_SERVICES[@]}"; do
+      [[ "$service" == "$one_off" ]] && continue 2
+    done
     container="$(docker compose ps --all --quiet "$service" < /dev/null)"
     running=""
     if [[ -n "$container" ]]; then
