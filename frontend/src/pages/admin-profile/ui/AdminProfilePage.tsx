@@ -2,13 +2,16 @@ import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { type AdminProfile, useAdminProfile } from "@/entities/profile";
-import { $api, commandErrorMessage, entityTag, hasProblemCode } from "@/shared/api";
+import { $api, hasProblemCode } from "@/shared/api";
 import { Button, Notice, TextAreaField, TextField } from "@/shared/ui";
 import {
   EMPTY_PROFILE,
-  invalidSectionsOf,
   type ProfileFormValues,
   profileFormSchema,
+  type SaveFailure,
+  saveFailureOf,
+  saveHeaderOf,
+  sectionErrorOf,
   toProfileFormValues,
   toSaveProfileRequest,
 } from "../model/profileForm";
@@ -40,9 +43,7 @@ function ProfileEditor({
   readonly onReload: () => Promise<void>;
 }) {
   const [version, setVersion] = useState(saved?.version);
-  const [failure, setFailure] = useState<string | undefined>();
-  const [conflict, setConflict] = useState(false);
-  const [invalidSections, setInvalidSections] = useState<readonly string[]>([]);
+  const [failure, setFailure] = useState<SaveFailure | undefined>();
   const [savedOnce, setSavedOnce] = useState(false);
   const form = useForm<ProfileFormValues>({
     resolver: valibotResolver(profileFormSchema),
@@ -55,18 +56,16 @@ function ProfileEditor({
 
   const submit = form.handleSubmit(async (values) => {
     setFailure(undefined);
-    setConflict(false);
-    setInvalidSections([]);
     try {
-      const header = version === undefined ? { "If-None-Match": "*" } : { "If-Match": entityTag(version) };
-      const result = await save.mutateAsync({ params: { header }, body: toSaveProfileRequest(values) });
+      const result = await save.mutateAsync({
+        params: { header: saveHeaderOf(version) },
+        body: toSaveProfileRequest(values),
+      });
       setVersion(result.version);
       setSavedOnce(true);
       form.reset(values);
     } catch (error) {
-      setConflict(hasProblemCode(error, "VERSION_CONFLICT"));
-      setInvalidSections(invalidSectionsOf(error));
-      setFailure(commandErrorMessage(error));
+      setFailure(saveFailureOf(error));
     }
   });
 
@@ -75,8 +74,8 @@ function ProfileEditor({
       <h1>自己紹介</h1>
       {version === undefined && <Notice tone="info">自己紹介はまだありません。保存すると公開されます。</Notice>}
       {savedOnce && !isDirty && <Notice tone="info">保存しました。</Notice>}
-      {failure !== undefined && <Notice tone="error">{failure}</Notice>}
-      {conflict && (
+      {failure !== undefined && <Notice tone="error">{failure.message}</Notice>}
+      {failure?.conflict && (
         <Notice tone="info">
           保存していない変更は、読み込み直すと消えます。{" "}
           <Button variant="secondary" onClick={() => onReload()}>
@@ -87,20 +86,20 @@ function ProfileEditor({
       <TextField
         label="名前"
         autoComplete="off"
-        error={errors.name?.message ?? sectionError(invalidSections, "name")}
+        error={errors.name?.message ?? sectionErrorOf(failure, "name")}
         {...form.register("name")}
       />
       <TextAreaField
         label="自己紹介（Markdown）"
         rows={8}
-        error={errors.bio?.message ?? sectionError(invalidSections, "bio")}
+        error={errors.bio?.message ?? sectionErrorOf(failure, "bio")}
         {...form.register("bio")}
       />
 
       <fieldset className={styles.section}>
         <legend className={styles.legend}>リンク</legend>
         <SectionError
-          message={errors.links?.root?.message ?? errors.links?.message ?? sectionError(invalidSections, "links")}
+          message={errors.links?.root?.message ?? errors.links?.message ?? sectionErrorOf(failure, "links")}
         />
         {links.fields.map((field, index) => (
           <div key={field.id} className={styles.row}>
@@ -134,7 +133,7 @@ function ProfileEditor({
       <fieldset className={styles.section}>
         <legend className={styles.legend}>経歴</legend>
         <SectionError
-          message={errors.career?.root?.message ?? errors.career?.message ?? sectionError(invalidSections, "career")}
+          message={errors.career?.root?.message ?? errors.career?.message ?? sectionErrorOf(failure, "career")}
         />
         {career.fields.map((field, index) => (
           <div key={field.id} className={styles.row}>
@@ -191,10 +190,6 @@ function ProfileEditor({
       </div>
     </form>
   );
-}
-
-function sectionError(invalidSections: readonly string[], section: string): string | undefined {
-  return invalidSections.includes(section) ? "この項目を確かめてください" : undefined;
 }
 
 function SectionError({ message }: { readonly message: string | undefined }) {
