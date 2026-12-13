@@ -1,19 +1,19 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
+import * as v from "valibot";
 import { $api, hasProblemCode, rememberCsrfToken } from "@/shared/api";
 import { Button, Notice, TextField } from "@/shared/ui";
 
-const loginSchema = z.object({
-  loginId: z.string().min(1, "ログイン ID を入力してください"),
-  password: z.string().min(1, "パスワードを入力してください"),
+const loginSchema = v.object({
+  loginId: v.pipe(v.string(), v.minLength(1, "ログイン ID を入力してください")),
+  password: v.pipe(v.string(), v.minLength(1, "パスワードを入力してください")),
 });
 
-type LoginInput = z.infer<typeof loginSchema>;
+type LoginInput = v.InferOutput<typeof loginSchema>;
 
 export function LoginForm({ onLoggedIn }: { readonly onLoggedIn: () => void }) {
   const form = useForm<LoginInput>({
-    resolver: zodResolver(loginSchema),
+    resolver: valibotResolver(loginSchema),
     defaultValues: { loginId: "", password: "" },
   });
   const login = $api.useMutation("post", "/api/login", {

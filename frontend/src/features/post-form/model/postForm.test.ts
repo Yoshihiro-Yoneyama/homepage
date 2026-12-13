@@ -1,3 +1,4 @@
+import * as v from "valibot";
 import { expect, test } from "vitest";
 import { postFormSchema, splitTags, toPostRequest } from "./postForm";
 
@@ -18,12 +19,12 @@ test.each([
   ["タグが重なる", { tags: "java java" }, "tags"],
   ["本文が空", { body: "" }, "body"],
 ])("%s は受け付けない", (_, change, field) => {
-  const result = postFormSchema.safeParse({ ...valid, ...change });
+  const result = v.safeParse(postFormSchema, { ...valid, ...change });
 
   expect(result.success).toBe(false);
-  expect(result.error?.issues.map((issue) => issue.path[0])).toContain(field);
+  expect(result.issues?.map((issue) => issue.path?.[0]?.key)).toContain(field);
 });
 
 test("絵文字は 1 文字として数える", () => {
-  expect(postFormSchema.safeParse({ ...valid, title: "😀".repeat(100) }).success).toBe(true);
+  expect(v.safeParse(postFormSchema, { ...valid, title: "😀".repeat(100) }).success).toBe(true);
 });

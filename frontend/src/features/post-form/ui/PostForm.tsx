@@ -1,4 +1,4 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { valibotResolver } from "@hookform/resolvers/valibot";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { commandErrorMessage } from "@/shared/api";
@@ -16,7 +16,7 @@ type Props = {
 };
 
 export function PostForm({ initialValues, submitLabel, onSubmit, onError, onDirtyChange }: Props) {
-  const form = useForm<PostFormValues>({ resolver: zodResolver(postFormSchema), defaultValues: initialValues });
+  const form = useForm<PostFormValues>({ resolver: valibotResolver(postFormSchema), defaultValues: initialValues });
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [failure, setFailure] = useState<string | undefined>();
   const { errors, isDirty, isSubmitting } = form.formState;

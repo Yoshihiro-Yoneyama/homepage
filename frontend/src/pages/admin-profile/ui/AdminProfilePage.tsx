@@ -1,4 +1,4 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { type AdminProfile, useAdminProfile } from "@/entities/profile";
@@ -45,7 +45,7 @@ function ProfileEditor({
   const [invalidSections, setInvalidSections] = useState<readonly string[]>([]);
   const [savedOnce, setSavedOnce] = useState(false);
   const form = useForm<ProfileFormValues>({
-    resolver: zodResolver(profileFormSchema),
+    resolver: valibotResolver(profileFormSchema),
     defaultValues: saved === undefined ? EMPTY_PROFILE : toProfileFormValues(saved.profile),
   });
   const links = useFieldArray({ control: form.control, name: "links" });

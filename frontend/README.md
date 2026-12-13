@@ -11,7 +11,7 @@ homepage の画面です。React と TypeScript で作り、Vite でビルドし
 | 画面遷移 | React Router v8（フレームワークモード、SPA モード） | 公開ページを、あとでサーバー側の描画（SSR）に切り替えられる形で作るため |
 | API の呼び出し | openapi-fetch と、openapi-typescript で生成した型 | backend の API と型がずれないようにするため。パス、パラメーター、応答の型が、仕様書とそのままつながる |
 | サーバーのデータ | TanStack Query と openapi-react-query | 読み込み、キャッシュ、保存のあとの読み込み直し、定期的な状態の確認（更新のバナー）を素直に書けるため。openapi-react-query で、仕様書の型が TanStack Query まで通る |
-| 入力フォーム | React Hook Form と Zod | 入力の制約を、backend の値オブジェクトとそろえて書けるため |
+| 入力フォーム | React Hook Form と Valibot | 入力の制約を、backend の値オブジェクトとそろえて書けるため。Valibot は使う関数だけがビルドに入るので、Zod より管理画面のコードが小さくなる（圧縮して 35 KB → 15 KB） |
 | Markdown の表示 | react-markdown、remark-gfm、rehype-sanitize、shiki | 本文を HTML にするときにサニタイズし、コードを色分けするため。remark-gfm で表、打ち消し線、脚注を書ける |
 | 文字 | JetBrains Mono、Noto Sans JP（@fontsource） | 自分のサーバーから配り、外部のフォント配信に頼らないため |
 | CSS | vanilla-extract | CSS を TypeScript で書き、ビルドのときに普通の CSS に変えるため。画面を表示するときに JS で CSS を作らない |
@@ -142,9 +142,9 @@ src/
 - **削除は、ブラウザの確認（`window.confirm`）を通してから送ります**
 - **保存した直後の表示**：コマンドが返した `position` を `entities/admin-post` のメモリに覚え（`rememberPosition`）、管理用の参照の `minPosition` に渡します。URL には載せません。読み込み直すと忘れますが、そのときは少し前の内容が見えるだけです。応答の `readModel.status` が `LAGGING` なら「保存した内容を反映しています」と表示し、`GET /api/admin/read-models/posts` を 1.5 秒ごとに呼びます。`CAUGHT_UP` になったら「最新の内容を読み込む」ボタンを出します。編集中の内容が入れ替わらないよう、自動では読み込み直しません。`HALTED` なら「反映が止まっています」と表示します。新しく作った記事がまだリードモデルにないとき（503 の `READ_MODEL_LAGGING`）は、1 秒ごとに 10 回まで読み直します
 - **管理用の参照は、キャッシュをすぐ古いものとして扱います**（`staleTime: 0`）：ほかの画面で保存した内容を、画面を開くたびに読み直します
-- **入力の規則は、backend の値オブジェクトとそろえます**：Zod で同じ規則を書き、送る前に項目ごとに知らせます。文字数は、backend と同じくコードポイントで数えます（絵文字は 1 文字）。backend が返した `VALIDATION_FAILED`、`POST_SLUG_DUPLICATED`、`POST_SLUG_LOCKED` も、該当する項目に表示します
+- **入力の規則は、backend の値オブジェクトとそろえます**：Valibot で同じ規則を書き、送る前に項目ごとに知らせます。文字数は、backend と同じくコードポイントで数えます（絵文字は 1 文字）。backend が返した `VALIDATION_FAILED`、`POST_SLUG_DUPLICATED`、`POST_SLUG_LOCKED` も、該当する項目に表示します
 - **自己紹介を初めて保存するときは `If-None-Match: *` を送ります**：`PROFILE_NOT_FOUND` なら新規作成として扱い、2 回目からは `If-Match` を送ります
-- **管理画面は検索エンジンに載せません**：`<meta name="robots" content="noindex">` を付けます。管理画面のコード（Zod、React Hook Form など）は、管理画面のルートだけが読み込みます
+- **管理画面は検索エンジンに載せません**：`<meta name="robots" content="noindex">` を付けます。管理画面のコード（Valibot、React Hook Form など）は、管理画面のルートだけが読み込みます
 
 ## API の呼び出し
 

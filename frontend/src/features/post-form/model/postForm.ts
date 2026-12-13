@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as v from "valibot";
 import { type components, problemOf } from "@/shared/api";
 import { codePointLength } from "@/shared/lib";
 
@@ -10,29 +10,33 @@ export function splitTags(value: string): string[] {
   return value.split(/[\s,、]+/u).filter((tag) => tag !== "");
 }
 
-export const postFormSchema = z.object({
-  title: z
-    .string()
-    .refine((value) => value.trim() !== "", "タイトルを入力してください")
-    .refine((value) => codePointLength(value) <= 100, "タイトルは 100 文字までにします"),
-  slug: z
-    .string()
-    .refine(
+export const postFormSchema = v.object({
+  title: v.pipe(
+    v.string(),
+    v.check((value) => value.trim() !== "", "タイトルを入力してください"),
+    v.check((value) => codePointLength(value) <= 100, "タイトルは 100 文字までにします"),
+  ),
+  slug: v.pipe(
+    v.string(),
+    v.check(
       (value) => value.length >= 3 && value.length <= 50 && SLUG.test(value),
       "英小文字と数字をハイフンでつないだ 3〜50 文字にします",
     ),
-  tags: z
-    .string()
-    .refine((value) => splitTags(value).length <= 5, "タグは 5 個までにします")
-    .refine((value) => splitTags(value).every((tag) => codePointLength(tag) <= 30), "タグは 1 つ 30 文字までにします")
-    .refine((value) => new Set(splitTags(value)).size === splitTags(value).length, "同じタグが重なっています"),
-  body: z
-    .string()
-    .refine((value) => value.trim() !== "", "本文を入力してください")
-    .refine((value) => codePointLength(value) <= 100_000, "本文は 100,000 文字までにします"),
+  ),
+  tags: v.pipe(
+    v.string(),
+    v.check((value) => splitTags(value).length <= 5, "タグは 5 個までにします"),
+    v.check((value) => splitTags(value).every((tag) => codePointLength(tag) <= 30), "タグは 1 つ 30 文字までにします"),
+    v.check((value) => new Set(splitTags(value)).size === splitTags(value).length, "同じタグが重なっています"),
+  ),
+  body: v.pipe(
+    v.string(),
+    v.check((value) => value.trim() !== "", "本文を入力してください"),
+    v.check((value) => codePointLength(value) <= 100_000, "本文は 100,000 文字までにします"),
+  ),
 });
 
-export type PostFormValues = z.infer<typeof postFormSchema>;
+export type PostFormValues = v.InferOutput<typeof postFormSchema>;
 
 export const EMPTY_POST: PostFormValues = { title: "", slug: "", tags: "", body: "" };
 

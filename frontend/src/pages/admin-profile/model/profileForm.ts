@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as v from "valibot";
 import { type components, problemOf } from "@/shared/api";
 import { codePointLength } from "@/shared/lib";
 
@@ -8,8 +8,10 @@ export type SaveProfileRequest = components["schemas"]["SaveProfileRequest"];
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function maxLength(max: number, message: string) {
-  return z.string().refine((value) => codePointLength(value) <= max, message);
+  return v.check((value: string) => codePointLength(value) <= max, message);
 }
+
+const required = (message: string) => v.check((value: string) => value !== "", message);
 
 function isSafeHttpsUrl(value: string): boolean {
   if (!URL.canParse(value)) {
@@ -19,37 +21,43 @@ function isSafeHttpsUrl(value: string): boolean {
   return url.protocol === "https:" && url.hostname !== "" && url.username === "" && url.password === "";
 }
 
-const linkSchema = z.object({
-  label: maxLength(30, "表示名は 30 文字までにします").refine((value) => value !== "", "表示名を入力してください"),
-  url: z
-    .string()
-    .refine((value) => value.length <= 2000 && isSafeHttpsUrl(value), "https:// で始まる URL を入力してください"),
+const linkSchema = v.object({
+  label: v.pipe(v.string(), maxLength(30, "表示名は 30 文字までにします"), required("表示名を入力してください")),
+  url: v.pipe(
+    v.string(),
+    v.check((value) => value.length <= 2000 && isSafeHttpsUrl(value), "https:// で始まる URL を入力してください"),
+  ),
 });
 
-const careerSchema = z
-  .object({
-    start: z.string().regex(MONTH, "始まりの年月を入力してください"),
-    end: z.string().refine((value) => value === "" || MONTH.test(value), "終わりの年月を確かめてください"),
-    organization: maxLength(100, "組織は 100 文字までにします").refine(
-      (value) => value !== "",
-      "組織を入力してください",
+const careerSchema = v.pipe(
+  v.object({
+    start: v.pipe(v.string(), v.regex(MONTH, "始まりの年月を入力してください")),
+    end: v.pipe(
+      v.string(),
+      v.check((value) => value === "" || MONTH.test(value), "終わりの年月を確かめてください"),
     ),
-    role: maxLength(100, "役割は 100 文字までにします"),
-    description: maxLength(1000, "説明は 1000 文字までにします"),
-  })
-  .refine((entry) => entry.end === "" || entry.end >= entry.start, {
-    message: "終わりは始まりより前にできません",
-    path: ["end"],
-  });
+    organization: v.pipe(v.string(), maxLength(100, "組織は 100 文字までにします"), required("組織を入力してください")),
+    role: v.pipe(v.string(), maxLength(100, "役割は 100 文字までにします")),
+    description: v.pipe(v.string(), maxLength(1000, "説明は 1000 文字までにします")),
+  }),
+  v.forward(
+    v.partialCheck(
+      [["start"], ["end"]],
+      (entry) => entry.end === "" || entry.end >= entry.start,
+      "終わりは始まりより前にできません",
+    ),
+    ["end"],
+  ),
+);
 
-export const profileFormSchema = z.object({
-  name: maxLength(50, "名前は 50 文字までにします").refine((value) => value !== "", "名前を入力してください"),
-  bio: maxLength(5000, "自己紹介は 5000 文字までにします"),
-  links: z.array(linkSchema).max(10, "リンクは 10 個までにします"),
-  career: z.array(careerSchema).max(30, "経歴は 30 件までにします"),
+export const profileFormSchema = v.object({
+  name: v.pipe(v.string(), maxLength(50, "名前は 50 文字までにします"), required("名前を入力してください")),
+  bio: v.pipe(v.string(), maxLength(5000, "自己紹介は 5000 文字までにします")),
+  links: v.pipe(v.array(linkSchema), v.maxLength(10, "リンクは 10 個までにします")),
+  career: v.pipe(v.array(careerSchema), v.maxLength(30, "経歴は 30 件までにします")),
 });
 
-export type ProfileFormValues = z.infer<typeof profileFormSchema>;
+export type ProfileFormValues = v.InferOutput<typeof profileFormSchema>;
 
 export const EMPTY_PROFILE: ProfileFormValues = { name: "", bio: "", links: [], career: [] };
 
