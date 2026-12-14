@@ -51,7 +51,7 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 ```
 毎日 3:30    backup-offsite.sh
              ├─ backup-db.sh で DB を 1 ファイルに書き出す（Pi の中にも 14 日分を残す）
-             └─ restic で、DB のファイルと画像のボリュームを暗号化して R2 へ送り、古い世代を整理する
+             └─ restic で、DB のファイルと画像のボリュームを暗号化して R2 へ送る
 毎週日曜 5:00 backup-verify.sh    R2 の中身の 10% を実際に読み、壊れていないかを確かめる
 毎月（手で） restore-drill.sh     最新のバックアップを使い捨ての DB に戻し、中身を確かめる
 ```
@@ -65,7 +65,7 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 | `backup-common.sh` | ほかのスクリプトが読み込む共通の部品。設定の読み込みと権限の確認、restic の実行（Docker）、Healthchecks.io への知らせ |
 | `backup-init.sh` | R2 のバケットの中に restic のリポジトリを作る。最初に 1 回だけ |
 | `backup-db.sh` | DB を `pg_dump` で 1 ファイルに書き出し、Pi の中に 14 日分を残す |
-| `backup-offsite.sh` | `backup-db.sh` を呼び、DB のファイルと画像のボリュームを R2 へ送り、古い世代を整理する |
+| `backup-offsite.sh` | `backup-db.sh` を呼び、DB のファイルと画像のボリュームを R2 へ送る |
 | `backup-verify.sh` | R2 の中身の一部を読み、暗号とハッシュを検査する |
 | `restore-drill.sh` | 復元の練習。動いているサイトには触れない |
 | `backup.env.example` | `/etc/homepage/backup.env` の見本 |
@@ -78,7 +78,7 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 
 - **restic を使います**：暗号化（AES-256）、変わった部分だけを送る重複の除去、世代の管理、検査、復元が 1 つでできます。Docker のイメージ（タグとダイジェストを `backup-common.sh` に固定）で動かすので、Pi に入れる必要がありません
 - **置き場所は Cloudflare R2 です**：S3 互換で、10GB まで無料、取り出しの通信料もかかりません。5c の Cloudflare Tunnel と同じアカウントにまとめられます
-- **世代**：毎日の 7 世代、毎週の 4 世代、毎月の 6 世代を残します（`forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune`）
+- **世代は消さずに、すべて残します**：R2 のバケットロックで、送ったファイルを消せなくしているためです（「安全のために」）。restic は前の日との違いだけを送るので、毎日増えるのは変わった分だけです。R2 の画面で使っている量をときどき確かめ、無料の 10GB に近づいたら、古い世代の消し方を考えます
 - **DB は最新の 1 ファイルだけを送ります**：Pi の中の 14 日分を全部送ると、どの世代にも 14 ファイルが入ってしまいます。最新のファイルを、いつも同じ名前（`/backup/db/homepage.dump`）で送るので、restic が前の日との違いだけを送ります
 - **画像はボリュームを読み取り専用で載せて送ります**：画像の名前は中身のハッシュなので、復元の練習では、全ファイルのハッシュを計算し直して壊れていないかを確かめられます
 - **復元の練習は使い捨ての PostgreSQL で行います**：Compose と同じイメージ（`docker-compose.yaml` の `postgres:` の行から読みます）で立てた DB に `pg_restore` し、イベントと画像の件数を表示します。記事の件数は数えません。リードモデルはイベントから作り直せるうえ、テーブルの名前が版ごとに変わるためです。画像のファイルが DB の行より少ないか、壊れたものがあれば失敗にします
@@ -90,7 +90,8 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 - **R2 の鍵はこのバケットだけを読み書きできるものにします**：ほかのバケットやアカウントの設定には触れられません
 - **鍵や Healthchecks.io の URL は Git に入れません**：Git に入るのは、値のない `backup.env.example` だけです
 - **Healthchecks.io には Ping URL だけを受け付けます**：設定を読むときに、`https://hc-ping.com/` で始まるかを確かめます。知らせが届かなかったときは、URL を伏せてログに残します。以前、チェックの画面のアドレスを書いたため知らせが毎回 404 になり、ログにも残らなかったので、2 日ほど誰も気付きませんでした
-- **残る弱点**：Pi を乗っ取られると、同じ鍵でバックアップも消されます。R2 のバケットロック（決めた日数のあいだ消せなくする）で防げますが、`forget --prune` と組み合わせる設計が要るので、step 7 で考えます
+- **送ったバックアップは Pi の鍵では消せません**：Pi を乗っ取られると、Pi に置いた R2 の鍵も使われます。この鍵はバケットの中のファイルを読み書きできるので、何もしなければ DB とバックアップの両方を消され、記事と画像がどこにも残りません。そこで R2 のバケットロックで、restic が中身を置く場所（`config`、`keys/`、`data/`、`index/`、`snapshots/`）のファイルを、期限なしで消せず、上書きもできなくしています。ロックの決まりを変えられるのは、Cloudflare のアカウントにログインした人だけで、Pi の鍵では外せません。restic が実行のたびに作って消す目印（`locks/`）だけは、ロックしません。`backup-local-test.sh` が、バックアップを流してもロックする場所のファイルが 1 つも消えないことを確かめます
+- **暗号化のパスワードを変えても、前のパスワードで開けます**：restic はパスワードごとに鍵のファイルを `keys/` に置きます。ロックで古い鍵のファイルを消せないので、前のパスワードでもバックアップを開けます。前のパスワードが漏れて変えるときは、Cloudflare の画面で `keys/` のロックを一時的に外し、古い鍵のファイルを消してから、ロックを戻します
 
 ## Pi でのバックアップの設定
 
@@ -120,14 +121,26 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 
    Healthchecks.io の画面で、`homepage-backup` が緑になったことを確かめます
 
-5. **cron に登録する**：これまで利用者の cron で動かしていた `backup-db.sh` の行は消し（`crontab -e`）、root の cron（`sudo crontab -e`）に次の 2 行を足します。`<リポジトリの場所>` は、Pi で `cd ~/homepage && pwd` を実行して表示されたパスに置き換えます。例の `/home/pi` のままにすると、cron がスクリプトを見つけられずに失敗します（最初の設定で実際に起きました）
+5. **ロックをかける**：Cloudflare の画面で、R2 のバケット `homepage-backup` の Settings にある Bucket lock rules を開きます。次の 5 つのプレフィックスに、期限なし（Indefinite）の決まりを 1 つずつ足します。`locks/` は足しません
+
+   ```
+   config
+   keys/
+   data/
+   index/
+   snapshots/
+   ```
+
+   足したあとに `sudo scripts/backup-offsite.sh` をもう一度流し、成功することを確かめます
+
+6. **cron に登録する**：これまで利用者の cron で動かしていた `backup-db.sh` の行は消し（`crontab -e`）、root の cron（`sudo crontab -e`）に次の 2 行を足します。`<リポジトリの場所>` は、Pi で `cd ~/homepage && pwd` を実行して表示されたパスに置き換えます。例の `/home/pi` のままにすると、cron がスクリプトを見つけられずに失敗します（最初の設定で実際に起きました）
 
    ```
    30 3 * * * <リポジトリの場所>/scripts/backup-offsite.sh >> /var/log/homepage-backup.log 2>&1
    0 5 * * 0 <リポジトリの場所>/scripts/backup-verify.sh >> /var/log/homepage-backup.log 2>&1
    ```
 
-6. **毎月、復元の練習をする**：`sudo scripts/restore-drill.sh`。最後に「復元の練習に成功しました」と出れば成功です
+7. **毎月、復元の練習をする**：`sudo scripts/restore-drill.sh`。最後に「復元の練習に成功しました」と出れば成功です
 
 ## Pi が壊れたときの戻し方
 
@@ -150,7 +163,7 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 6. 画像をボリュームに戻します：`docker compose create backend-a` でボリューム `homepage_images` を作り、`docker run --rm -v homepage_images:/images -v /tmp/restore/backup/images:/from:ro alpine cp -a /from/. /images/` で写します
 7. 全体を起動します：`docker compose up -d`。`migrate` は、ダンプに入っている適用済みの記録を見て、何もしません
 
-この手順はまだ通しで試していません。step 7 で、空の環境に戻す練習として確かめます。
+この手順はまだ通しで試していません。公開の作業が終わったあとで、空の環境に戻す練習をして確かめます。
 
 ## Mac での確認
 

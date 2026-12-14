@@ -24,6 +24,4 @@ run_restic \
   --mount="$IMAGES_VOLUME:/backup/images:ro" \
   backup --host "$RESTIC_HOST" --tag daily /backup
 
-run_restic forget --host "$RESTIC_HOST" --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
-
 echo "$(date '+%F %T') off-site backup finished: $(basename "$dump") and volume $IMAGES_VOLUME"

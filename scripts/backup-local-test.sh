@@ -44,9 +44,21 @@ CONFIG
 chmod 600 "$work/backup.env"
 export BACKUP_ENV_FILE="$work/backup.env"
 
+locked_objects() {
+  docker run --rm --volume homepage-backup-test-s3-data:/data:ro alpine:3.23 \
+    sh -c 'cd /data/homepage-backup-test && find config keys data index snapshots -type f | sort'
+}
+
 "$root/scripts/backup-init.sh"
 "$root/scripts/backup-offsite.sh"
+locked_objects > "$work/before"
 "$root/scripts/backup-offsite.sh"
+locked_objects > "$work/after"
+if [[ -n "$(comm -23 "$work/before" "$work/after")" ]]; then
+  echo "バックアップが、R2 でロックする場所のファイルを消しました。ロックした R2 では失敗します" >&2
+  comm -23 "$work/before" "$work/after" >&2
+  exit 1
+fi
 "$root/scripts/backup-verify.sh"
 "$root/scripts/restore-drill.sh" | tee "$work/drill.log"
 grep -q 'image_rows=1 image_files=1 broken_images=0' "$work/drill.log"
