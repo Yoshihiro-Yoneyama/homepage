@@ -10,7 +10,7 @@ flowchart RL
     node["node-exporter<br/>Pi の /proc と /sys を読む<br/>:9100"]
   end
   subgraph store["集めて貯める"]
-    prometheus[("Prometheus<br/>30 秒ごとに取りに行き、<br/>15 日分を貯める")]
+    prometheus[("Prometheus<br/>30 秒ごとに取りに行き、<br/>7 日分を貯める")]
   end
   subgraph draw["問い合わせて描き、知らせる"]
     grafana["Grafana<br/>PromQL で問い合わせて<br/>ダッシュボードに描く"]
@@ -24,7 +24,7 @@ flowchart RL
   prometheus -->|"取りに行く"| node
   grafana -->|"PromQL"| prometheus
   mac -->|"SSH のポート転送で<br/>127.0.0.1:3000"| grafana
-  grafana -->|"知らせの規則に当たったとき<br/>（プロジェクションの停止、<br/>backend 2 台の停止、ディスクの空き不足）"| ntfy
+  grafana -->|"知らせの規則に当たったとき<br/>（プロジェクションの停止、<br/>backend 2 台の停止、ディスクの空き不足、<br/>SD カードへの書き込みの多さ）"| ntfy
   ntfy --> phone
 ```
 
@@ -57,7 +57,7 @@ Prometheus は相手から送ってもらわず、自分から取りに行きま
 |---|---|
 | `prometheus/prometheus.yml` | 数字を集める相手（backend 2 台、Traefik、node-exporter、Prometheus 自身）と間隔 |
 | `grafana/provisioning/datasources/prometheus.yml`、`loki.yml` | Grafana から Prometheus と Loki を読む設定 |
-| `loki/loki.yml` | ログの貯め方（ファイルに置き、15 日残す） |
+| `loki/loki.yml` | ログの貯め方（ファイルに置き、7 日残す） |
 | `alloy/config.alloy` | ログの集め方（どのファイルを読み、どの名前を付けて Loki に送るか） |
 | `grafana/provisioning/dashboards/dashboards.yml` | ダッシュボードをファイルから読む設定 |
 | `grafana/dashboards/homepage.json` | ダッシュボード「homepage」 |
@@ -66,17 +66,17 @@ Prometheus は相手から送ってもらわず、自分から取りに行きま
 | `grafana/provisioning/alerting/notification-policies.yml` | 知らせをまとめる間隔と、繰り返す間隔 |
 
 - **ダッシュボードはファイルで管理します**：画面から変えても保存できない設定（`allowUiUpdates: false`）にしています。変えるときは `homepage.json` を直してコミットします。Grafana のデータ（ボリューム `grafana-data`）が消えても、ダッシュボードは作り直せます
-- **数字は使い捨てです**：Prometheus のデータ（ボリューム `prometheus-data`）はバックアップしません。15 日か 1GB を超えた古いものから消えます
+- **数字は使い捨てです**：Prometheus のデータ（ボリューム `prometheus-data`）はバックアップしません。7 日か 1GB を超えた古いものから消えます
 
 ## ダッシュボードで見られるもの
 
 | 行 | パネル |
 |---|---|
 | サイト | backend-a、backend-b、Traefik が動いているか。ディスクの空き。Traefik が受けたリクエストの数（行き先とステータスごと）。API の応答の時間（平均と最大）。API の 4xx と 5xx の数。JVM のヒープ |
-| Raspberry Pi | CPU とメモリーの使用率、温度 |
+| Raspberry Pi | CPU とメモリーの使用率、温度、SD カードへの書き込み（直近 24 時間） |
 | ログ | backend の WARN と ERROR のログ。ふだんは出ないので、空なのが正常 |
 
-温度は Pi の温度センサー（`node_thermal_zone_temp`）から読みます。Mac で動かしたときは、仮想マシンにセンサーがないので空になります。
+温度は Pi の温度センサー（`node_thermal_zone_temp`）から読みます。SD カードへの書き込みは Pi の SD カード（`mmcblk0`）に書いた量を、直近 24 時間で足したものです。1GB を超えると黄色、2GB を超えると赤になります。Mac で動かしたときは、仮想マシンに温度センサーも SD カードもないので、どちらも空になります。
 
 ## 知らせ
 
@@ -85,6 +85,7 @@ Prometheus は相手から送ってもらわず、自分から取りに行きま
 | プロジェクションが止まった | `homepage_projection_halted` が 1 | 1 分続いたら |
 | backend が 2 台とも止まった | `up{job="backend"}` の合計が 0。数字がまったく取れないときも知らせる | 1 分続いたら |
 | ディスクの空きが少ない | ルート（`/`）の空きが 10% 未満 | 5 分続いたら |
+| SD カードへの書き込みが多い | 直近 24 時間の書き込みが 2GB を超えた | 1 時間続いたら |
 
 - **届け先は ntfy の公開サーバー（`https://ntfy.sh`）です**：Grafana がこのサーバーの決まったトピックに送り、スマホの ntfy のアプリがそのトピックを購読して受け取ります。題名は「異常：規則の名前」か「回復：規則の名前」、本文は何が起きたかと、することの 1 行です
 - **知らせの間隔**：同じ規則の知らせは 5 分ごとにまとめて送り、異常が続くあいだは 4 時間ごとに送り直します。回復の知らせもこの 5 分の区切りで届くので、直してから届くまで最大 5 分ほどかかります
@@ -98,7 +99,7 @@ Prometheus は相手から送ってもらわず、自分から取りに行きま
 flowchart LR
   containers["各コンテナのログのファイル<br/>/var/lib/docker/containers<br/>（10MB × 3 まで）"]
   alloy["Alloy<br/>プロジェクトとサービスの<br/>名前を付ける"]
-  loki[("Loki<br/>15 日分を貯める")]
+  loki[("Loki<br/>7 日分を貯める")]
   grafana["Grafana"]
 
   containers -->|"読み取り専用で読む"| alloy
@@ -109,7 +110,7 @@ flowchart LR
 - **ログの大きさに上限を付けます**：Docker のログは何もしないと増え続けて SD カードを埋めます。compose で、どのコンテナも 10MB のファイルを 3 つまで（`max-size`、`max-file`）にしています
 - **ログにプロジェクトとサービスの名前を付けます**：compose のログの設定（`labels`）で、Docker がログの 1 行ごとに、compose のプロジェクトとサービスの名前を書き込みます。Alloy はこれを読んで、`project` と `service` という名前を付けて Loki に送ります。名前の付いていないログ（このサイトのものではないコンテナのログ）は捨てます
 - **Docker のソケットは使いません**：Alloy はコンテナの一覧を Docker に問い合わせず、ログのファイルを読み取り専用で読むだけです。Traefik と同じく、乗っ取られたときに Pi 全体を操作されないようにするためです。ファイルは root の持ち物なので、Alloy は root で動かしますが、Linux の特権（capability）はすべて外し、ファイルシステムも読み取り専用にしています。自分の記録（どこまで読んだか）はボリューム `alloy-data` に置きます
-- **ログは 15 日残します**：Loki のデータ（ボリューム `loki-data`）もバックアップしません。古すぎるログは受け付けないので、入れたばかりのときは、古いログを断ったという記録が Alloy に少し出ます。害はありません
+- **ログは 7 日残します**：Loki のデータ（ボリューム `loki-data`）もバックアップしません。古すぎるログは受け付けないので、入れたばかりのときは、古いログを断ったという記録が Alloy に少し出ます。害はありません
 - **DB のログ**：DB のコンテナは `deploy.sh` では作り直さないので、ログの設定を変えたあとも、作り直すまでは前の設定のままです。名前が付かないので、Loki には届きません。DB のログも集めたいときは、`docker compose up -d --no-deps db` で作り直します（その間、サイトは止まります）
 
 ログは Grafana の左のメニューの Explore で、データソースに Loki を選んで探せます。
@@ -149,7 +150,8 @@ E2E（`e2e/`）は、立ち上げたあとに次を確かめます。
 - 外（Traefik）から `/actuator/prometheus` を開いても、数字が返らないこと
 - Grafana で、Prometheus を読めることと、ダッシュボードがあること
 - ログインしないと、Grafana がダッシュボードを返さないこと
-- Grafana が 3 つの知らせの規則を読み込み、どれも評価できること
+- Grafana が 4 つの知らせの規則を読み込み、どれも評価できること
+- Grafana が知らせの規則の状態をまとめて保存する設定で動いていること
 - Loki に、backend-a、backend-b、Traefik、web のログが集まっていること
 - 最後に、DB でプロジェクションを止めたことにすると、手元に立てた ntfy に「異常：プロジェクションが止まった」の知らせが届くこと
 

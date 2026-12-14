@@ -89,6 +89,22 @@ else
 fi
 unset -f docker
 
+check_env() { :; }
+drifted_services() { :; }
+show_plan() { :; }
+run_plan() { :; }
+remove_unused_images() { echo removed; }
+wait_until_healthy() { exit 1; }
+after_failure="$(apply_changes HEAD)" || true
+wait_until_healthy() { :; }
+after_success="$(apply_changes HEAD)"
+if [[ -z "$after_failure" && "$after_success" == removed ]]; then
+  echo "ok   古いイメージを消すのは、すべてのサービスが動いたあとだけ（失敗したときは調べられるように残す）"
+else
+  echo "FAIL 古いイメージを消す時機: 失敗のとき [$after_failure]、成功のとき [$after_success]" >&2
+  failures=$((failures + 1))
+fi
+
 if (( failures > 0 )); then
   exit 1
 fi

@@ -47,9 +47,11 @@ services:
       - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
     healthcheck:
       test: ["CMD", "traefik", "healthcheck", "--ping"]
-      interval: 10s
+      interval: 60s
       timeout: 5s
       retries: 3
+      start_period: 60s
+      start_interval: 5s
     depends_on:
       - web
     read_only: true
@@ -95,16 +97,18 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
-      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.time=7d
       - --storage.tsdb.retention.size=1GB
     volumes:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:9090/-/ready"]
-      interval: 10s
+      interval: 60s
       timeout: 5s
-      retries: 6
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -140,6 +144,7 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_FEATURE_TOGGLES_ENABLE: alertingSaveStatePeriodic
       NTFY_SERVER: ${NTFY_SERVER:-https://ntfy.sh}
       NTFY_TOPIC: ${NTFY_TOPIC:-}
     volumes:
@@ -148,9 +153,11 @@ services:
       - grafana-data:/var/lib/grafana
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3000/api/health"]
-      interval: 10s
+      interval: 60s
       timeout: 5s
-      retries: 6
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
     depends_on:
       - prometheus
     cap_drop: [ALL]
@@ -205,9 +212,11 @@ services:
       - db-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 5s
+      interval: 30s
       timeout: 5s
-      retries: 10
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
 
 volumes:
   db-data:

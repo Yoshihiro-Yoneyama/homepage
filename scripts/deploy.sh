@@ -139,6 +139,12 @@ wait_until_healthy() {
   done
 }
 
+remove_unused_images() {
+  echo "$(date '+%F %T') 使わなくなったイメージと、7 日より古いビルドのキャッシュを消す"
+  docker image prune --force
+  docker builder prune --force --filter until=168h
+}
+
 show_plan() {
   local changed="$1" drifted="$2" action
   if [[ -z "$changed" ]]; then
@@ -173,6 +179,7 @@ apply_changes() {
   show_plan "$changed" "$drifted"
   run_plan "$changed" "$drifted"
   wait_until_healthy
+  remove_unused_images
 }
 
 main() {

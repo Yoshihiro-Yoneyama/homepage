@@ -90,3 +90,31 @@ groups:
                 - evaluator:
                     type: lt
                     params: [0.1]
+      - uid: sd-writes-high
+        title: SD カードへの書き込みが多い
+        condition: C
+        for: 1h
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: Pi の SD カードへの書き込みが、直近 24 時間で 2GB を超えました。何が書き込んでいるかを確かめてください
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'sum(increase(node_disk_written_bytes_total{device="mmcblk0"}[1d]))'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [2000000000]
