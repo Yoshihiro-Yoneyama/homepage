@@ -39,7 +39,7 @@ roll_back() {
 }
 
 docker compose build backend-a
-docker compose run --rm migrate
+docker compose run --rm --no-deps migrate
 
 replaced=()
 for backend in backend-a backend-b; do
