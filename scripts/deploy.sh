@@ -92,12 +92,15 @@ run_action() {
 }
 
 check_env() {
-  local key missing=()
+  local key missing=() required=("${REQUIRED_ENV[@]}")
   if [[ ! -f "$ENV_FILE" ]]; then
     echo "$ENV_FILE がありません。リポジトリの直下に作ってください（docs/raspberry-pi.md の「動かし方」）" >&2
     exit 1
   fi
-  for key in "${REQUIRED_ENV[@]}"; do
+  if grep -qE '^COMPOSE_PROFILES=([^#]*,)?public(,|$)' "$ENV_FILE"; then
+    required+=(CLOUDFLARE_TUNNEL_TOKEN)
+  fi
+  for key in "${required[@]}"; do
     grep -qE "^${key}=.+" "$ENV_FILE" || missing+=("$key")
   done
   if (( ${#missing[@]} > 0 )); then

@@ -91,6 +91,27 @@ else
 fi
 unset -f docker
 
+expect_env() {
+  local name="$1" content="$2" expected="$3" file actual
+  file="$(mktemp)"
+  printf '%s\n' "$content" > "$file"
+  chmod 600 "$file"
+  actual="$( (ENV_FILE="$file"; check_env) 2>&1 && echo ok || true)"
+  rm -f "$file"
+  if [[ "$actual" == *"$expected"* ]]; then
+    echo "ok   $name"
+  else
+    echo "FAIL $name: expected [$expected], got [$actual]" >&2
+    failures=$((failures + 1))
+  fi
+}
+
+base_env=$'POSTGRES_DB=d\nPOSTGRES_USER=u\nPOSTGRES_PASSWORD=p\nGRAFANA_ADMIN_PASSWORD=g\nNTFY_TOPIC=t'
+expect_env "公開しないときは、トンネルの鍵がなくてよい" "$base_env" "ok"
+expect_env "公開するときは、トンネルの鍵がないと止まる" "$base_env"$'\nCOMPOSE_PROFILES=public' "CLOUDFLARE_TUNNEL_TOKEN"
+expect_env "ほかの profile と並べても、公開と分かる" "$base_env"$'\nCOMPOSE_PROFILES=debug,public' "CLOUDFLARE_TUNNEL_TOKEN"
+expect_env "公開するときに鍵があれば進む" "$base_env"$'\nCOMPOSE_PROFILES=public\nCLOUDFLARE_TUNNEL_TOKEN=x' "ok"
+
 check_env() { :; }
 drifted_services() { :; }
 show_plan() { :; }

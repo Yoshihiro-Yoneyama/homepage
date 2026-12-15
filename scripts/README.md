@@ -69,6 +69,7 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 | `backup-verify.sh` | R2 の中身の一部を読み、暗号とハッシュを検査する |
 | `restore-drill.sh` | 復元の練習。動いているサイトには触れない |
 | `backup.env.example` | `/etc/homepage/backup.env` の見本 |
+| `homepage-backup.logrotate` | バックアップのログを月ごとに回す設定。`/etc/logrotate.d/` に置く |
 | `backup-local-test.sh` | Mac の上で、ここまでの全部を通しで確かめる |
 | `deploy.sh` | 取り込んで、変わったものだけを入れ替える（上の節） |
 | `deploy-test.sh` | `deploy.sh` の判断を確かめる |
@@ -140,7 +141,16 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
    0 5 * * 0 <リポジトリの場所>/scripts/backup-verify.sh >> /var/log/homepage-backup.log 2>&1
    ```
 
-7. **毎月、復元の練習をする**：`sudo scripts/restore-drill.sh`。最後に「復元の練習に成功しました」と出れば成功です
+7. **ログを回す**：cron が書き足す `/var/log/homepage-backup.log` は、何もしないと増え続けます。logrotate で月ごとに新しいファイルに替え、古いものは圧縮して 12 か月分だけ残します
+
+   ```shell
+   sudo install -m 644 scripts/homepage-backup.logrotate /etc/logrotate.d/homepage-backup
+   sudo logrotate --debug /etc/logrotate.d/homepage-backup
+   ```
+
+   2 行目は設定を読めるかを試すだけで、ファイルは動かしません。エラーが出なければ、Pi OS が毎日動かす logrotate が、月が替わったあとに回します
+
+8. **毎月、復元の練習をする**：`sudo scripts/restore-drill.sh`。最後に「復元の練習に成功しました」と出れば成功です
 
 ## Pi が壊れたときの戻し方
 
