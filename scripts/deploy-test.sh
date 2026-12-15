@@ -43,6 +43,8 @@ run_action() {
   ran+=("$1")
 }
 describe() { :; }
+# run_plan は deploy.sh で定義済み。下で apply_changes を確かめるために差し替えているのを、後で定義していると誤って判定される。
+# shellcheck disable=SC2218
 run_plan $'backend/build.gradle.kts\nfrontend/package.json\nmonitoring/grafana/dashboards/homepage.json' > /dev/null < /dev/null
 if [[ "${ran[*]}" == "rolling-update build-web recreate-grafana start-services" ]]; then
   echo "ok   入れ替えの途中で標準入力を読むコマンドがあっても、すべての手順を実行する"
