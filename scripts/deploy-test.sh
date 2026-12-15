@@ -96,7 +96,7 @@ expect_env() {
   file="$(mktemp)"
   printf '%s\n' "$content" > "$file"
   chmod 600 "$file"
-  actual="$( (ENV_FILE="$file"; check_env) 2>&1 && echo ok || true)"
+  actual="$(if (ENV_FILE="$file"; check_env) 2>&1; then echo ok; fi)"
   rm -f "$file"
   if [[ "$actual" == *"$expected"* ]]; then
     echo "ok   $name"
