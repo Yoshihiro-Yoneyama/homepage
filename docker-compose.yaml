@@ -180,6 +180,7 @@ services:
 
   loki:
     image: grafana/loki:3.7.11
+    profiles: [logs]
     command: ["-config.file=/etc/loki/loki.yml"]
     logging: *logging
     volumes:
@@ -192,6 +193,7 @@ services:
 
   alloy:
     image: grafana/alloy:v1.22.0
+    profiles: [logs]
     command:
       - run
       - --server.http.listen-addr=127.0.0.1:12345

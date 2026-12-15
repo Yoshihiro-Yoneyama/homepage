@@ -37,8 +37,8 @@ describe() {
     recreate-traefik) echo "Traefik の設定を読み直す: docker compose up -d --no-deps --force-recreate traefik" ;;
     recreate-prometheus) echo "Prometheus の設定を読み直す: docker compose up -d --no-deps --force-recreate prometheus" ;;
     recreate-grafana) echo "Grafana の設定を読み直す: docker compose up -d --no-deps --force-recreate grafana" ;;
-    recreate-loki) echo "Loki の設定を読み直す: docker compose up -d --no-deps --force-recreate loki" ;;
-    recreate-alloy) echo "Alloy の設定を読み直す: docker compose up -d --no-deps --force-recreate alloy" ;;
+    recreate-loki) echo "Loki が動いていれば、設定を読み直す: docker compose up -d --no-deps --force-recreate loki" ;;
+    recreate-alloy) echo "Alloy が動いていれば、設定を読み直す: docker compose up -d --no-deps --force-recreate alloy" ;;
     start-services) echo "止まっているサービスと新しいサービスを起動する（DB と backend は除く）: docker compose up -d --no-deps <サービス>" ;;
   esac
 }
@@ -74,6 +74,14 @@ other_services() {
   done
 }
 
+recreate_if_running() {
+  if [[ -n "$(docker compose ps --status running --quiet "$1" < /dev/null)" ]]; then
+    docker compose up -d --no-deps --force-recreate "$1"
+  else
+    echo "$1 は止まっているので、作り直しません。次に起動したときに、新しい設定を読みます"
+  fi
+}
+
 run_action() {
   case "$1" in
     rolling-update) scripts/rolling-update.sh ;;
@@ -81,8 +89,8 @@ run_action() {
     recreate-traefik) docker compose up -d --no-deps --force-recreate traefik ;;
     recreate-prometheus) docker compose up -d --no-deps --force-recreate prometheus ;;
     recreate-grafana) docker compose up -d --no-deps --force-recreate grafana ;;
-    recreate-loki) docker compose up -d --no-deps --force-recreate loki ;;
-    recreate-alloy) docker compose up -d --no-deps --force-recreate alloy ;;
+    recreate-loki) recreate_if_running loki ;;
+    recreate-alloy) recreate_if_running alloy ;;
     start-services)
       local services=() service
       while IFS= read -r service; do services+=("$service"); done < <(other_services)

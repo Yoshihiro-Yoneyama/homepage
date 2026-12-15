@@ -7,6 +7,7 @@ project=homepage-e2e
 compose=(docker compose -p "$project" -f "$root/docker-compose.yaml" -f compose.e2e.yaml --project-directory "$root" --env-file /dev/null)
 
 export COMPOSE_BAKE=false
+export COMPOSE_PROFILES=logs
 export E2E_HTTP_PORT="${E2E_HTTP_PORT:-18080}"
 export POSTGRES_DB=homepage
 export POSTGRES_USER=homepage

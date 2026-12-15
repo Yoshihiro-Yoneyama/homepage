@@ -11,6 +11,7 @@ gateway=homepage-backup-test-s3
 access="test-$(openssl rand -hex 4)"
 secret="$(openssl rand -hex 16)"
 export COMPOSE_PROJECT_NAME=homepage-e2e
+export COMPOSE_PROFILES=logs
 
 cleanup() {
   docker rm --force "$gateway" > /dev/null 2>&1 || true

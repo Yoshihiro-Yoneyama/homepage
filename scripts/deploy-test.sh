@@ -112,6 +112,21 @@ expect_env "公開するときは、トンネルの鍵がないと止まる" "$b
 expect_env "ほかの profile と並べても、公開と分かる" "$base_env"$'\nCOMPOSE_PROFILES=debug,public' "CLOUDFLARE_TUNNEL_TOKEN"
 expect_env "公開するときに鍵があれば進む" "$base_env"$'\nCOMPOSE_PROFILES=public\nCLOUDFLARE_TUNNEL_TOKEN=x' "ok"
 
+docker() {
+  case "$*" in
+    "compose ps --status running --quiet loki") cat > /dev/null; echo container-loki ;;
+    "compose ps --status running --quiet alloy") cat > /dev/null ;;
+    "compose up -d --no-deps --force-recreate "*) echo "recreated ${!#}" ;;
+  esac
+}
+if [[ "$(recreate_if_running loki)" == "recreated loki" && "$(recreate_if_running alloy)" == *"止まっているので"* ]]; then
+  echo "ok   ログの仕組みは、動いているときだけ作り直す（止めているものを起動しない）"
+else
+  echo "FAIL ログの仕組みの作り直し: loki [$(recreate_if_running loki)]、alloy [$(recreate_if_running alloy)]" >&2
+  failures=$((failures + 1))
+fi
+unset -f docker
+
 check_env() { :; }
 drifted_services() { :; }
 show_plan() { :; }
