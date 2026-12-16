@@ -40,6 +40,7 @@ Cloudflare の画面は、Cloudflare 全体のメニューの中に Zero Trust �
 4. **Pi で起動する**：`.env` に `COMPOSE_PROFILES=public` と `CLOUDFLARE_TUNNEL_TOKEN=<鍵>` を `nano` で書き（`echo` で書くと、シェルの履歴に鍵が残ります）、`scripts/deploy.sh` を実行します。`docker compose logs cloudflared` に `Registered tunnel connection` が 4 行出れば、つながっています
 
 - **鍵を持つ人はこのトンネルを名乗れます**：自分の機械でこのトンネルを動かし、読者のリクエストを受け取れてしまいます。ファイルやチャットに貼らないでください。漏れたときは、トンネルの **Overview** の **Tunnel token** で **Rotate token** を押して作り直し、`.env` を書き換えます（公式文書の名前）。古い鍵では新しくつなげなくなります
+- **Traefik は Pi の中からしか開けません**：compose で、Traefik のポート（8080）を `127.0.0.1` だけに出しています。家の中のほかの機械からも開けると、Cloudflare を通らずにサイトに届きます。Access も通らないので、家のネットワークにつながった機械が乗っ取られたときに、そこから管理画面のログインを試せてしまいます。Pi でファイアウォール（ufw など）を設定しても、Docker が開けたポートはその手前で通るので、防げません。Pi の上で確かめるときは `curl http://localhost:8080/api/posts`、Mac から確かめるときは `ssh -N -L 8080:localhost:8080 <ユーザー名>@<つなぎ先>` でつないで `http://localhost:8080` を開きます
 - **Mac と E2E では動きません**：cloudflared は compose の profile `public` を付けたときだけ動きます。鍵を書き忘れると、`scripts/deploy.sh` は何を足すかを表示して止まります
 
 ## 管理画面を守る（Access）
