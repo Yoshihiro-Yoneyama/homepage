@@ -29,7 +29,7 @@ docker compose ps        # backend-a と backend-b と traefik が healthy、web
 - `.env` には DB の設定と、最初の管理者（`ADMIN_LOGIN_ID`、`ADMIN_PASSWORD_HASH`）を書きます。書き方は [backend/docs/api.md](../backend/docs/api.md) の「最初の管理者」にあります
 - `.env` には Grafana の管理者のパスワード（`GRAFANA_ADMIN_PASSWORD`）も書きます。`openssl rand -base64 24` で作り、パスワード管理アプリに控えます。書かないと、Grafana だけが起動しません（[monitoring/README.md](../monitoring/README.md)）
 - `.env` には、知らせを受け取る ntfy のトピックの名前（`NTFY_TOPIC`）も書きます。`echo "NTFY_TOPIC=homepage-$(openssl rand -hex 16)" >> .env` で作り、スマホの ntfy のアプリで同じ名前を購読します。名前を知っている人は誰でも読み書きできるので、Git には入れません。書かないと、Grafana は起動しません
-- 公開するときは、`.env` に `COMPOSE_PROFILES=public` と、Cloudflare Tunnel の鍵（`CLOUDFLARE_TUNNEL_TOKEN`）を書きます。`public` があるときだけ、Cloudflare へつなぐ cloudflared のコンテナが起動します。鍵がないと、`scripts/deploy.sh` は何を足すかを表示して止まります。鍵は Git に入れず、パスワード管理アプリに控えます
+- 公開するときは、`.env` に `COMPOSE_PROFILES=public` と、Cloudflare Tunnel の鍵（`CLOUDFLARE_TUNNEL_TOKEN`）を書きます。`public` があるときだけ、Cloudflare へつなぐ cloudflared のコンテナが起動します。鍵がないと、`scripts/deploy.sh` は何を足すかを表示して止まります。鍵は Git に入れず、パスワード管理アプリに控えます。Cloudflare 側の設定は [cloudflare.md](cloudflare.md) にあります
 
 ## コンテナを止めたままにしない
 
@@ -92,15 +92,19 @@ systemctl list-timers 'apt-daily*'
 - **ファイル名を `52` で始める理由**：既定の設定（`50unattended-upgrades`）より後に読ませて、こちらの値を効かせるためです。効いている値は `apt-config dump | grep Automatic-Reboot` で確かめられます
 - **動いたあとの確かめ方**：更新の記録は `/var/log/unattended-upgrades/unattended-upgrades.log`、最後に起動した時刻は `uptime -s` で分かります
 
-## HTTPS で公開するまでの管理画面
+## 管理画面と Grafana の開き方
 
-セッションの Cookie に `Secure` を付けているので、ブラウザは HTTPS か `localhost` のときしか Cookie を送りません。Pi の IP アドレスで管理画面を開くと、ログインしてもすぐにログイン画面に戻されます。公開（HTTPS）までは Mac から SSH のポート転送で `localhost` として開きます。
+管理画面は公開したアドレスの `https://<ドメイン>/admin` で開きます。Cloudflare Access のメールの数字を入れてから、サイトのパスワードでログインします（[cloudflare.md](cloudflare.md)）。
+
+セッションの Cookie に `Secure` を付けているので、ブラウザは HTTPS か `localhost` のときしか Cookie を送りません。Pi の IP アドレスで管理画面を開くと、ログインしてもすぐにログイン画面に戻されます。
+
+Grafana は外に出していないので、Mac から SSH のポート転送でつなぎます。
 
 ```shell
-ssh -N -L 8080:localhost:8080 <ユーザー名>@<つなぎ先>
+ssh -N -L 3000:localhost:3000 <ユーザー名>@<つなぎ先>
 ```
 
-つないだまま、Mac のブラウザで `http://localhost:8080/admin` を開きます。Grafana も同じように、`ssh -N -L 3000:localhost:3000 <ユーザー名>@<つなぎ先>` でつないで `http://localhost:3000` を開きます。
+つないだまま、Mac のブラウザで `http://localhost:3000` を開きます。
 
 ## バックアップ
 

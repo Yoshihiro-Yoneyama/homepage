@@ -7,8 +7,10 @@ Raspberry Pi 5 の上で動かす、個人のホームページ（ブログと�
 ```mermaid
 flowchart LR
   user["ブラウザ"]
+  cloudflare["Cloudflare<br/>HTTPS、管理画面の Access"]
 
   subgraph pi["Raspberry Pi 5（Docker Compose）"]
+    cloudflared["cloudflared<br/>トンネルを張る"]
     traefik["Traefik<br/>入口、振り分け、回数制限"]
     web["web（nginx）<br/>画面と画像を配る"]
     subgraph backend["backend（Spring Boot）"]
@@ -25,7 +27,9 @@ flowchart LR
   r2[("Cloudflare R2")]
   hc["Healthchecks.io"]
 
-  user -->|":8080"| traefik
+  user -->|"HTTPS"| cloudflare
+  cloudflare -->|"トンネル<br/>（Pi から張ったもの）"| cloudflared
+  cloudflared --> traefik
   traefik -->|"/api/"| backend
   traefik -->|"それ以外"| web
   backend --> db
@@ -40,7 +44,7 @@ flowchart LR
 ```
 
 - backend は 2 台で、Traefik が振り分けます。1 台ずつ入れ替えるので、backend を更新するときもサイトは止まりません（[traefik/README.md](traefik/README.md)）
-- 公開したあとは、ブラウザと Traefik の間に Cloudflare Tunnel が入ります
+- 読者のリクエストは Cloudflare から、Pi の cloudflared がつないだトンネルを通って届きます。家のルーターのポートは開けていません（[docs/cloudflare.md](docs/cloudflare.md)）
 - バックアップは毎晩 3:30 に動きます（[scripts/README.md](scripts/README.md)）
 
 ## どこを読むか
@@ -55,6 +59,7 @@ flowchart LR
 | [monitoring/](monitoring/README.md) | 動きを数字とログで集めて見て、おかしければスマホに知らせる（Prometheus、Loki、Grafana、ntfy） | Pi の調子を見る人 |
 | [scripts/](scripts/README.md) | バックアップと復元 | バックアップを触る人、Pi を作り直す人 |
 | [docs/raspberry-pi.md](docs/raspberry-pi.md) | Pi の設定（SSH、自動更新、動かし方） | Pi を作り直す人 |
+| [docs/cloudflare.md](docs/cloudflare.md) | 公開のための Cloudflare の設定（トンネル、Access、HTTPS、外からの死活監視） | 公開の設定を変える人、Pi を作り直す人 |
 | `migration/sql/` | DB のマイグレーション（Flyway） | DB の形を変える人 |
 | `api/openapi.json` | API の仕様書。backend のテストが作り、frontend が型を作る | API を変える人 |
 

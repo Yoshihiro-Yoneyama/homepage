@@ -27,7 +27,7 @@
 | `Cross-Origin-Opener-Policy` | `same-origin` | ほかのサイトが開いたウィンドウから、このページを操作させない |
 
 - **`add_header_inherit merge`**：nginx は location の中で `add_header` を書くと、server に書いた `add_header` を引き継がなくなります。画像やアセットの location では `Cache-Control` を足すので、そのままではセキュリティのヘッダーが消えます。nginx 1.29.3 からの `add_header_inherit merge` で、server のヘッダーも引き継ぎます。`/errors/429` の location では `add_header_inherit off` にします
-- **HSTS はまだ付けません**：HTTPS で公開するとき（5c-3）に、Cloudflare で付けます
+- **HSTS は Cloudflare で付けます**：nginx では付けません。値と理由は [docs/cloudflare.md](../docs/cloudflare.md) の「HTTPS の設定」にあります
 
 ## CSP
 
