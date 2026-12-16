@@ -214,11 +214,10 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
    export BACKUP_ENV_FILE=<作業用の場所>/secrets/backup.env
    ```
 
-手順の中では次の 3 か所を変えます。
+手順の中では次の 2 か所を変えます。
 
 - **`sudo` を付けません**：`secrets/` のファイルも取り出したファイルも自分のものだからです。4 は同じコマンドを `bash -c '…'` で、5 は `sudo cat` の代わりに `< <取り出す先>/backup/db/homepage.dump` で、8 は `rm -rf <取り出す先>` で動かします。`sudo` を付けると、`export` した `BACKUP_ENV_FILE` が root に渡りません
 - **restic に `--no-lock` を付けます**：restic は作業中の印をリポジトリに書きます。読むだけの鍵では書けないので、`unable to create lock in backend: … Access Denied` で止まります。印を書かずに読むよう、`run_restic --mount=<取り出す先>:/restore --no-lock restore latest --host homepage --target /restore` とします。Pi の本物の鍵で戻すときは要りません
-- **Mac では、取り出す先を `/tmp` にしません**：Rancher Desktop の Docker は `/tmp` を共有しないので、ホームの下の場所にします
 
 最後に、Pi と練習の環境で同じものを数え、比べます。練習の環境では、ボリュームの名前を `homepage-restore_images` に替えます。
 
@@ -236,8 +235,3 @@ scripts/backup-local-test.sh
 ```
 
 R2 の代わりに、S3 互換の versitygw（`versity/versitygw:v1.11.0`）を手元に立てます。E2E の環境（記事 1 件と画像 1 枚）を残したまま、初回の準備、毎日のバックアップを 2 回、毎週の検査、復元の練習の順に流し、画像が 1 枚戻って壊れていないことを確認してから、全部を片付けます。鍵とパスワードは、そのたびにランダムに作ります。
-
-## つまずいたこと
-
-- **MinIO は使えません**：Docker Hub での配布が終わっていたので、確認用の S3 には versitygw を使っています
-- **macOS の bash 3.2**：`set -u` のもとで空の配列を `"${array[@]}"` で展開すると、エラーになります。`${array[@]+"${array[@]}"}` と書きます（Pi の bash 5 では起きません）

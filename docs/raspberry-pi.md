@@ -25,7 +25,7 @@ docker compose ps
 - **`docker compose ps` の見方**：backend-a、backend-b、traefik、db、prometheus、grafana が `healthy`、web と node-exporter が `Up`、migrate が `Exited (0)` なら動いています。`COMPOSE_PROFILES=public` のときは cloudflared も `Up` です。Loki と Alloy は、ふだんは出てきません（[monitoring/README.md](../monitoring/README.md) の「ログ」）
 - **`IMAGE` が `sha256:…` で `CREATED` が古いとき**：コンテナが新しいイメージで再作成されていません。もう一度 `docker compose up -d --build` を実行します
 - **2 回目からは `scripts/deploy.sh` を使います**：`docker compose up -d --build` で全体を再作成すると、2 台の backend が同時に再作成され、サイトが止まるためです。使い方は [scripts/README.md](../scripts/README.md) の「取り込みと入れ替え」にあります
-- **`COMPOSE_BAKE=false`**：ビルドが終わったあとに止まる不具合を避けるためです（[e2e/README.md](../e2e/README.md) の「つまずいたこと」）
+- **`COMPOSE_BAKE=false`**：Compose がビルドを `docker buildx bake` に任せると、ビルドが終わったあとに進まなくなることがあるため、bake を使わずにビルドします
 
 ### `.env` に書く値
 

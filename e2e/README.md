@@ -55,8 +55,3 @@ GitHub Actions の `e2e` ワークフロー（`.github/workflows/e2e.yml`）で�
 - **backend の起動を待ちます**：`docker-compose.yaml` の backend のヘルスチェック（Actuator の health）が成功するまで、`docker compose up --wait` が待ちます
 - **Chromium だけで確認します**：セッションの Cookie には `Secure` が付いています。`http://localhost` は、Chromium では安全な接続として扱われるので、Cookie が送られます
 - **Playwright は別の package にしています**：画面の依存（`frontend/`）にブラウザの自動操作を混ぜないためです。Playwright の版は、ブラウザの版と結び付くので固定しています
-
-## つまずいたこと
-
-- **前回の残り**：`E2E_KEEP=1` で残したボリュームには、前回のランダムな DB のパスワードが残っています。そのまま立ち上げると、Flyway が接続できずに止まります。`scripts/run.sh` は、始める前に `down --volumes` で片付けます
-- **Compose の bake を使うと、止まることがあります**：Docker Compose 2.37 は、イメージのビルドを `docker buildx bake` に任せます。この環境（Rancher Desktop、BuildKit 0.16）では、ビルドが数秒で終わったあとも bake が終了せず、進まなくなることがあります。`scripts/run.sh` は `COMPOSE_BAKE=false` で、bake を使わない経路でビルドします

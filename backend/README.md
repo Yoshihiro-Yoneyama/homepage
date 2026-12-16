@@ -47,7 +47,6 @@ DB のポートは `127.0.0.1:5432` だけに出します。手元の DB のク�
 - テストは Testcontainers で PostgreSQL を起動するので、Docker が必要です
 - PostgreSQL のイメージは、ルートの `docker-compose.yaml` の `db` から読み取ります。バージョンは compose の 1 か所だけで管理し、本番とテストをそろえます
 - テスト用の DB には、Flyway が `migration/sql` を適用します（Flyway の依存はテストだけにあります）
-- Rancher Desktop（VZ）では、`TESTCONTAINERS_HOST_OVERRIDE` に VM のアドレスを設定する必要があります。IntelliJ から実行するときは、実行設定のテンプレートの環境変数に設定します
 
 ## 動かすときの設定
 
