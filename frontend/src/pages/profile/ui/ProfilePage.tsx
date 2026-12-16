@@ -8,7 +8,7 @@ export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
   if (profile === null) {
     return (
       <div className={styles.profile}>
-        <h1 className={styles.name}>自己紹介</h1>
+        <h1 className={styles.name}>Profile</h1>
         <p className={styles.status}>自己紹介はまだありません</p>
       </div>
     );

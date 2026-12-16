@@ -1,1 +1,1 @@
-export const SITE_NAME = "yoneyama.dev";
+export const SITE_NAME = "Yoshihiro Yoneyama";
