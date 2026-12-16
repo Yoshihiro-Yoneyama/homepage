@@ -173,7 +173,57 @@ Pi で動かす DB と画像を、毎日 Pi の外（Cloudflare R2）へ暗号�
 6. 画像をボリュームに戻します：`docker compose create backend-a` でボリューム `homepage_images` を作り、`docker run --rm -v homepage_images:/images -v /tmp/restore/backup/images:/from:ro alpine cp -a /from/. /images/` で写します
 7. 全体を起動します：`docker compose up -d`。`migrate` は、ダンプに入っている適用済みの記録を見て、何もしません
 
-この手順はまだ通しで試していません。公開の作業が終わったあとで、空の環境に戻す練習をして確かめます。
+この手順は Mac の上の空の環境で通しで確かめました（次の節）。
+
+### 空の環境に戻す練習
+
+毎月の `restore-drill.sh` は DB のダンプを使い捨ての DB に戻すだけです。Pi ごと失ったときに、リポジトリと控えのパスワードと R2 だけからサイトを立て直せるかは確かめられません。そこで、Mac の上の空の環境で、上の手順を通して流します。
+
+練習では次のことに気をつけます。本番のサイトとバックアップを壊さないためです。
+
+| 気をつけること | 理由 |
+|---|---|
+| R2 の鍵は、`homepage-backup` を読むだけのもの（Object Read only）を新しく作り、終わったら消す。R2 の画面の Account Details にある API Tokens から作る | 練習で R2 に書き込んだり、消したりしないため |
+| `.env` に `COMPOSE_PROFILES=public` を書かない | cloudflared が Mac でも動くと、読者のリクエストの一部が Mac に流れる |
+| `NTFY_TOPIC` は本番と別の名前にする | 練習の Grafana の知らせが、スマホに届かないようにする |
+| 別のプロジェクト名と、別のポートで動かす | 手元の開発の環境とぶつからないようにする |
+
+1. 作業用の場所に、リポジトリを新しく clone し、`.env` を作ります
+2. 同じ場所の `secrets/` に、`backup.env`（読むだけの鍵を書く）と `restic-password` を、どちらも 600 で作ります
+3. ポートを変える上書きファイル `compose.restore.yaml` を、リポジトリの外に作ります
+
+   ```yaml
+   services:
+     traefik:
+       ports: !override
+         - "127.0.0.1:18200:80"
+     grafana:
+       ports: !override
+         - "127.0.0.1:13200:3000"
+     db:
+       ports: !reset []
+   ```
+
+4. リポジトリの中で、次を設定してから、上の 3〜7 を流します。ボリュームの名前は `homepage_images` ではなく `homepage-restore_images` になります
+
+   ```shell
+   export COMPOSE_PROJECT_NAME=homepage-restore COMPOSE_FILE=docker-compose.yaml:../compose.restore.yaml
+   export BACKUP_ENV_FILE=<作業用の場所>/secrets/backup.env
+   ```
+
+手順の中では次の 2 か所を変えます。
+
+- **restic に `--no-lock` を付けます**：restic は作業中の印をリポジトリに書きます。読むだけの鍵では書けないので、`unable to create lock in backend: … Access Denied` で止まります。印を書かずに読むよう、`run_restic --mount=<取り出す先>:/restore --no-lock restore latest --host homepage --target /restore` とします。Pi の本物の鍵で戻すときは要りません
+- **Mac では、取り出す先を `/tmp` にしません**：Rancher Desktop の Docker は `/tmp` を共有しないので、ホームの下の場所にします
+
+最後に、Pi と練習の環境で同じものを数え、比べます。練習の環境では、ボリュームの名前を `homepage-restore_images` に替えます。
+
+```shell
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "select count(*) from homepage_command.events" -c "select count(*) from homepage_image.images"'
+docker run --rm -v homepage_images:/images:ro alpine sh -c 'cd /images && sha256sum *'
+```
+
+イベントと画像の行の数、画像の SHA-256 が同じなら、戻せています。記事の一覧はイベントから作り直されるので、管理画面で記事が見えることも確かめます。2026 年 12 月 16 日の練習では、画像を 1 枚貼った下書きの記事で、どれも同じでした。下書きは公開の一覧に出ず、`migrate` は「up to date」と表示して何もしませんでした。
 
 ## Mac での確認
 
