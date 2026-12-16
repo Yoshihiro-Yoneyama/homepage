@@ -1,8 +1,8 @@
 # homepage-e2e
 
-本番と同じ構成（Traefik、nginx、backend 2 台、PostgreSQL、Flyway）を Docker Compose で立ち上げ、ブラウザで通しの動きを 1 本確かめます。部品ごとの確認は、frontend の Vitest と backend のテストが受け持ちます。
+本番と同じ `docker-compose.yaml` で全体を立ち上げ、ブラウザで通しの動作を 1 本確認します。動かすのは、cloudflared を除く本番のコンテナすべて（Traefik、nginx、backend 2 台、PostgreSQL、Flyway、Prometheus、node-exporter、Grafana、profile `logs` の Loki と Alloy）と、通知の届け先として手元に立てる ntfy です。部品ごとの確認は、frontend の Vitest と backend のテストが受け持ちます。
 
-## 確かめること
+## 確認すること
 
 `tests/blog.spec.ts` の 1 本です。
 
@@ -15,10 +15,15 @@
 7. 画面にセキュリティのヘッダーが付き、CSP に止められた読み込みがない（途中で開いたどの画面でも）
 8. ログアウトすると、管理画面はまたログインを求める
 9. ログインを続けて試すと、Traefik が 429（`TOO_MANY_REQUESTS`）で止める
-10. 立ち上げたあと、Prometheus が 5 つの相手すべてから数字を集めていること、外から `/actuator/prometheus` の数字が見えないこと、Grafana がログインを求め、ダッシュボードと 4 つの知らせの規則を持ち、規則の状態をまとめて保存する設定で動いていること（`scripts/run.sh` が確かめる。[monitoring/README.md](../monitoring/README.md)）
-11. Playwright のテストのあと、4 つの並んだ流れで 0.1 秒ごとに `/api/posts` を呼び続けながら `scripts/rolling-update.sh` で backend を 1 台ずつ入れ替え、すべて 200 であること（`scripts/run.sh` が確かめる）。1 本だけでは、Traefik の振り分けの順番がずれず、止まる台に当たる失敗を見逃すので、同時に送ります
-12. 起動するとすぐ終了する backend のイメージで入れ替え、`backend-a` で失敗する場面と `backend-b` で失敗する場面の両方で、2 台とも前のイメージに戻り、その間の一覧がすべて 200 であること（`scripts/run.sh` が確かめる）
-13. 最後に、DB でプロジェクションを止めたことにし、手元に立てた ntfy に「異常：プロジェクションが止まった」の知らせが届くこと（`scripts/run.sh` が確かめる）
+10. 立ち上げたあと、次を確認する（`scripts/run.sh` が確認する。[monitoring/README.md](../monitoring/README.md)）
+    - Prometheus が 5 つの相手すべてからメトリクスを集めていること
+    - 外（Traefik）から `/actuator/prometheus` のメトリクスが見えないこと
+    - Grafana が Prometheus を読め、ダッシュボードを持つこと。ログインしないとダッシュボードを返さないこと
+    - Grafana が 4 つの通知の規則を読み込み、どれも評価できること。規則の状態をまとめて保存する設定で動いていること
+    - Loki に、backend-a、backend-b、traefik、web のログが集まっていること
+11. Playwright のテストのあと、4 つの並んだ流れで 0.1 秒ごとに `/api/posts` を呼び続けながら `scripts/rolling-update.sh` で backend を 1 台ずつ入れ替え（ローリングアップデート）、すべて 200 であること（`scripts/run.sh` が確認する）。1 本だけでは、Traefik の振り分けの順番がずれず、止まる台に当たる失敗を見逃すので、同時に送ります
+12. 起動するとすぐ終了する backend のイメージ（`broken-backend.Dockerfile`）で入れ替え、`backend-a` で失敗する場面と `backend-b` で失敗する場面の両方で、2 台とも前のイメージに戻り、その間の一覧がすべて 200 であること（`scripts/run.sh` が確認する）
+13. 最後に、DB でプロジェクションを止めたことにし、手元に立てた ntfy に「異常：プロジェクションが止まった」の通知が届くこと（`scripts/run.sh` が確認する）
 
 リードモデルへの反映は非同期なので、読者側の確認は、表示されるまで読み込み直します（最大 30 秒）。
 
@@ -30,7 +35,7 @@ npx playwright install chromium   # 初回と、Playwright の版を上げたと
 npm test
 ```
 
-- `npm test` は `scripts/run.sh` を実行します。イメージをビルドし、Compose のプロジェクト `homepage-e2e` を立ち上げ、テストを流し、終わったらコンテナとボリュームを消します
+- `npm test` は `scripts/run.sh` を実行します。イメージをビルドし、Compose のプロジェクト `homepage-e2e` を立ち上げ、テストを流し、終わったらコンテナとボリュームを削除します
 - `npm test -- --headed` のように、Playwright の引数を渡せます
 - `E2E_KEEP=1 npm test` なら、終わったあとも立ち上げたままにします。調べ終わったら、もう一度 `npm test` を流すと、始める前に片付けます
 - 失敗したときは、`test-results/` にスクリーンショットとトレースが残ります。`npx playwright show-trace test-results/.../trace.zip` で、操作を 1 つずつ見られます
@@ -40,18 +45,18 @@ npm test
 
 GitHub Actions の `e2e` ワークフロー（`.github/workflows/e2e.yml`）で流せます。push のたびではなく、Actions の画面から手動で実行します（`workflow_dispatch`）。イメージを毎回キャッシュなしでビルドするので、ほかの CI より時間がかかるためです。失敗したときは、レポートとトレースを成果物（`e2e-report`、7 日間）として残します。
 
-依存（Playwright など）は、Dependabot が毎週確かめます。Playwright の版を上げる PR が来たら、この手動実行で確かめてから取り込みます。
+依存（Playwright など）は、Dependabot が毎週確認します。Playwright の版を上げるプルリクエストが来たら、この手動実行で確認してから取り込みます。
 
 ## 仕組み
 
 - **普段の開発用の環境には触れません**：Compose のプロジェクト名を `homepage-e2e` に分けるので、コンテナ、ネットワーク、DB のボリュームは別になります。リポジトリ直下の `.env` も読みません（`--env-file /dev/null`）
-- **ポート**：Traefik だけを `127.0.0.1:18080` に出します（`E2E_HTTP_PORT` で変えられます）。DB のポートは出しません（`compose.e2e.yaml` の `!reset`）
+- **ポート**：Traefik を `127.0.0.1:18080`、Grafana を `127.0.0.1:13000` に出します（`E2E_HTTP_PORT`、`E2E_GRAFANA_PORT` で変えられます）。DB のポートは出しません（`compose.e2e.yaml` の `!reset`）
 - **パスワードは、実行のたびに作ります**：DB のパスワードと管理者のパスワードを `openssl rand` で作り、管理者のパスワードは `htpasswd` で bcrypt のハッシュにして backend に渡します。どちらも Git にもファイルにも残りません。テストは、平文のパスワードを環境変数 `E2E_ADMIN_PASSWORD` で受け取ります
-- **backend の起動を待ちます**：`docker-compose.yaml` の backend のヘルスチェック（Actuator の health）が成功するまで、`docker compose up --wait` が待ちます。以前はヘルスチェックがなく、Spring Boot の起動中に nginx が 502 を返したので、`/api/posts` が 200 を返すまで自前で待っていました
-- **Chromium だけで確かめます**：セッションの Cookie には `Secure` が付いています。`http://localhost` は、Chromium では安全な接続として扱われるので、Cookie が送られます
+- **backend の起動を待ちます**：`docker-compose.yaml` の backend のヘルスチェック（Actuator の health）が成功するまで、`docker compose up --wait` が待ちます
+- **Chromium だけで確認します**：セッションの Cookie には `Secure` が付いています。`http://localhost` は、Chromium では安全な接続として扱われるので、Cookie が送られます
 - **Playwright は別の package にしています**：画面の依存（`frontend/`）にブラウザの自動操作を混ぜないためです。Playwright の版は、ブラウザの版と結び付くので固定しています
 
 ## つまずいたこと
 
 - **前回の残り**：`E2E_KEEP=1` で残したボリュームには、前回のランダムな DB のパスワードが残っています。そのまま立ち上げると、Flyway が接続できずに止まります。`scripts/run.sh` は、始める前に `down --volumes` で片付けます
-- **Compose の bake を使うと、ときどき止まります**：Docker Compose 2.37 は、イメージのビルドを `docker buildx bake` に任せます。この環境（Rancher Desktop、BuildKit 0.16）では、ビルドが数秒で終わったあとも bake が終了しないことがあり、進まなくなりました（5 回中 4 回）。`scripts/run.sh` は `COMPOSE_BAKE=false` で、bake を使わない経路でビルドします
+- **Compose の bake を使うと、止まることがあります**：Docker Compose 2.37 は、イメージのビルドを `docker buildx bake` に任せます。この環境（Rancher Desktop、BuildKit 0.16）では、ビルドが数秒で終わったあとも bake が終了せず、進まなくなることがあります。`scripts/run.sh` は `COMPOSE_BAKE=false` で、bake を使わない経路でビルドします

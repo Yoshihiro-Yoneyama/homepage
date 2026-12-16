@@ -1,6 +1,6 @@
 # web
 
-画面（`frontend/` のビルド結果）と画像を配る nginx です。`/api/` の振り分け、回数制限、元の IP アドレスの受け取りは、手前の Traefik（[traefik/README.md](../traefik/README.md)）が行います。`web/Dockerfile` で、画面のビルドと nginx のイメージをまとめて作ります。
+画面（`frontend/` のビルド結果）と画像を配る nginx です。`/api/` の振り分けと回数制限は、手前の Traefik（[traefik/README.md](../traefik/README.md)）が行います。`web/Dockerfile` で、画面のビルドと nginx のイメージをまとめて作ります。
 
 ## 場所ごとの扱い
 
@@ -10,7 +10,7 @@
 | `/images/<64 文字のハッシュ>.jpg\|png` | 画像のボリュームから配る。1 年間キャッシュしてよい（`immutable`） |
 | `/images/` のそれ以外 | 404 |
 | `/assets/` | ビルドした JS と CSS。ファイル名にハッシュが付くので、1 年間キャッシュしてよい（`immutable`） |
-| `/index.html` | 毎回確かめてから使う（`no-cache`）。新しいビルドを出したとき、古い画面が残らないようにするため |
+| `/index.html` | 毎回確認してから使う（`no-cache`）。新しいビルドを出したとき、古い画面が残らないようにするため |
 | それ以外 | 画面の URL として `index.html` を返す（SPA） |
 
 ## セキュリティのヘッダー
@@ -21,12 +21,12 @@
 |---|---|---|
 | `Content-Security-Policy` | 下の節 | 読み込んでよい場所を、このサイトだけに絞る |
 | `X-Frame-Options` | `DENY` | ほかのサイトの枠（iframe）に埋め込ませない（クリックジャッキングの防止） |
-| `X-Content-Type-Options` | `nosniff` | 中身から形式を推測させない |
+| `X-Content-Type-Options` | `nosniff` | 内容から形式を推測させない |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | ほかのサイトへ移るときに、URL のパスを渡さない |
 | `Permissions-Policy` | カメラ、マイク、位置情報などを使わない | 使わない機能を、ページから呼べないようにする |
 | `Cross-Origin-Opener-Policy` | `same-origin` | ほかのサイトが開いたウィンドウから、このページを操作させない |
 
-- **`add_header_inherit merge`**：nginx は location の中で `add_header` を書くと、server に書いた `add_header` を引き継がなくなります。画像やアセットの location では `Cache-Control` を足すので、そのままではセキュリティのヘッダーが消えます。nginx 1.29.3 からの `add_header_inherit merge` で、server のヘッダーも引き継ぎます。`/errors/429` の location では `add_header_inherit off` にします
+- **`add_header_inherit merge`**：nginx は location の中で `add_header` を書くと、server に書いた `add_header` を引き継がなくなります。画像やアセットの location では `Cache-Control` を追加するので、そのままではセキュリティのヘッダーが消えます。nginx 1.29.3 からの `add_header_inherit merge` で、server のヘッダーも引き継ぎます。`/errors/429` の location では `add_header_inherit off` にします
 - **HSTS は Cloudflare で付けます**：nginx では付けません。値と理由は [docs/cloudflare.md](../docs/cloudflare.md) の「HTTPS の設定」にあります
 
 ## CSP
@@ -36,21 +36,20 @@ default-src 'self'; script-src 'self' 'sha256-…'; style-src 'self'; img-src 's
 connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 ```
 
-- **インラインのスクリプトは、ハッシュで許します**：React Router は、`index.html` に 4 つのインラインのスクリプトを書き込みます（ルーターの初期の状態と、最初に読む JS の指定）。`'unsafe-inline'` にすると、どんなインラインのスクリプトも動くので、CSP で XSS を止める効き目が大きく下がります。そこで、ビルドのたびに `scripts/csp.mjs` が `index.html` のインラインのスクリプトのハッシュ（SHA-256）を計算し、そのハッシュだけを許すヘッダーを `/etc/nginx/snippets/csp.conf` に書きます。中身はビルドで決まるので、ハッシュもビルドごとに決まります
+- **インラインのスクリプトは、ハッシュで許します**：React Router は、`index.html` に 4 つのインラインのスクリプトを書き込みます（ルーターの初期の状態と、最初に読む JS の指定）。`'unsafe-inline'` にすると、どんなインラインのスクリプトも動くので、CSP で XSS を止める効き目が大きく下がります。そこで、ビルドのたびに `scripts/csp.mjs` が `index.html` のインラインのスクリプトのハッシュ（SHA-256）を計算し、そのハッシュだけを許すヘッダーを `/etc/nginx/snippets/csp.conf` に書きます。内容はビルドで決まるので、ハッシュもビルドごとに決まります
 - **`style-src 'self'` のままで通ります**：shiki のコードの色は `style` 属性で付きますが、React は属性の文字列ではなく、要素の `style` のプロパティで設定します。CSP の `style-src` はプロパティでの設定を止めません
 - **画像はこのサイトのものだけです**（`img-src 'self'`）：記事の本文もこのサイトの画像だけを表示します
-- **ファイルを CSS や JS に埋め込ませません**：Vite は 4KB より小さいファイル（フォントの一部など）を、CSS の中に `data:` の URL で埋め込みます。`font-src 'self'` では `data:` が止められるので、フォントが読めなくなります。CSP に `data:` を足すと緩くなるので、`frontend/vite.config.ts` の `build.assetsInlineLimit: 0` で埋め込みを止め、普通のファイルとして配っています。E2E の CSP の確認で見つかりました
-- **E2E で確かめます**：ブラウザが CSP で止めた読み込みがあると、コンソールにエラーが出ます。E2E は、そのエラーがないことを確かめます
+- **ファイルを CSS や JS に埋め込ませません**：Vite は 4KB より小さいファイル（フォントの一部など）を、CSS の中に `data:` の URL で埋め込みます。`font-src 'self'` では `data:` が止められるので、フォントが読めなくなります。CSP に `data:` を追加すると緩くなるので、`frontend/vite.config.ts` の `build.assetsInlineLimit: 0` で埋め込みを止め、通常のファイルとして配っています
 
 ## 元の IP アドレス
 
 nginx の手前には Traefik がいるので、nginx から見える相手は、いつも Traefik のコンテナです。アクセスのログに元の IP アドレスを残すため、`set_real_ip_from` と `real_ip_recursive on` で、Traefik と同じ範囲を信頼して `X-Forwarded-For` を読みます。範囲と読み方は、[traefik/README.md](../traefik/README.md) の「回数制限と元の IP アドレス」にあります。
 
-## 確かめ方
+## 確認方法
 
 ```shell
 docker build -f web/Dockerfile -t web-check .
 docker run --rm --add-host backend:127.0.0.1 web-check nginx -t
 ```
 
-ヘッダーは E2E（`e2e/`）で、本物の構成につないで確かめます。
+ヘッダーが付くことと、CSP に止められた読み込みがないことは、E2E で本物の構成につないで確認します（[e2e/README.md](../e2e/README.md)）。

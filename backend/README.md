@@ -13,7 +13,7 @@ homepage のバックエンドです。Java と Spring Boot（Spring MVC）で�
 | テスト | JUnit、Testcontainers 2、ArchUnit |
 | その他 | Lombok、Bean Validation、Spring Session JDBC |
 
-| 文書 | 中身 |
+| 文書 | 内容 |
 |---|---|
 | この README | 起動、テスト、動かすときの設定 |
 | [docs/api.md](docs/api.md) | API、エラー、認証の流れ |
@@ -49,10 +49,10 @@ docker compose up -d --build
 
 ## 動かすときの設定
 
-- **ヘルスチェック**：Actuator は health（中身の詳細は出さない）と、Prometheus が数字を読む prometheus だけを出します（[monitoring/README.md](../monitoring/README.md)）。`docker-compose.yaml` の backend のヘルスチェックが、コンテナの中から `GET /actuator/health` を呼び、`"status":"UP"` を確かめます。イメージに curl も wget もないので、bash の `/dev/tcp` で HTTP のリクエストを送ります。Traefik は `/api/` だけを backend に渡すので、`/actuator` は外からは届きません
-- **リードモデルができるまでは「準備中」**：記事のリードモデルを一度最後まで作り終えるまで、health は `OUT_OF_SERVICE`（503）を返します（`PostReadModelReadiness`）。Docker のヘルスチェックは healthy にならず、Traefik もリクエストを送りません。理由は [docs/design.md](docs/design.md) の「リードモデルの作り直し」にあります
-- **起動を待つ時間**：Pi では Spring Boot の起動に時間がかかるので、最初の 180 秒は失敗しても数えません（`start_period`）。その間も 5 秒ごとに確かめるので、起動したらすぐに healthy になります（`start_interval`）
-- **2 台で動かします**：backend は `backend-a` と `backend-b` の 2 台で、Traefik が振り分けます（[traefik/README.md](../traefik/README.md)）。セッションは DB にあり、投影はチェックポイントの行を `SKIP LOCKED` で取り合い、画像は同じボリュームを使うので、どちらの台がリクエストを受けても同じ結果になります。1 台ずつの入れ替えは `scripts/rolling-update.sh` で行います
+- **ヘルスチェック**：Actuator は health（内容の詳細は出さない）と、Prometheus がメトリクスを読む prometheus だけを出します（[monitoring/README.md](../monitoring/README.md)）。`docker-compose.yaml` の backend のヘルスチェックが、コンテナの中から `GET /actuator/health` を呼び、`"status":"UP"` を確認します。イメージに curl も wget もないので、bash の `/dev/tcp` で HTTP のリクエストを送ります。Traefik は `/api/` だけを backend に渡すので、`/actuator` は外からは届きません
+- **リードモデルができるまでは「準備中」**：記事のリードモデルを一度最後まで作り終えるまで、health は `OUT_OF_SERVICE`（503）を返します（`PostReadModelReadiness`）。Docker のヘルスチェックは healthy にならず、Traefik もリクエストを送りません。理由は [docs/design.md](docs/design.md) の「リードモデルの再構築」にあります
+- **起動を待つ時間**：Pi では Spring Boot の起動に時間がかかるので、最初の 180 秒は失敗しても数えません（`start_period`）。その間も 5 秒ごとに確認するので、起動したらすぐに healthy になります（`start_interval`）。180 秒のあとは 30 秒ごとに確認し、3 回続けて失敗すると unhealthy にします。起動してから 4 分半（180 秒と、30 秒 × 3 回）で healthy にならなければ、失敗と分かります
+- **2 台で動かします**：backend は `backend-a` と `backend-b` の 2 台で、Traefik が振り分けます（[traefik/README.md](../traefik/README.md)）。セッションは DB にあり、投影はチェックポイントの行を `SKIP LOCKED` で取り合い、画像は同じボリュームを使うので、どちらの台がリクエストを受けても同じ結果になります。1 台ずつの入れ替え（ローリングアップデート）は `scripts/rolling-update.sh` で行います
 - **止めるときは、先に振り分け先から外れます**：止める合図を受けると、health を `OUT_OF_SERVICE` にして、`homepage.shutdown.drain-delay` の間はリクエストを受け続けます（`ShutdownDrain`）。その間に Traefik のヘルスチェック（2 秒ごと）がこの台を外します。Compose では 5 秒（`HOMEPAGE_SHUTDOWN_DRAIN_DELAY`）、Traefik のいない開発とテストでは 0 秒です。health の `OUT_OF_SERVICE` は、Spring Boot 4 が既定で health に含める readiness の状態（`ReadinessState.REFUSING_TRAFFIC`）で出します
 - **そのあと、処理中のリクエストを終えてから止まります**：`server.shutdown: graceful` で、新しいリクエストを受けるのをやめ、処理中のものを最大 20 秒（`spring.lifecycle.timeout-per-shutdown-phase`）待ちます。外れるのを待つ 5 秒と合わせて 25 秒で、Compose が強制的に終わらせる 30 秒（`stop_grace_period`）より短くしています
-- **転送元のヘッダー**：`server.request.header.forwarded.strategy: web-server` で、Tomcat が手前の中継（家の中や Docker のネットワークの IP アドレス）からの `X-Forwarded-For` と `X-Forwarded-Proto` を受け取ります。公開したあとも、元の IP アドレスと、元が HTTPS だったことが分かります。Spring Boot 4.2 で、以前の `server.forward-headers-strategy: native` から名前が変わりました。`ForwardedHeadersTests` が、実際に HTTP で `X-Forwarded-Proto: https` を送り、HTTPS として扱われること（Spring Security の HSTS のヘッダーが付くこと）を確かめます。設定の名前を間違えても起動時に何も言われないので、動きで確かめています
+- **転送元のヘッダー**：外からのリクエストは Cloudflare Tunnel と Traefik を通り、HTTP で backend に届きます。そのままでは、backend から見える相手は Traefik の IP アドレスで、元が HTTPS だったことも分かりません。`server.request.header.forwarded.strategy: web-server` で、Tomcat が手前の中継（家の中や Docker のネットワークの IP アドレス）からの `X-Forwarded-For` と `X-Forwarded-Proto` を受け取り、元の IP アドレスと HTTPS を読み取ります。Spring Boot 4.2 で、以前の `server.forward-headers-strategy: native` から名前が変わりました。`ForwardedHeadersTests` が、実際に HTTP で `X-Forwarded-Proto: https` を送り、HTTPS として扱われること（Spring Security の HSTS のヘッダーが付くこと）を確認します。設定の名前を間違えても起動時に何も言われないので、動作で確認しています

@@ -8,7 +8,7 @@ backend の API と、失敗したときの応答、認証の流れです。起�
 |---|---|---|---|---|
 | POST | `/api/login` | 不要 | 管理者のログイン。セッションを作り、CSRF トークン `{ headerName, token }` を返す | 200 |
 | POST | `/api/logout` | 必要 | ログアウト（セッションを破棄） | 204 |
-| GET | `/api/admin/session` | 必要 | ログイン中かを確かめ、CSRF トークン `{ headerName, token }` を返す。管理画面を読み込み直したときに使う | 200 |
+| GET | `/api/admin/session` | 必要 | ログイン中かを確認し、CSRF トークン `{ headerName, token }` を返す。管理画面を読み込み直したときに使う | 200 |
 | POST | `/api/admin/posts` | 必要 | 記事を下書きとして作る。本文は `{ slug, title, body, tags }` | 201 |
 | PUT | `/api/admin/posts/{id}` | 必要 | 記事を編集する。`If-Match` が必要。本文は `{ slug, title, body, tags }` | 200 |
 | POST | `/api/admin/posts/{id}/publish` | 必要 | 記事を公開する。`If-Match` が必要。本文はなし | 200 |
@@ -28,13 +28,13 @@ backend の API と、失敗したときの応答、認証の流れです。起�
 - 記事のコマンドは、成功すると `{ id, version, position }` を返します。`version` は操作したあとの記事のバージョン、`position` は追記したイベントのイベントストアでの通し番号です。追記するイベントがなかったとき（公開中の記事をもう一度公開したときなど）は、`position` は 0 です
 - 記事を作ると、201 と `Location` ヘッダーで記事の URL（`/api/admin/posts/{id}`）を返します。`Location` は記事の場所だけを示し、`minPosition` を含みません。作った直後に読むときは、応答の `position` を `minPosition` に付けます
 - **楽観ロックは、HTTP の条件付きリクエストで行います**：記事やプロフィールを読む API と、変更する API は、今のバージョンを `ETag` ヘッダー（例：`"3"`）で返します。変更する API には、画面が読んだときの `ETag` を `If-Match` ヘッダーで渡します。表示したあとにほかで変更されていれば、412 の `VERSION_CONFLICT` になります。古い画面のまま保存して、新しい内容を黙って上書きするのを防ぐためです。画面は、応答の `ETag` を次の操作の `If-Match` に渡します
-- **`If-Match` がなければ 428 の `PRECONDITION_REQUIRED` です**：バージョンを確かめずに上書きする操作を受け付けないためです
+- **`If-Match` がなければ 428 の `PRECONDITION_REQUIRED` です**：バージョンを確認せずに上書きする操作を受け付けないためです
 - **`If-Match` は、`"1"` 以上の整数の強い ETag だけを受け付けます**：`W/"3"`（弱い ETag）、`*`、複数の ETag、引用符のない値、`"0"` は、400 の `VALIDATION_FAILED`（項目は `If-Match`）です。`"0"` を受け付けると、プロフィールの初めての登録と区別できなくなるためです
 - **プロフィールを初めて作るときは `If-None-Match: *` です**：HTTP の「まだ存在しないときだけ作る」という意味です。すでにあれば 412 です。`If-Match` と `If-None-Match` を両方渡すと、400 です
 - **バージョンを本文にもヘッダーにも書かない**：リクエストの本文には、バージョンを書きません。両方にあると、どちらを信じるかで迷うためです。応答の本文の `version` は、画面での表示用に残しています
 - **バージョンをクエリパラメーターや本文で渡さないので、DELETE も本文が要りません**：DELETE の本文は、プロキシなどで捨てられることがあります
 - 状態を変える操作は、`/publish` のように操作ごとのパスにします。パスが、ユースケースとイベントの名前に対応します
-- 失敗したときの応答は、「エラー」の節を参照してください
+- 失敗したときの応答は、[「エラー」](#エラー)の節を参照してください
 
 ### API の仕様書（OpenAPI）
 
@@ -42,24 +42,24 @@ API の仕様書を、OpenAPI 3.1 の形で `api/openapi.json`（リポジトリ
 
 - **版**：3.1 です。null になり得ることを、JSON Schema と同じ書き方（`type` に `null` を含める）で表せるためです。3.2 は、使っている springdoc、swagger-core、openapi-typescript が、まだ対応していません
 - **生成のしかた**：springdoc が、controller と、リクエストとレスポンスの record から生成します。`./gradlew updateOpenApi` で書き出します
-- **ずれの検出**：`OpenApiSpecTests` が、今のコードから生成した仕様書と、コミット済みの `api/openapi.json` を比べます。違えばテストが失敗します。API を変えたら、`./gradlew updateOpenApi` を実行して、仕様書も一緒にコミットします。仕様書の差分で、API の変化を確かめられます
-- **必須と null**：レスポンスの項目は、JSON に必ず出るので、すべて必須です。`@Nullable` の項目だけ、型に `null` を足します（例：`"type": ["string", "null"]`）。リクエストの項目も、すべて必須として書きます。`@Nullable` で `@NotNull` のない項目（経歴の終わりの年月）だけが、`null` を送れます。生成される TypeScript の型は、`end: string | null` のような形になります
+- **ずれの検出**：`OpenApiSpecTests` が、今のコードから生成した仕様書と、コミット済みの `api/openapi.json` を比べます。違えばテストが失敗します。API を変えたら、`./gradlew updateOpenApi` を実行して、仕様書も一緒にコミットします。仕様書の差分で、API の変化を確認できます
+- **必須と null**：レスポンスの項目は、JSON に必ず出るので、すべて必須です。`@Nullable` の項目だけ、型に `null` を追加します（例：`"type": ["string", "null"]`）。リクエストの項目も、すべて必須として書きます。`@Nullable` で `@NotNull` のない項目（経歴の終わりの年月）だけが、`null` を送れます。生成される TypeScript の型は、`end: string | null` のような形になります
 - **エラー**：すべての API の `default` の応答に、Problem Details（`application/problem+json`）の `Problem` を書きます。`code` には `ApiError` の一覧を、`errors` には項目ごとのエラーを書きます
-- **認証**：管理用の API（`/api/admin/**` と `/api/logout`）には、セッションの Cookie（`SESSION`）を書きます。GET 以外には、CSRF のヘッダー（`X-CSRF-TOKEN`）も書きます。ログアウトは Spring Security が受け付けるので、springdoc は見つけられません。仕様書には手で足しています
-- **本番では公開しません**：`/v3/api-docs` は、`springdoc.api-docs.enabled` を `false` にして無効にしています。テストのときだけ有効にします。Swagger UI は入れていません。API の一覧を外に見せて、攻撃の手がかりを与えないためです。`ApiDocsExposureTests` が、本番の設定で 404 になることを確かめます
+- **認証**：管理用の API（`/api/admin/**` と `/api/logout`）には、セッションの Cookie（`SESSION`）を書きます。GET 以外には、CSRF のヘッダー（`X-CSRF-TOKEN`）も書きます。ログアウトは Spring Security が受け付けるので、springdoc は見つけられません。仕様書には手で追加しています
+- **本番では公開しません**：`/v3/api-docs` は、`springdoc.api-docs.enabled` を `false` にして無効にしています。テストのときだけ有効にします。Swagger UI は入れていません。API の一覧を外に見せて、攻撃の手がかりを与えないためです。`ApiDocsExposureTests` が、本番の設定で 404 になることを確認します
 - **リポジトリを公開しても問題ありません**：仕様書に書かれているのは、ソースコードから分かることと同じです。秘密の値や個人情報は入りません
 
 ### 記事の参照
 
 - **ページ分け（カーソル方式）**：一覧は 1 回に 20 件です。件数は API から変えられません。応答は `{ posts, nextCursor }` です。続きがあれば、`nextCursor` を次のリクエストの `cursor` に渡します。最後なら `nextCursor` は `null` です。全体の件数は数えません。画面は「もっと見る」で続きを読みます。何ページ目かに飛ぶことはできません
-- **カーソルの中身**：最後に返した記事の並び順の値です。公開用は「最初に公開した日時と slug」、管理用は「更新日時と ID」を、Base64URL にしたものです。続きは「その記事より後」を `(日時, slug または ID) < (?, ?)` の形で探します（キーセット方式）。何件目からでも速く、読んでいる途中に記事が公開されたり更新されたりしても、重複も抜けも起きません。ページ番号（オフセット）方式では、途中で記事が増えると、前のページの記事がもう一度出てしまいます
-- **公開用のカーソルに ID を入れない理由**：カーソルは Base64 なので、誰でも中身を読めます。記事の ID は UUID v7 で、作った日時が読み取れます。公開用の API は ID を返さないので、日時が同じ記事の並びは、公開しても困らない slug で決めます
+- **カーソルの内容**：最後に返した記事の並び順の値です。公開用は「最初に公開した日時と slug」、管理用は「更新日時と ID」を、Base64URL にしたものです。続きは「その記事より後」を `(日時, slug または ID) < (?, ?)` の形で探します（キーセット方式）。何件目からでも速く、読んでいる途中に記事が公開されたり更新されたりしても、重複も抜けも起きません。ページ番号（オフセット）方式では、途中で記事が増えると、前のページの記事がもう一度出てしまいます
+- **公開用のカーソルに ID を入れない理由**：カーソルは Base64 なので、誰でも内容を読めます。記事の ID は UUID v7 で、作った日時が読み取れます。公開用の API は ID を返さないので、日時が同じ記事の並びは、公開しても問題ない slug で決めます
 - **カーソルは署名しません**：カーソルは「どこから読むか」を示すだけです。書き換えられても、公開用で見えるのは公開中の記事だけです。形式が正しくなければ、400 の `VALIDATION_FAILED`（項目は `cursor`）です
 - **インデックス**：並び順に合わせたインデックスを、マイグレーション（V7）で作ります。公開用は公開中の記事だけを対象にする部分インデックスです
 - **公開用の一覧に本文は含めません**：一覧で返すのは slug、タイトル、タグ、最初に公開した日時、更新日時です
 - **公開していない記事は見せません**：下書き、非公開、削除済みの記事は、公開用の API ではどれも `POST_NOT_FOUND` です。存在するかどうかも外から分からないようにするためです。ID とバージョンも返しません
 - **本文は Markdown のまま返します**：HTML に変えるのは画面です。そのとき、HTML をサニタイズして、本文に書かれたスクリプトが動かないようにします（XSS 対策）
-- **公開用の参照は、ブラウザには毎回確かめさせ、共有キャッシュには 1 分だけ使わせます**：`GET /api/posts`、`GET /api/posts/{slug}`、`GET /api/profile` は、`Cache-Control: max-age=0, public, s-maxage=60` を返します。ブラウザは使うたびにサーバーに確かめるので、非公開にした記事が読者の画面に残りません。Cloudflare のような共有キャッシュは、同じ応答を 1 分間使い回せます。そのため、公開したあとは、公開や編集が読者に見えるまでに最大で 1 分ほどかかります（リードモデルへの反映とは別の遅れです）。最初は `max-age=60` にしましたが、ブラウザも 1 分間使い回すので、非公開にした記事が読み込み直しても見え続け、E2E が失敗しました
+- **公開用の参照は、ブラウザには毎回確認させ、共有キャッシュには 1 分だけ使わせます**：`GET /api/posts`、`GET /api/posts/{slug}`、`GET /api/profile` は、`Cache-Control: max-age=0, public, s-maxage=60` を返します。ブラウザは使うたびにサーバーに確認するので、非公開にした記事が読者の画面に残りません。Cloudflare のような共有キャッシュは、同じ応答を 1 分間使い回せます。そのため、公開したあとは、公開や編集が読者に見えるまでに最大で 1 分ほどかかります（リードモデルへの反映とは別の遅れです）
 - **同じ内容なら 304 を返します**：公開用の参照は本文のハッシュから `ETag` を作ります（`ShallowEtagHeaderFilter`）。ブラウザが `If-None-Match` で同じ値を送れば、本文を返さずに 304 にします。管理用の API の `ETag`（バージョン）とは別の仕組みで、管理用の API には付けません
 - **失敗した応答と管理用の API は、キャッシュさせません**：404 などの応答と、`/api/admin` の応答は、Spring Security の既定の `Cache-Control: no-cache, no-store, max-age=0, must-revalidate` のままです
 
@@ -91,19 +91,20 @@ sequenceDiagram
   alt 1 秒以内に追いつく（ふだん）
     Q-->>W: 最新のデータと CAUGHT_UP
   else 1 秒で追いつかない
-    Q-->>W: いまのデータと LAGGING（「保存した内容を反映しています」）
-    loop 1〜2 秒ごと
+    Q-->>W: いまのデータと LAGGING
+    loop 定期的に
       W->>Q: GET /api/admin/read-models/posts?minPosition=42
     end
-    Q-->>W: CAUGHT_UP（「更新があります」のボタン。押したら読み込み直す）
+    Q-->>W: CAUGHT_UP（画面は、読み込み直すボタンを出す）
   else プロジェクションが止まっている
-    Q-->>W: すぐに HALTED（「反映が止まっています」）
+    Q-->>W: すぐに HALTED
   end
 ```
 
 - 画面は、コマンドが返した `position` を、次の参照の `minPosition` に渡します。参照は、反映されるまで最大 1 秒待ってから返します。普段は待たずに `CAUGHT_UP` になります
-- 1 秒で追いつかなければ、エラーにせず、今あるデータを `LAGGING` と一緒に返します。画面は「保存した内容を反映しています」と表示し、`GET /api/admin/read-models/posts?minPosition=...` を 1〜2 秒ごとに呼びます。`CAUGHT_UP` になったら「更新があります」とボタンを出し、押されたら読み込み直します。編集中の内容が勝手に入れ替わらないよう、自動では読み込み直しません
-- 止まっていれば、待たずに `HALTED` を返します。画面は「反映が止まっています」と表示します
+- 1 秒で追いつかなければ、エラーにせず、今あるデータを `LAGGING` と一緒に返します。画面は `GET /api/admin/read-models/posts?minPosition=...` を定期的に呼び、`CAUGHT_UP` になるのを待ちます
+- 止まっていれば、待たずに `HALTED` を返します
+- それぞれの状態で画面に出す表示と、確認する間隔は、[frontend/README.md](../../frontend/README.md) の「管理画面」にあります
 - 古いデータのまま編集して保存しても、`If-Match` のバージョンが合わないので `VERSION_CONFLICT` になります。新しい内容を黙って上書きすることはありません
 - 1 件の参照で記事が見つからないとき、追いついていなければ `READ_MODEL_LAGGING` か `READ_MODEL_HALTED`（503）を返します。作ったばかりでまだ反映されていないだけかもしれないためです。追いついているのに見つからなければ `POST_NOT_FOUND` です
 
@@ -149,7 +150,7 @@ sequenceDiagram
 | 503 | `READ_MODEL_LAGGING` | 管理用の 1 件の参照で、記事がまだリードモデルに反映されていない |
 | 503 | `READ_MODEL_HALTED` | 管理用の 1 件の参照で、記事が見つからず、プロジェクションが止まっている |
 
-- CSRF の検査で失敗しても、ログインしていなければ `AUTHENTICATION_REQUIRED` を返します。Spring Security は、ログインを確かめる前に CSRF トークンを確かめます。セッションの期限が切れると CSRF トークンも消えるので、そのままでは期限切れが 403 になり、画面がログインし直しを促せないためです
+- CSRF の検査で失敗しても、ログインしていなければ `AUTHENTICATION_REQUIRED` を返します。Spring Security は、ログインを確認する前に CSRF トークンを確認します。セッションの期限が切れると CSRF トークンも消えるので、そのままでは期限切れが 403 になり、画面がログインし直しを促せないためです
 - 存在しない記事と、形式の違う ID は、どちらも `POST_NOT_FOUND` にします。外から区別させないためです。公開用の参照の、形式の違う slug も同じです
 
 ### エラーの変換の流れ
@@ -162,8 +163,8 @@ sequenceDiagram
 
 - presentation は domain に依存しないので、domain の例外を直接は見ません。分類を application に置くのはそのためです
 - 分類できない例外は、JDK のライブラリが投げた `IllegalArgumentException` も含めて、すべて `INTERNAL_ERROR` にします。内部のメッセージが応答に出ないようにするためです
-- 理由の enum と失敗の種類は、`switch` 式で変換します。理由を足して変換を書き忘れると、コンパイルエラーになります
-- 例外のクラスを足して `UseCaseFailures.classify` に書き忘れると、何も言われずに `INTERNAL_ERROR` になります。例外の種類が閉じていないので、`switch` に `default` が必要になり、コンパイラが検出できないためです。そこで `UseCaseFailuresTest` が、domain と application にあるすべての例外のクラスに、分類の対応があるかを確かめます。分類しないことが正しい例外は、テストの `INTENTIONALLY_UNCLASSIFIED` に並べます
+- 理由の enum と失敗の種類は、`switch` 式で変換します。理由を追加して変換を書き忘れると、コンパイルエラーになります
+- 例外のクラスを追加して `UseCaseFailures.classify` に書き忘れると、何も言われずに `INTERNAL_ERROR` になります。例外の種類が閉じていないので、`switch` に `default` が必要になり、コンパイラが検出できないためです。そこで `UseCaseFailuresTest` が、domain と application にあるすべての例外のクラスに、分類の対応があるかを確認します。分類しないことが正しい例外は、テストの `INTENTIONALLY_UNCLASSIFIED` に並べます
 
 ## 認証の流れ
 
@@ -174,17 +175,17 @@ sequenceDiagram
   participant W as web（管理画面）
   participant C as AuthController<br/>（presentation）
   participant M as AuthenticationManager<br/>（DaoAuthenticationProvider）
-  participant L as AdminCredentialLookup<br/>（application）
+  participant L as FindAdminCredentials<br/>（application）
   participant R as AdminAccountRepository<br/>（infrastructure）
 
   W->>C: POST /api/login { loginId, password }
   C->>M: 認証
-  M->>L: findByLoginId
+  M->>L: execute（ログイン ID）
   L->>R: findByLoginId
   R-->>L: AdminAccount
   L-->>M: 管理者の ID とパスワードのハッシュ
   M-->>C: 成功（principal = 管理者の ID）
-  C->>C: セッション ID を付け替え、CSRF トークンを作り直す
+  C->>C: セッション ID を付け替え、CSRF トークンを再作成する
   C-->>W: 200 { headerName, token }<br/>Set-Cookie: SESSION
 
   W->>C: POST /api/admin/...<br/>Cookie: SESSION<br/>X-CSRF-TOKEN: token
@@ -198,7 +199,7 @@ sequenceDiagram
 - 認証の失敗は、アカウントが存在しない場合も含めてすべて 401 にします。アカウントの有無を外から区別させないためです。形式が正しくないログイン ID（空白だけ、100 文字を超えるなど）も、400 ではなく 401 にします
 - 認証には Spring Security の `DaoAuthenticationProvider` を使います。アカウントが存在しない場合も、ダミーのパスワードでハッシュを計算するので、応答時間の差からアカウントの有無はわかりません
 - ログインに成功したら、セッション ID を付け替えます。ログイン前のセッション ID を攻撃者に固定される攻撃（セッション固定攻撃）を防ぐためです
-- ログインに成功したら、CSRF トークンも作り直します。ログインし直すと、古いトークンは使えなくなります
+- ログインに成功したら、CSRF トークンも再作成します。ログインし直すと、古いトークンは使えなくなります
 - 返す CSRF トークンは、毎回違う値でマスクしたものです。レスポンスの圧縮を使ってトークンを推測する攻撃（BREACH）を防ぐためです
 - 未認証のリクエストをセッションに保存する機能（リクエストキャッシュ）は使いません
 
