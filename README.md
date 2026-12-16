@@ -70,7 +70,7 @@ flowchart LR
 
 | したいこと | 手順 |
 |---|---|
-| Mac で全体を動かす | `.env.example` を写して `.env` を作り、`docker compose up -d --build`。見本には DB と最初の管理者しかないので、Grafana も動かすときは `GRAFANA_ADMIN_PASSWORD` と `NTFY_TOPIC` を追加します（[docs/raspberry-pi.md](docs/raspberry-pi.md) の「動かし方」） |
+| Mac で全体を動かす | `.env.example` を写して `.env` を作り、空の `POSTGRES_PASSWORD` に値を書いてから、`docker compose up -d --build`。Grafana も動かすときは、空の `GRAFANA_ADMIN_PASSWORD` と `NTFY_TOPIC` にも値を書きます（[docs/raspberry-pi.md](docs/raspberry-pi.md) の「動かし方」）。`COMPOSE_PROFILES=public` は書きません。Mac で cloudflared が動くと、本番の読者のリクエストの一部が Mac に届くためです |
 | 画面を開発する | [frontend の「起動」](frontend/README.md) |
 | backend を開発する | [backend の「起動」と「テスト」](backend/README.md) |
 | 通しで確認する | `cd e2e && npm test`（[e2e/README.md](e2e/README.md)） |
