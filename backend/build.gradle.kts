@@ -84,6 +84,7 @@ val openApiFile = file("../api/openapi.json")
 tasks.withType<Test> {
   useJUnitPlatform()
   inputs.file(composeFile).withPropertyName("composeFile").withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.files(fileTree("../migration/sql")).withPropertyName("migrations").withPathSensitivity(PathSensitivity.RELATIVE)
   jvmArgumentProviders.add(CommandLineArgumentProvider {
     listOf("-Dtest.postgres.image=${postgresImageFromCompose()}")
   })
