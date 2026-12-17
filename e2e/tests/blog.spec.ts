@@ -77,7 +77,7 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     expect(imageResponse.headers()["content-type"]).toBe("image/png");
     expect(imageResponse.headers()["x-content-type-options"]).toBe("nosniff");
     expect(imageResponse.headers()["cache-control"]).toContain("immutable");
-    await expect(page).toHaveTitle(`${title} | yoneyama.dev`);
+    await expect(page).toHaveTitle(`${title} | Yoshihiro Yoneyama`);
   });
 
   await test.step("タグで絞り込める", async () => {
