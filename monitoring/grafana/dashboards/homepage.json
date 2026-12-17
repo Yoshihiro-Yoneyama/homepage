@@ -453,7 +453,7 @@
       "gridPos": {
         "x": 0,
         "y": 22,
-        "w": 6,
+        "w": 5,
         "h": 8
       },
       "fieldConfig": {
@@ -492,9 +492,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 6,
+        "x": 5,
         "y": 22,
-        "w": 6,
+        "w": 5,
         "h": 8
       },
       "fieldConfig": {
@@ -533,9 +533,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
+        "x": 10,
         "y": 22,
-        "w": 6,
+        "w": 4,
         "h": 8
       },
       "fieldConfig": {
@@ -574,9 +574,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 18,
+        "x": 14,
         "y": 22,
-        "w": 6,
+        "w": 5,
         "h": 8
       },
       "fieldConfig": {
@@ -623,6 +623,67 @@
             "uid": "prometheus"
           },
           "expr": "sum(increase(node_disk_written_bytes_total{device=\"mmcblk0\"}[1d]))"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "SD カードへの書き込み（1 日あたりの平均、直近 6 日）",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 19,
+        "y": 22,
+        "w": 5,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1200000000
+              },
+              {
+                "color": "red",
+                "value": 1500000000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(node_disk_written_bytes_total{device=\"mmcblk0\"}[6d])) / 6"
         }
       ]
     },

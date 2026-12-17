@@ -97,7 +97,7 @@ groups:
         noDataState: OK
         execErrState: Error
         annotations:
-          summary: Pi の SD カードへの書き込みが、直近 24 時間で 2GB を超えました。何が書き込んでいるかを確かめてください
+          summary: Pi の SD カードへの書き込みが、直近 6 日の平均で 1 日 1.5GB を超えました。何が書き込んでいるかを確かめてください
         data:
           - refId: A
             relativeTimeRange:
@@ -106,7 +106,7 @@ groups:
             datasourceUid: prometheus
             model:
               refId: A
-              expr: 'sum(increase(node_disk_written_bytes_total{device="mmcblk0"}[1d]))'
+              expr: 'sum(increase(node_disk_written_bytes_total{device="mmcblk0"}[6d])) / 6'
               instant: true
           - refId: C
             datasourceUid: __expr__
@@ -117,4 +117,4 @@ groups:
               conditions:
                 - evaluator:
                     type: gt
-                    params: [2000000000]
+                    params: [1500000000]
