@@ -5,6 +5,7 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPac
 import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.name;
 import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
@@ -32,6 +33,7 @@ import java.util.function.Predicate;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import yoneyama.dev.homepage.domain.post.PostRepository;
@@ -115,6 +117,15 @@ class ArchitectureTest {
       .that().resideInAPackage("yoneyama.dev.homepage.application..")
       .and().areAnnotatedWith(Service.class)
       .should(haveOnlyExecuteAsPublicMethod());
+
+  @ArchTest
+  static final ArchRule 書き込むユースケースのexecuteはトランザクションの中で動く = methods()
+      .that().haveName("execute")
+      .and().areDeclaredInClassesThat().resideInAnyPackage(
+          "yoneyama.dev.homepage.application.*.command.*",
+          "yoneyama.dev.homepage.application.*.projection.*")
+      .and().areDeclaredInClassesThat().areAnnotatedWith(Service.class)
+      .should().beAnnotatedWith(Transactional.class);
 
   @ArchTest
   static final ArchRule 名前がAdminのコントローラーはapi_adminの下だけにAPIを置く = classes()

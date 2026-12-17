@@ -338,6 +338,7 @@ application/
 | ユースケースどうしの独立 | `application.<集約>.<command か query か projection>.<ユースケース>` のパッケージは、互いに依存しない |
 | ユースケースの置き場所 | application の `@Service` は、`command`、`query`、`projection` のどれかの下のユースケースのディレクトリに置く |
 | ユースケースの形 | ユースケースの公開メソッドは `execute` だけ |
+| 書き込むユースケースのトランザクション | `command` と `projection` のユースケースの `execute` には `@Transactional` を付ける。付け忘れると、途中で失敗したときに書き込みの一部だけが残る。ユースケースのテストはクラス全体を 1 つのトランザクションで包むので、付け忘れをテストでは見つけられない。`query` のユースケースは対象にしない。管理画面用のクエリは、リードモデルを待つあいだ DB の接続を持ち続けないよう、わざとトランザクションを張らないため |
 | コントローラーの名前とパス | `@RestController` のうち、名前が `Admin` で始まるものは、すべての API を `/api/admin/` の下に置く。名前が `Public` で始まるものは、`/api/admin/` の下に API を置かない。管理用の API を、認証のないパスに作ってしまう事故を防ぐ |
 | 記事の query の読み先 | `application.post.query` は `PostRepository` を使わない。記事の query は、リードモデルだけを読む |
 | jOOQ の生成コードの範囲 | jOOQ の生成コードを使えるのは、infrastructure だけ |
