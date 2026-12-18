@@ -17,7 +17,9 @@ public class FindAdminCredentials {
   public Optional<FindAdminCredentialsOutput> execute(FindAdminCredentialsInput input) {
     return parse(input.loginId())
         .flatMap(repository::findByLoginId)
-        .map(account -> new FindAdminCredentialsOutput(account.id().value().toString(), account.passwordHash().value()));
+        .map(account ->
+            new FindAdminCredentialsOutput(
+                account.id().value().toString(), account.passwordHash().value()));
   }
 
   private static Optional<LoginId> parse(String loginId) {

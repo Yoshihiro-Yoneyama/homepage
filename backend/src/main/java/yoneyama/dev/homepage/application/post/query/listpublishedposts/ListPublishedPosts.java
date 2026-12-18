@@ -20,9 +20,13 @@ public class ListPublishedPosts {
   public ListPublishedPostsOutput execute(ListPublishedPostsInput input) {
     Optional<PublishedPostCursor> after = input.cursor().map(PublishedPostCursor::decode);
     Optional<Tag> tag = input.tag().map(Tag::new);
-    CursorPage<PublishedPostSummary> page = CursorPage.fetch(after,
-        request -> tag.map(value -> readModels.listPublishedByTag(value, request)).orElseGet(() -> readModels.listPublished(request)),
-        post -> PublishedPostCursor.after(post).encode());
+    CursorPage<PublishedPostSummary> page =
+        CursorPage.fetch(
+            after,
+            request ->
+                tag.map(value -> readModels.listPublishedByTag(value, request))
+                    .orElseGet(() -> readModels.listPublished(request)),
+            post -> PublishedPostCursor.after(post).encode());
     return new ListPublishedPostsOutput(page.items(), page.nextCursor());
   }
 }

@@ -31,7 +31,8 @@ public final class Post implements Aggregate {
     return version;
   }
 
-  public static PostDrafted draft(Id<Post> id, Slug slug, Title title, Body body, Tags tags, Instant now) {
+  public static PostDrafted draft(
+      Id<Post> id, Slug slug, Title title, Body body, Tags tags, Instant now) {
     return new PostDrafted(id, slug, title, body, tags, now);
   }
 
@@ -39,7 +40,15 @@ public final class Post implements Aggregate {
     if (history.isEmpty() || !(history.getFirst() instanceof PostDrafted draftedEvent)) {
       throw new IllegalArgumentException("最初のイベントは PostDrafted にします");
     }
-    Post drafted = new Post(draftedEvent.postId(), 1, PostStatus.DRAFT, draftedEvent.slug(), draftedEvent.title(), draftedEvent.body(), draftedEvent.tags());
+    Post drafted =
+        new Post(
+            draftedEvent.postId(),
+            1,
+            PostStatus.DRAFT,
+            draftedEvent.slug(),
+            draftedEvent.title(),
+            draftedEvent.body(),
+            draftedEvent.tags());
     return history.stream()
         .skip(1)
         .gather(Gatherers.fold(() -> drafted, Post::apply))
@@ -87,7 +96,9 @@ public final class Post implements Aggregate {
   private Post apply(PostEvent event) {
     return switch (event) {
       case PostDrafted _ -> throw new IllegalArgumentException("PostDrafted は最初のイベントにだけ使えます");
-      case PostEdited edited -> new Post(id, version + 1, status, edited.slug(), edited.title(), edited.body(), edited.tags());
+      case PostEdited edited ->
+          new Post(
+              id, version + 1, status, edited.slug(), edited.title(), edited.body(), edited.tags());
       case PostPublished _ -> withStatus(PostStatus.PUBLISHED);
       case PostUnpublished _ -> withStatus(PostStatus.UNPUBLISHED);
       case PostDeleted _ -> withStatus(PostStatus.DELETED);
@@ -99,7 +110,11 @@ public final class Post implements Aggregate {
   }
 
   private List<PostEvent> editEvents(Slug slug, Title title, Body body, Tags tags, Instant now) {
-    boolean unchanged = slug.equals(this.slug) && title.equals(this.title) && body.equals(this.body) && tags.equals(this.tags);
+    boolean unchanged =
+        slug.equals(this.slug)
+            && title.equals(this.title)
+            && body.equals(this.body)
+            && tags.equals(this.tags);
     return unchanged ? List.of() : List.of(new PostEdited(id, slug, title, body, tags, now));
   }
 
@@ -107,7 +122,8 @@ public final class Post implements Aggregate {
     return new PostRuleViolationException(Reason.DELETED, "削除した記事は操作できません");
   }
 
-  private Post(Id<Post> id, int version, PostStatus status, Slug slug, Title title, Body body, Tags tags) {
+  private Post(
+      Id<Post> id, int version, PostStatus status, Slug slug, Title title, Body body, Tags tags) {
     if (version < 1) {
       throw new IllegalArgumentException("version は 1 以上にします");
     }

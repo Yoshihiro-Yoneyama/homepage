@@ -56,26 +56,19 @@ class ProjectPostsTests {
   private static final Instant PUBLISHED_AT = Instant.parse("2026-12-03T00:00:00Z");
   private static final Instant REPUBLISHED_AT = Instant.parse("2026-12-05T00:00:00Z");
 
-  @Autowired
-  ProjectPosts projectPosts;
+  @Autowired ProjectPosts projectPosts;
 
-  @Autowired
-  HaltPostProjection haltPostProjection;
+  @Autowired HaltPostProjection haltPostProjection;
 
-  @Autowired
-  PostProjectionCheckpoint checkpoint;
+  @Autowired PostProjectionCheckpoint checkpoint;
 
-  @Autowired
-  PostRepository repository;
+  @Autowired PostRepository repository;
 
-  @Autowired
-  IdGenerator idGenerator;
+  @Autowired IdGenerator idGenerator;
 
-  @Autowired
-  DSLContext dsl;
+  @Autowired DSLContext dsl;
 
-  @Autowired
-  PlatformTransactionManager transactionManager;
+  @Autowired PlatformTransactionManager transactionManager;
 
   TransactionTemplate transaction;
 
@@ -90,7 +83,9 @@ class ProjectPostsTests {
     dsl.update(PROJECTION_CHECKPOINTS)
         .setNull(PROJECTION_CHECKPOINTS.FAILED_AT)
         .setNull(PROJECTION_CHECKPOINTS.FAILURE)
-        .set(PROJECTION_CHECKPOINTS.POSITION, DSL.select(DSL.coalesce(DSL.max(EVENTS.POSITION), 0L)).from(EVENTS))
+        .set(
+            PROJECTION_CHECKPOINTS.POSITION,
+            DSL.select(DSL.coalesce(DSL.max(EVENTS.POSITION), 0L)).from(EVENTS))
         .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
         .execute();
   }
@@ -117,7 +112,16 @@ class ProjectPostsTests {
   void 編集すると内容と更新日時とバージョンが変わる() {
     Id<Post> id = draftNew();
     Slug newSlug = new Slug("edited-" + id.value());
-    append(id, 1, new PostEdited(id, newSlug, new Title("改訂版"), new Body("# Revised"), new Tags(List.of(new Tag("kotlin"))), EDITED_AT));
+    append(
+        id,
+        1,
+        new PostEdited(
+            id,
+            newSlug,
+            new Title("改訂版"),
+            new Body("# Revised"),
+            new Tags(List.of(new Tag("kotlin"))),
+            EDITED_AT));
 
     drain();
 
@@ -134,7 +138,12 @@ class ProjectPostsTests {
   @Test
   void 公開を取り消して公開し直しても最初の公開日時を残す() {
     Id<Post> id = draftNew();
-    append(id, 1, new PostPublished(id, PUBLISHED_AT), new PostUnpublished(id, EDITED_AT), new PostPublished(id, REPUBLISHED_AT));
+    append(
+        id,
+        1,
+        new PostPublished(id, PUBLISHED_AT),
+        new PostUnpublished(id, EDITED_AT),
+        new PostPublished(id, REPUBLISHED_AT));
 
     drain();
 
@@ -189,12 +198,15 @@ class ProjectPostsTests {
 
   @Test
   void 一度に処理するのは100件までで残りがあることを返す() {
-    transaction.executeWithoutResult(status -> IntStream.rangeClosed(1, ProjectPosts.BATCH_SIZE + 1).forEach(index -> {
-      Id<Post> id = idGenerator.generate();
-      repository.append(id, 0, List.of(drafted(id)));
-    }));
+    transaction.executeWithoutResult(status ->
+        IntStream.rangeClosed(1, ProjectPosts.BATCH_SIZE + 1)
+            .forEach(index -> {
+              Id<Post> id = idGenerator.generate();
+              repository.append(id, 0, List.of(drafted(id)));
+            }));
 
-    assertThat(projectPosts.execute()).isEqualTo(new ProjectPostsOutput(ProjectPosts.BATCH_SIZE, true));
+    assertThat(projectPosts.execute())
+        .isEqualTo(new ProjectPostsOutput(ProjectPosts.BATCH_SIZE, true));
     assertThat(projectPosts.execute()).isEqualTo(new ProjectPostsOutput(1, false));
   }
 
@@ -205,11 +217,13 @@ class ProjectPostsTests {
     CountDownLatch release = new CountDownLatch(1);
 
     try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
-      Future<?> holder = executor.submit(() -> transaction.executeWithoutResult(status -> {
-        checkpoint.lockIfRunnable();
-        locked.countDown();
-        await(release);
-      }));
+      Future<?> holder =
+          executor.submit(() ->
+              transaction.executeWithoutResult(status -> {
+                checkpoint.lockIfRunnable();
+                locked.countDown();
+                await(release);
+              }));
       assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
 
       assertThat(projectPosts.execute()).isEqualTo(new ProjectPostsOutput(0, false));
@@ -267,8 +281,13 @@ class ProjectPostsTests {
   }
 
   private static PostEvent drafted(Id<Post> id) {
-    return Post.draft(id, slugOf(id), new Title("はじめての記事"), new Body("# Hello"),
-        new Tags(List.of(new Tag("java"), new Tag("spring"))), DRAFTED_AT);
+    return Post.draft(
+        id,
+        slugOf(id),
+        new Title("はじめての記事"),
+        new Body("# Hello"),
+        new Tags(List.of(new Tag("java"), new Tag("spring"))),
+        DRAFTED_AT);
   }
 
   private static Slug slugOf(Id<Post> id) {
@@ -276,7 +295,8 @@ class ProjectPostsTests {
   }
 
   private void append(Id<Post> id, int expectedVersion, PostEvent... events) {
-    transaction.executeWithoutResult(status -> repository.append(id, expectedVersion, List.of(events)));
+    transaction.executeWithoutResult(
+        status -> repository.append(id, expectedVersion, List.of(events)));
   }
 
   private void drain() {
@@ -288,11 +308,16 @@ class ProjectPostsTests {
   }
 
   private ProjectionCheckpointsRecord checkpointRow() {
-    return dsl.selectFrom(PROJECTION_CHECKPOINTS).where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2")).fetchSingle();
+    return dsl.selectFrom(PROJECTION_CHECKPOINTS)
+        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
+        .fetchSingle();
   }
 
   private String checkpointRowLocker() {
-    return dsl.resultQuery("select xmax::text from homepage_query.projection_checkpoints where name = 'posts_v2'").fetchSingle().get(0, String.class);
+    return dsl.resultQuery(
+            "select xmax::text from homepage_query.projection_checkpoints where name = 'posts_v2'")
+        .fetchSingle()
+        .get(0, String.class);
   }
 
   private static void await(CountDownLatch latch) {

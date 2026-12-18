@@ -17,7 +17,8 @@ import yoneyama.dev.homepage.domain.image.ImageName;
 @EnableConfigurationProperties(ImageProperties.class)
 public class FileSystemImageStorage implements ImageStorage {
 
-  private static final Set<PosixFilePermission> READABLE_BY_WEB_SERVER = PosixFilePermissions.fromString("rw-r--r--");
+  private static final Set<PosixFilePermission> READABLE_BY_WEB_SERVER =
+      PosixFilePermissions.fromString("rw-r--r--");
 
   private final Path directory;
 

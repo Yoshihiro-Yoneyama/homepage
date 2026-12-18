@@ -8,8 +8,7 @@ import yoneyama.dev.homepage.domain.Id;
 
 class UuidV7IdGeneratorTest {
 
-  private static final class Sample implements Aggregate {
-  }
+  private static final class Sample implements Aggregate {}
 
   private final UuidV7IdGenerator generator = new UuidV7IdGenerator();
 

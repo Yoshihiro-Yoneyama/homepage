@@ -44,51 +44,87 @@ public class JooqPostReadModels implements PostReadModels {
   }
 
   @Override
-  public List<PublishedPostSummary> listPublishedByTag(Tag tag, PageRequest<PublishedPostCursor> request) {
-    return listPublishedWhere(PUBLISHED.and(POSTS_V2.TAGS.contains(new String[] {tag.value()})), request);
+  public List<PublishedPostSummary> listPublishedByTag(
+      Tag tag, PageRequest<PublishedPostCursor> request) {
+    return listPublishedWhere(
+        PUBLISHED.and(POSTS_V2.TAGS.contains(new String[] {tag.value()})), request);
   }
 
   @Override
   public Optional<PublishedPost> findPublished(Slug slug) {
     return dsl.selectFrom(POSTS_V2)
         .where(PUBLISHED.and(POSTS_V2.SLUG.eq(slug.value())))
-        .fetchOptional(row -> new PublishedPost(row.getSlug(), row.getTitle(), row.getBody(), List.of(row.getTags()),
-            requirePublishedAt(row.getFirstPublishedAt()), row.getUpdatedAt().toInstant()));
+        .fetchOptional(row ->
+            new PublishedPost(
+                row.getSlug(),
+                row.getTitle(),
+                row.getBody(),
+                List.of(row.getTags()),
+                requirePublishedAt(row.getFirstPublishedAt()),
+                row.getUpdatedAt().toInstant()));
   }
 
   @Override
   public List<AdminPostSummary> listAll(PageRequest<AdminPostCursor> request) {
-    Condition after = request.after()
-        .map(cursor -> DSL.row(POSTS_V2.UPDATED_AT, POSTS_V2.ID).lt(toOffset(cursor.updatedAt()), cursor.id().value()))
-        .orElse(DSL.noCondition());
+    Condition after =
+        request
+            .after()
+            .map(cursor ->
+                DSL.row(POSTS_V2.UPDATED_AT, POSTS_V2.ID)
+                    .lt(toOffset(cursor.updatedAt()), cursor.id().value()))
+            .orElse(DSL.noCondition());
     return dsl.selectFrom(POSTS_V2)
         .where(after)
         .orderBy(POSTS_V2.UPDATED_AT.desc(), POSTS_V2.ID.desc())
         .limit(request.limit())
-        .fetch(row -> new AdminPostSummary(row.getId().toString(), row.getVersion(), row.getStatus(), row.getSlug(), row.getTitle(),
-            List.of(row.getTags()), row.getCreatedAt().toInstant(), row.getUpdatedAt().toInstant(), toOptionalInstant(row.getFirstPublishedAt())));
+        .fetch(row ->
+            new AdminPostSummary(
+                row.getId().toString(),
+                row.getVersion(),
+                row.getStatus(),
+                row.getSlug(),
+                row.getTitle(),
+                List.of(row.getTags()),
+                row.getCreatedAt().toInstant(),
+                row.getUpdatedAt().toInstant(),
+                toOptionalInstant(row.getFirstPublishedAt())));
   }
 
   @Override
   public Optional<AdminPost> findById(Id<Post> id) {
     return dsl.selectFrom(POSTS_V2)
         .where(POSTS_V2.ID.eq(id.value()))
-        .fetchOptional(row -> new AdminPost(row.getId().toString(), row.getVersion(), row.getStatus(), row.getSlug(), row.getTitle(),
-            row.getBody(), List.of(row.getTags()), row.getCreatedAt().toInstant(), row.getUpdatedAt().toInstant(),
-            toOptionalInstant(row.getFirstPublishedAt())));
+        .fetchOptional(row ->
+            new AdminPost(
+                row.getId().toString(),
+                row.getVersion(),
+                row.getStatus(),
+                row.getSlug(),
+                row.getTitle(),
+                row.getBody(),
+                List.of(row.getTags()),
+                row.getCreatedAt().toInstant(),
+                row.getUpdatedAt().toInstant(),
+                toOptionalInstant(row.getFirstPublishedAt())));
   }
 
   @Override
   public PostReadModelProgress progress() {
     return dsl.selectFrom(PROJECTION_CHECKPOINTS)
         .where(PROJECTION_CHECKPOINTS.NAME.eq(JooqPostProjectionCheckpoint.NAME))
-        .fetchSingle(row -> new PostReadModelProgress(row.getPosition(), row.getFailedAt() != null));
+        .fetchSingle(
+            row -> new PostReadModelProgress(row.getPosition(), row.getFailedAt() != null));
   }
 
-  private List<PublishedPostSummary> listPublishedWhere(Condition condition, PageRequest<PublishedPostCursor> request) {
-    Condition after = request.after()
-        .map(cursor -> DSL.row(POSTS_V2.FIRST_PUBLISHED_AT, POSTS_V2.SLUG).lt(toOffset(cursor.firstPublishedAt()), cursor.slug().value()))
-        .orElse(DSL.noCondition());
+  private List<PublishedPostSummary> listPublishedWhere(
+      Condition condition, PageRequest<PublishedPostCursor> request) {
+    Condition after =
+        request
+            .after()
+            .map(cursor ->
+                DSL.row(POSTS_V2.FIRST_PUBLISHED_AT, POSTS_V2.SLUG)
+                    .lt(toOffset(cursor.firstPublishedAt()), cursor.slug().value()))
+            .orElse(DSL.noCondition());
     return dsl.selectFrom(POSTS_V2)
         .where(condition.and(after))
         .orderBy(POSTS_V2.FIRST_PUBLISHED_AT.desc(), POSTS_V2.SLUG.desc())
@@ -97,8 +133,12 @@ public class JooqPostReadModels implements PostReadModels {
   }
 
   private static PublishedPostSummary toPublishedSummary(PostsV2Record row) {
-    return new PublishedPostSummary(row.getSlug(), row.getTitle(), List.of(row.getTags()),
-        requirePublishedAt(row.getFirstPublishedAt()), row.getUpdatedAt().toInstant());
+    return new PublishedPostSummary(
+        row.getSlug(),
+        row.getTitle(),
+        List.of(row.getTags()),
+        requirePublishedAt(row.getFirstPublishedAt()),
+        row.getUpdatedAt().toInstant());
   }
 
   private static Instant requirePublishedAt(@Nullable OffsetDateTime publishedAt) {

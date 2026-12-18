@@ -10,7 +10,9 @@ public sealed interface PostEvent {
 
   Instant occurredAt();
 
-  record PostDrafted(Id<Post> postId, Slug slug, Title title, Body body, Tags tags, Instant occurredAt) implements PostEvent {
+  record PostDrafted(
+      Id<Post> postId, Slug slug, Title title, Body body, Tags tags, Instant occurredAt)
+      implements PostEvent {
     public PostDrafted {
       Objects.requireNonNull(postId, "postId");
       Objects.requireNonNull(slug, "slug");
@@ -21,7 +23,9 @@ public sealed interface PostEvent {
     }
   }
 
-  record PostEdited(Id<Post> postId, Slug slug, Title title, Body body, Tags tags, Instant occurredAt) implements PostEvent {
+  record PostEdited(
+      Id<Post> postId, Slug slug, Title title, Body body, Tags tags, Instant occurredAt)
+      implements PostEvent {
     public PostEdited {
       Objects.requireNonNull(postId, "postId");
       Objects.requireNonNull(slug, "slug");

@@ -31,8 +31,15 @@ public class PostProjectionRunner implements ApplicationRunner, DisposableBean {
   private final HaltPostProjection haltPostProjection;
   private final ResumePostProjection resumePostProjection;
   private final MarkPostReadModelBuilt markPostReadModelBuilt;
-  private final ExecutorService executor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
-      new ArrayBlockingQueue<>(1), Thread.ofPlatform().name("post-projection").factory(), new ThreadPoolExecutor.DiscardPolicy());
+  private final ExecutorService executor =
+      new ThreadPoolExecutor(
+          1,
+          1,
+          0,
+          TimeUnit.MILLISECONDS,
+          new ArrayBlockingQueue<>(1),
+          Thread.ofPlatform().name("post-projection").factory(),
+          new ThreadPoolExecutor.DiscardPolicy());
 
   @Override
   public void run(ApplicationArguments arguments) {

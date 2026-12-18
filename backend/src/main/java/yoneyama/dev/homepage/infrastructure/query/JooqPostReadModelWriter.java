@@ -30,7 +30,8 @@ public class JooqPostReadModelWriter implements PostReadModelWriter {
   private final DSLContext dsl;
 
   @Override
-  public void addDraft(Id<Post> id, int version, Slug slug, Title title, Body body, Tags tags, Instant draftedAt) {
+  public void addDraft(
+      Id<Post> id, int version, Slug slug, Title title, Body body, Tags tags, Instant draftedAt) {
     dsl.insertInto(POSTS_V2)
         .set(POSTS_V2.ID, id.value())
         .set(POSTS_V2.VERSION, version)
@@ -45,45 +46,49 @@ public class JooqPostReadModelWriter implements PostReadModelWriter {
   }
 
   @Override
-  public void replaceContent(Id<Post> id, int version, Slug slug, Title title, Body body, Tags tags, Instant editedAt) {
-    int updated = dsl.update(POSTS_V2)
-        .set(POSTS_V2.VERSION, version)
-        .set(POSTS_V2.SLUG, slug.value())
-        .set(POSTS_V2.TITLE, title.value())
-        .set(POSTS_V2.BODY, body.markdown())
-        .set(POSTS_V2.TAGS, toArray(tags))
-        .set(POSTS_V2.UPDATED_AT, toOffset(editedAt))
-        .where(isPreviousVersion(id, version))
-        .execute();
+  public void replaceContent(
+      Id<Post> id, int version, Slug slug, Title title, Body body, Tags tags, Instant editedAt) {
+    int updated =
+        dsl.update(POSTS_V2)
+            .set(POSTS_V2.VERSION, version)
+            .set(POSTS_V2.SLUG, slug.value())
+            .set(POSTS_V2.TITLE, title.value())
+            .set(POSTS_V2.BODY, body.markdown())
+            .set(POSTS_V2.TAGS, toArray(tags))
+            .set(POSTS_V2.UPDATED_AT, toOffset(editedAt))
+            .where(isPreviousVersion(id, version))
+            .execute();
     requireOneRow(updated, id, version);
   }
 
   @Override
   public void markPublished(Id<Post> id, int version, Instant publishedAt) {
-    int updated = dsl.update(POSTS_V2)
-        .set(POSTS_V2.VERSION, version)
-        .set(POSTS_V2.STATUS, PostStatus.PUBLISHED.name())
-        .set(POSTS_V2.FIRST_PUBLISHED_AT, DSL.coalesce(POSTS_V2.FIRST_PUBLISHED_AT, toOffset(publishedAt)))
-        .where(isPreviousVersion(id, version))
-        .execute();
+    int updated =
+        dsl.update(POSTS_V2)
+            .set(POSTS_V2.VERSION, version)
+            .set(POSTS_V2.STATUS, PostStatus.PUBLISHED.name())
+            .set(
+                POSTS_V2.FIRST_PUBLISHED_AT,
+                DSL.coalesce(POSTS_V2.FIRST_PUBLISHED_AT, toOffset(publishedAt)))
+            .where(isPreviousVersion(id, version))
+            .execute();
     requireOneRow(updated, id, version);
   }
 
   @Override
   public void markUnpublished(Id<Post> id, int version) {
-    int updated = dsl.update(POSTS_V2)
-        .set(POSTS_V2.VERSION, version)
-        .set(POSTS_V2.STATUS, PostStatus.UNPUBLISHED.name())
-        .where(isPreviousVersion(id, version))
-        .execute();
+    int updated =
+        dsl.update(POSTS_V2)
+            .set(POSTS_V2.VERSION, version)
+            .set(POSTS_V2.STATUS, PostStatus.UNPUBLISHED.name())
+            .where(isPreviousVersion(id, version))
+            .execute();
     requireOneRow(updated, id, version);
   }
 
   @Override
   public void remove(Id<Post> id, int version) {
-    int deleted = dsl.deleteFrom(POSTS_V2)
-        .where(isPreviousVersion(id, version))
-        .execute();
+    int deleted = dsl.deleteFrom(POSTS_V2).where(isPreviousVersion(id, version)).execute();
     requireOneRow(deleted, id, version);
   }
 
@@ -93,7 +98,8 @@ public class JooqPostReadModelWriter implements PostReadModelWriter {
 
   private static void requireOneRow(int count, Id<Post> id, int version) {
     if (count != 1) {
-      throw new IllegalStateException("記事 %s のバージョン %d の直前の行がリードモデルにありません".formatted(id.value(), version - 1));
+      throw new IllegalStateException(
+          "記事 %s のバージョン %d の直前の行がリードモデルにありません".formatted(id.value(), version - 1));
     }
   }
 

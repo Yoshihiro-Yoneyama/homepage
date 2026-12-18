@@ -14,19 +14,28 @@ import yoneyama.dev.homepage.domain.post.PostRuleViolationException.Reason;
 
 public final class UseCaseFailures {
 
-  private UseCaseFailures() {
-  }
+  private UseCaseFailures() {}
 
   public static Optional<UseCaseFailure> classify(Throwable throwable) {
     return switch (throwable) {
-      case InvalidValueException invalid -> Optional.of(new UseCaseFailure(UseCaseFailureKind.VALUE_INVALID, Optional.of(invalid.valueName())));
-      case PostNotFoundException _ -> Optional.of(UseCaseFailure.of(UseCaseFailureKind.POST_NOT_FOUND));
-      case ProfileNotFoundException _ -> Optional.of(UseCaseFailure.of(UseCaseFailureKind.PROFILE_NOT_FOUND));
-      case DuplicateSlugException _ -> Optional.of(UseCaseFailure.of(UseCaseFailureKind.POST_SLUG_DUPLICATED));
-      case VersionConflictException _ -> Optional.of(UseCaseFailure.of(UseCaseFailureKind.VERSION_CONFLICT));
-      case PostRuleViolationException violation -> Optional.of(UseCaseFailure.of(kindOf(violation.reason())));
-      case ReadModelNotReadyException notReady -> Optional.of(UseCaseFailure.of(kindOf(notReady.status())));
-      case ImageRejectedException rejected -> Optional.of(UseCaseFailure.of(kindOf(rejected.reason())));
+      case InvalidValueException invalid ->
+          Optional.of(
+              new UseCaseFailure(
+                  UseCaseFailureKind.VALUE_INVALID, Optional.of(invalid.valueName())));
+      case PostNotFoundException _ ->
+          Optional.of(UseCaseFailure.of(UseCaseFailureKind.POST_NOT_FOUND));
+      case ProfileNotFoundException _ ->
+          Optional.of(UseCaseFailure.of(UseCaseFailureKind.PROFILE_NOT_FOUND));
+      case DuplicateSlugException _ ->
+          Optional.of(UseCaseFailure.of(UseCaseFailureKind.POST_SLUG_DUPLICATED));
+      case VersionConflictException _ ->
+          Optional.of(UseCaseFailure.of(UseCaseFailureKind.VERSION_CONFLICT));
+      case PostRuleViolationException violation ->
+          Optional.of(UseCaseFailure.of(kindOf(violation.reason())));
+      case ReadModelNotReadyException notReady ->
+          Optional.of(UseCaseFailure.of(kindOf(notReady.status())));
+      case ImageRejectedException rejected ->
+          Optional.of(UseCaseFailure.of(kindOf(rejected.reason())));
       default -> Optional.empty();
     };
   }

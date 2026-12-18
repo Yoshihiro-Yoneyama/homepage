@@ -23,11 +23,9 @@ import yoneyama.dev.homepage.domain.VersionConflictException;
 @Transactional
 class ProfileUseCasesTests {
 
-  @Autowired
-  SaveProfile saveProfile;
+  @Autowired SaveProfile saveProfile;
 
-  @Autowired
-  FindProfile findProfile;
+  @Autowired FindProfile findProfile;
 
   @Test
   void 登録する前は見つからない() {
@@ -42,10 +40,14 @@ class ProfileUseCasesTests {
     assertThat(profile.version()).isEqualTo(1);
     assertThat(profile.name()).isEqualTo("米山");
     assertThat(profile.bio()).isEqualTo("# 自己紹介");
-    assertThat(profile.links()).containsExactly(new FindProfileOutput.Link("GitHub", "https://github.com/Yoshihiro-Yoneyama"));
-    assertThat(profile.career()).containsExactly(
-        new FindProfileOutput.CareerEntry("2018-04", Optional.of("2021-03"), "前の会社", "エンジニア", "Java"),
-        new FindProfileOutput.CareerEntry("2021-04", Optional.empty(), "今の会社", "リード", ""));
+    assertThat(profile.links())
+        .containsExactly(
+            new FindProfileOutput.Link("GitHub", "https://github.com/Yoshihiro-Yoneyama"));
+    assertThat(profile.career())
+        .containsExactly(
+            new FindProfileOutput.CareerEntry(
+                "2018-04", Optional.of("2021-03"), "前の会社", "エンジニア", "Java"),
+            new FindProfileOutput.CareerEntry("2021-04", Optional.empty(), "今の会社", "リード", ""));
   }
 
   @Test
@@ -58,27 +60,39 @@ class ProfileUseCasesTests {
 
   @Test
   void 画面が表示したあとに変わっていれば保存しない() {
-    assertThatThrownBy(() -> saveProfile.execute(input(1, "米山"))).isInstanceOf(VersionConflictException.class);
+    assertThatThrownBy(() -> saveProfile.execute(input(1, "米山")))
+        .isInstanceOf(VersionConflictException.class);
     saveProfile.execute(input(0, "米山"));
 
-    assertThatThrownBy(() -> saveProfile.execute(input(0, "別の画面"))).isInstanceOf(VersionConflictException.class);
+    assertThatThrownBy(() -> saveProfile.execute(input(0, "別の画面")))
+        .isInstanceOf(VersionConflictException.class);
     assertThat(findProfile.execute().name()).isEqualTo("米山");
   }
 
   @Test
   void 経歴の年月の形が違えば経歴の値の違反にする() {
-    SaveProfileInput input = new SaveProfileInput(0, "米山", "", List.of(),
-        List.of(new SaveProfileInput.CareerEntry("2021/04", Optional.empty(), "会社", "", "")));
+    SaveProfileInput input =
+        new SaveProfileInput(
+            0,
+            "米山",
+            "",
+            List.of(),
+            List.of(new SaveProfileInput.CareerEntry("2021/04", Optional.empty(), "会社", "", "")));
 
     assertThatThrownBy(() -> saveProfile.execute(input))
-        .isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("career"));
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("career"));
   }
 
   private static SaveProfileInput input(int expectedVersion, String name) {
-    return new SaveProfileInput(expectedVersion, name, "# 自己紹介",
+    return new SaveProfileInput(
+        expectedVersion,
+        name,
+        "# 自己紹介",
         List.of(new SaveProfileInput.Link("GitHub", "https://github.com/Yoshihiro-Yoneyama")),
         List.of(
-            new SaveProfileInput.CareerEntry("2018-04", Optional.of("2021-03"), "前の会社", "エンジニア", "Java"),
+            new SaveProfileInput.CareerEntry(
+                "2018-04", Optional.of("2021-03"), "前の会社", "エンジニア", "Java"),
             new SaveProfileInput.CareerEntry("2021-04", Optional.empty(), "今の会社", "リード", "")));
   }
 }

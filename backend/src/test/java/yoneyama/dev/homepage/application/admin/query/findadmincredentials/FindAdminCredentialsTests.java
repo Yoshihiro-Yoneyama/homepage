@@ -19,16 +19,18 @@ class FindAdminCredentialsTests {
 
   private static final String HASH = "{bcrypt}$2a$10$" + "a".repeat(53);
 
-  @Autowired
-  FindAdminCredentials findAdminCredentials;
+  @Autowired FindAdminCredentials findAdminCredentials;
 
-  @Autowired
-  DSLContext dsl;
+  @Autowired DSLContext dsl;
 
   @Test
   void ログインIDから管理者のIDとハッシュを引く() {
     UUID id = UUID.randomUUID();
-    dsl.insertInto(ADMIN_ACCOUNTS).set(ADMIN_ACCOUNTS.ID, id).set(ADMIN_ACCOUNTS.LOGIN_ID, "lookup-admin").set(ADMIN_ACCOUNTS.PASSWORD_HASH, HASH).execute();
+    dsl.insertInto(ADMIN_ACCOUNTS)
+        .set(ADMIN_ACCOUNTS.ID, id)
+        .set(ADMIN_ACCOUNTS.LOGIN_ID, "lookup-admin")
+        .set(ADMIN_ACCOUNTS.PASSWORD_HASH, HASH)
+        .execute();
 
     assertThat(findAdminCredentials.execute(new FindAdminCredentialsInput("lookup-admin")))
         .hasValue(new FindAdminCredentialsOutput(id.toString(), HASH));
@@ -42,6 +44,7 @@ class FindAdminCredentialsTests {
   @Test
   void 形式が正しくないログインIDは見つからない扱いにする() {
     assertThat(findAdminCredentials.execute(new FindAdminCredentialsInput(" "))).isEmpty();
-    assertThat(findAdminCredentials.execute(new FindAdminCredentialsInput("a".repeat(101)))).isEmpty();
+    assertThat(findAdminCredentials.execute(new FindAdminCredentialsInput("a".repeat(101))))
+        .isEmpty();
   }
 }

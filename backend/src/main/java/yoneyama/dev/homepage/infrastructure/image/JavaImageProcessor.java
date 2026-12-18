@@ -37,10 +37,12 @@ public class JavaImageProcessor implements ImageProcessor {
   public ProcessedImage process(byte[] upload) {
     ImageFormat format = detect(upload);
     BufferedImage decoded = decode(upload, format);
-    ExifOrientation orientation = format == ImageFormat.JPEG ? ExifOrientation.of(upload) : ExifOrientation.NORMAL;
+    ExifOrientation orientation =
+        format == ImageFormat.JPEG ? ExifOrientation.of(upload) : ExifOrientation.NORMAL;
     BufferedImage upright = orient(decoded, orientation, format);
     BufferedImage resized = resize(upright, format);
-    return new ProcessedImage(format, resized.getWidth(), resized.getHeight(), encode(resized, format));
+    return new ProcessedImage(
+        format, resized.getWidth(), resized.getHeight(), encode(resized, format));
   }
 
   private static ImageFormat detect(byte[] upload) {
@@ -55,7 +57,8 @@ public class JavaImageProcessor implements ImageProcessor {
 
   private static BufferedImage decode(byte[] upload, ImageFormat format) {
     ImageReader reader = only(ImageIO.getImageReadersByFormatName(format.extension()));
-    try (ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(upload))) {
+    try (ImageInputStream input =
+        new MemoryCacheImageInputStream(new ByteArrayInputStream(upload))) {
       reader.setInput(input, true, true);
       long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
       if (pixels > MAX_PIXELS) {
@@ -72,7 +75,8 @@ public class JavaImageProcessor implements ImageProcessor {
     }
   }
 
-  private static BufferedImage orient(BufferedImage source, ExifOrientation orientation, ImageFormat format) {
+  private static BufferedImage orient(
+      BufferedImage source, ExifOrientation orientation, ImageFormat format) {
     if (orientation == ExifOrientation.NORMAL && source.getType() == targetType(source, format)) {
       return source;
     }
@@ -81,7 +85,8 @@ public class JavaImageProcessor implements ImageProcessor {
     BufferedImage target = new BufferedImage(width, height, targetType(source, format));
     Graphics2D graphics = target.createGraphics();
     try {
-      graphics.drawImage(source, orientation.transform(source.getWidth(), source.getHeight()), null);
+      graphics.drawImage(
+          source, orientation.transform(source.getWidth(), source.getHeight()), null);
     } finally {
       graphics.dispose();
     }
@@ -92,12 +97,15 @@ public class JavaImageProcessor implements ImageProcessor {
     BufferedImage current = source;
     while (current.getWidth() > MAX_WIDTH) {
       int width = Math.max(MAX_WIDTH, current.getWidth() / 2);
-      int height = Math.max(1, Math.round((float) current.getHeight() * width / current.getWidth()));
+      int height =
+          Math.max(1, Math.round((float) current.getHeight() * width / current.getWidth()));
       BufferedImage smaller = new BufferedImage(width, height, targetType(current, format));
       Graphics2D graphics = smaller.createGraphics();
       try {
-        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        graphics.setRenderingHint(
+            RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        graphics.setRenderingHint(
+            RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
         graphics.drawImage(current, 0, 0, width, height, null);
       } finally {
         graphics.dispose();
@@ -108,7 +116,9 @@ public class JavaImageProcessor implements ImageProcessor {
   }
 
   private static int targetType(BufferedImage source, ImageFormat format) {
-    return format == ImageFormat.PNG && source.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB;
+    return format == ImageFormat.PNG && source.getColorModel().hasAlpha()
+        ? BufferedImage.TYPE_INT_ARGB
+        : BufferedImage.TYPE_INT_RGB;
   }
 
   private static byte[] encode(BufferedImage image, ImageFormat format) {
@@ -138,6 +148,7 @@ public class JavaImageProcessor implements ImageProcessor {
   }
 
   private static boolean startsWith(byte[] bytes, byte[] prefix) {
-    return bytes.length >= prefix.length && Arrays.equals(bytes, 0, prefix.length, prefix, 0, prefix.length);
+    return bytes.length >= prefix.length
+        && Arrays.equals(bytes, 0, prefix.length, prefix, 0, prefix.length);
   }
 }

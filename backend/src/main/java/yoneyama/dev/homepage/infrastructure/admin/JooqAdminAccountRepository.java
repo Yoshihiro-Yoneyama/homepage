@@ -22,7 +22,11 @@ public class JooqAdminAccountRepository implements AdminAccountRepository {
   public Optional<AdminAccount> findByLoginId(LoginId loginId) {
     return dsl.selectFrom(ADMIN_ACCOUNTS)
         .where(ADMIN_ACCOUNTS.LOGIN_ID.eq(loginId.value()))
-        .fetchOptional(row -> new AdminAccount(new Id<>(row.getId()), new LoginId(row.getLoginId()), new PasswordHash(row.getPasswordHash())));
+        .fetchOptional(row ->
+            new AdminAccount(
+                new Id<>(row.getId()),
+                new LoginId(row.getLoginId()),
+                new PasswordHash(row.getPasswordHash())));
   }
 
   @Override

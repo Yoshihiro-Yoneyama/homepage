@@ -21,6 +21,10 @@ public class RegisterInitialAdmin {
     if (repository.exists()) {
       return;
     }
-    repository.addIfLoginIdIsUnused(new AdminAccount(idGenerator.generate(), new LoginId(input.loginId()), new PasswordHash(input.passwordHash())));
+    repository.addIfLoginIdIsUnused(
+        new AdminAccount(
+            idGenerator.generate(),
+            new LoginId(input.loginId()),
+            new PasswordHash(input.passwordHash())));
   }
 }

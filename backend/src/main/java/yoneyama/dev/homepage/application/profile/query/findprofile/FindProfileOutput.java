@@ -5,7 +5,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-public record FindProfileOutput(int version, String name, String bio, List<Link> links, List<CareerEntry> career, Instant updatedAt) {
+public record FindProfileOutput(
+    int version,
+    String name,
+    String bio,
+    List<Link> links,
+    List<CareerEntry> career,
+    Instant updatedAt) {
 
   public FindProfileOutput {
     Objects.requireNonNull(name, "name");
@@ -20,10 +26,10 @@ public record FindProfileOutput(int version, String name, String bio, List<Link>
     return "FindProfileOutput[version=%d]".formatted(version);
   }
 
-  public record Link(String label, String url) {
-  }
+  public record Link(String label, String url) {}
 
-  public record CareerEntry(String start, Optional<String> end, String organization, String role, String description) {
+  public record CareerEntry(
+      String start, Optional<String> end, String organization, String role, String description) {
 
     public CareerEntry {
       Objects.requireNonNull(start, "start");

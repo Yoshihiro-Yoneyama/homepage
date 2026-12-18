@@ -12,8 +12,14 @@ import yoneyama.dev.homepage.application.admin.command.registerinitialadmin.Regi
 public class InitialAdminConfiguration {
 
   @Bean
-  ApplicationRunner initialAdminRunner(InitialAdminProperties properties, RegisterInitialAdmin registerInitialAdmin) {
-    return arguments -> properties.credentials()
-        .ifPresent(credentials -> registerInitialAdmin.execute(new RegisterInitialAdminInput(credentials.loginId(), credentials.passwordHash())));
+  ApplicationRunner initialAdminRunner(
+      InitialAdminProperties properties, RegisterInitialAdmin registerInitialAdmin) {
+    return arguments ->
+        properties
+            .credentials()
+            .ifPresent(credentials ->
+                registerInitialAdmin.execute(
+                    new RegisterInitialAdminInput(
+                        credentials.loginId(), credentials.passwordHash())));
   }
 }

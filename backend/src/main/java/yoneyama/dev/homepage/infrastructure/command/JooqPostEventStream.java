@@ -28,10 +28,14 @@ public class JooqPostEventStream implements PostEventStream {
         .where(isPostEventAfter(position))
         .orderBy(EVENTS.POSITION)
         .limit(limit)
-        .fetch(row -> new StoredPostEvent(row.getPosition(), row.getVersion(), serializer.deserialize(row)));
+        .fetch(row ->
+            new StoredPostEvent(row.getPosition(), row.getVersion(), serializer.deserialize(row)));
   }
 
   private static Condition isPostEventAfter(long position) {
-    return EVENTS.AGGREGATE_TYPE.eq(JooqPostRepository.AGGREGATE_TYPE).and(EVENTS.POSITION.gt(position));
+    return EVENTS
+        .AGGREGATE_TYPE
+        .eq(JooqPostRepository.AGGREGATE_TYPE)
+        .and(EVENTS.POSITION.gt(position));
   }
 }

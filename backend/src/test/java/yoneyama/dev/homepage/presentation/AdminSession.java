@@ -21,18 +21,27 @@ public record AdminSession(Cookie cookie, String csrfToken) {
 
   public static void registerInitialAdmin(DynamicPropertyRegistry registry) {
     registry.add("homepage.initial-admin.login-id", () -> LOGIN_ID);
-    registry.add("homepage.initial-admin.password-hash", () -> "{bcrypt}" + new BCryptPasswordEncoder().encode(PASSWORD));
+    registry.add(
+        "homepage.initial-admin.password-hash",
+        () -> "{bcrypt}" + new BCryptPasswordEncoder().encode(PASSWORD));
   }
 
   public static AdminSession login(MockMvc mockMvc) throws Exception {
-    MvcResult result = mockMvc.perform(post("/api/login")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"loginId\":\"%s\",\"password\":\"%s\"}".formatted(LOGIN_ID, PASSWORD)))
-        .andExpect(status().isOk())
-        .andReturn();
-    String setCookie = Objects.requireNonNull(result.getResponse().getHeader(HttpHeaders.SET_COOKIE));
+    MvcResult result =
+        mockMvc
+            .perform(
+                post("/api/login")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"loginId\":\"%s\",\"password\":\"%s\"}".formatted(LOGIN_ID, PASSWORD)))
+            .andExpect(status().isOk())
+            .andReturn();
+    String setCookie =
+        Objects.requireNonNull(result.getResponse().getHeader(HttpHeaders.SET_COOKIE));
     String value = setCookie.substring("SESSION=".length(), setCookie.indexOf(';'));
-    return new AdminSession(new Cookie("SESSION", value), JsonPath.read(result.getResponse().getContentAsString(), "$.token"));
+    return new AdminSession(
+        new Cookie("SESSION", value),
+        JsonPath.read(result.getResponse().getContentAsString(), "$.token"));
   }
 
   public <B extends AbstractMockHttpServletRequestBuilder<B>> B authorize(B request) {

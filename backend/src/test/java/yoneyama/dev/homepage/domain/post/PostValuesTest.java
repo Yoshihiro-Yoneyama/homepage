@@ -1,15 +1,15 @@
 package yoneyama.dev.homepage.domain.post;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Arrays;
 import java.util.List;
-import yoneyama.dev.homepage.domain.InvalidValueException;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.junit.jupiter.api.Test;
+import yoneyama.dev.homepage.domain.InvalidValueException;
 
 class PostValuesTest {
 
@@ -20,37 +20,59 @@ class PostValuesTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"ab", "Hello", "hello_world", "-hello", "hello-", "hello--world", "日本語のslug", "hello world"})
+  @ValueSource(
+      strings = {
+        "ab",
+        "Hello",
+        "hello_world",
+        "-hello",
+        "hello-",
+        "hello--world",
+        "日本語のslug",
+        "hello world"
+      })
   void slugはそれ以外の形を受け付けない(String value) {
-    assertThatThrownBy(() -> new Slug(value)).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("slug"));
+    assertThatThrownBy(() -> new Slug(value))
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("slug"));
   }
 
   @Test
   void slugは50文字まで() {
     assertThatNoException().isThrownBy(() -> new Slug("a".repeat(50)));
-    assertThatThrownBy(() -> new Slug("a".repeat(51))).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("slug"));
+    assertThatThrownBy(() -> new Slug("a".repeat(51)))
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("slug"));
   }
 
   @Test
   void タイトルは100文字まで_絵文字も1文字と数える() {
     assertThatNoException().isThrownBy(() -> new Title("😀".repeat(100)));
-    assertThatThrownBy(() -> new Title("あ".repeat(101))).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("title"));
+    assertThatThrownBy(() -> new Title("あ".repeat(101)))
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("title"));
   }
 
   @Test
   void タイトルは空白だけにできない() {
-    assertThatThrownBy(() -> new Title("  ")).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("title"));
+    assertThatThrownBy(() -> new Title("  "))
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("title"));
   }
 
   @Test
   void 本文は100000文字まで() {
     assertThatNoException().isThrownBy(() -> new Body("a".repeat(100_000)));
-    assertThatThrownBy(() -> new Body("a".repeat(100_001))).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("body"));
+    assertThatThrownBy(() -> new Body("a".repeat(100_001)))
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("body"));
   }
 
   @Test
   void 本文は空白だけにできない() {
-    assertThatThrownBy(() -> new Body("\n")).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("body"));
+    assertThatThrownBy(() -> new Body("\n"))
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("body"));
   }
 
   @Test
@@ -61,21 +83,28 @@ class PostValuesTest {
   @ParameterizedTest
   @ValueSource(strings = {"", "  ", "spring boot"})
   void タグは空や空白を含む値を受け付けない(String value) {
-    assertThatThrownBy(() -> new Tag(value)).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("tags"));
+    assertThatThrownBy(() -> new Tag(value))
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("tags"));
   }
 
   @Test
   void タグは30文字まで() {
     assertThatNoException().isThrownBy(() -> new Tag("a".repeat(30)));
-    assertThatThrownBy(() -> new Tag("a".repeat(31))).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("tags"));
+    assertThatThrownBy(() -> new Tag("a".repeat(31)))
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("tags"));
   }
 
   @Test
   void タグは5個まで() {
     List<Tag> five = List.of(new Tag("a"), new Tag("b"), new Tag("c"), new Tag("d"), new Tag("e"));
     assertThatNoException().isThrownBy(() -> new Tags(five));
-    List<Tag> six = List.of(new Tag("a"), new Tag("b"), new Tag("c"), new Tag("d"), new Tag("e"), new Tag("f"));
-    assertThatThrownBy(() -> new Tags(six)).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("tags"));
+    List<Tag> six =
+        List.of(new Tag("a"), new Tag("b"), new Tag("c"), new Tag("d"), new Tag("e"), new Tag("f"));
+    assertThatThrownBy(() -> new Tags(six))
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("tags"));
   }
 
   @Test
@@ -86,11 +115,14 @@ class PostValuesTest {
     assertThatThrownBy(() -> new Body(null)).isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> new Tag(null)).isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> new Tags(null)).isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> new Tags(Arrays.asList(new Tag("java"), null))).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> new Tags(Arrays.asList(new Tag("java"), null)))
+        .isInstanceOf(NullPointerException.class);
   }
 
   @Test
   void 大文字小文字だけが違うタグは重複とみなす() {
-    assertThatThrownBy(() -> new Tags(List.of(new Tag("Java"), new Tag("java")))).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("tags"));
+    assertThatThrownBy(() -> new Tags(List.of(new Tag("Java"), new Tag("java"))))
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("tags"));
   }
 }

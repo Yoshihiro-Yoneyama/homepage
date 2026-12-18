@@ -6,6 +6,5 @@ public interface ImageProcessor {
 
   ProcessedImage process(byte[] upload);
 
-  record ProcessedImage(ImageFormat format, int width, int height, byte[] content) {
-  }
+  record ProcessedImage(ImageFormat format, int width, int height, byte[] content) {}
 }

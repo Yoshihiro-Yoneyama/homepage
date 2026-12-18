@@ -33,26 +33,37 @@ public class AdminProfileController {
   @ReturnsEntityTag
   public ResponseEntity<AdminProfileResponse> find() {
     FindProfileOutput profile = findProfile.execute();
-    return ResponseEntity.ok().eTag(EntityTags.of(profile.version())).body(AdminProfileResponse.from(profile));
+    return ResponseEntity.ok()
+        .eTag(EntityTags.of(profile.version()))
+        .body(AdminProfileResponse.from(profile));
   }
 
   @PutMapping
   @ReturnsEntityTag
   public ResponseEntity<SaveProfileResponse> save(
       @RequestHeader(name = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch,
-      @RequestHeader(name = HttpHeaders.IF_NONE_MATCH, required = false) @Nullable String ifNoneMatch,
+      @RequestHeader(name = HttpHeaders.IF_NONE_MATCH, required = false)
+          @Nullable String ifNoneMatch,
       @Valid @RequestBody SaveProfileRequest request) {
-    SaveProfileInput input = new SaveProfileInput(
-        EntityTags.requireVersionOrAbsence(ifMatch, ifNoneMatch),
-        requireNonNull(request.name()),
-        requireNonNull(request.bio()),
-        requireNonNull(request.links()).stream()
-            .map(link -> new SaveProfileInput.Link(requireNonNull(link.label()), requireNonNull(link.url())))
-            .toList(),
-        requireNonNull(request.career()).stream()
-            .map(entry -> new SaveProfileInput.CareerEntry(requireNonNull(entry.start()), Optional.ofNullable(entry.end()),
-                requireNonNull(entry.organization()), requireNonNull(entry.role()), requireNonNull(entry.description())))
-            .toList());
+    SaveProfileInput input =
+        new SaveProfileInput(
+            EntityTags.requireVersionOrAbsence(ifMatch, ifNoneMatch),
+            requireNonNull(request.name()),
+            requireNonNull(request.bio()),
+            requireNonNull(request.links()).stream()
+                .map(link ->
+                    new SaveProfileInput.Link(
+                        requireNonNull(link.label()), requireNonNull(link.url())))
+                .toList(),
+            requireNonNull(request.career()).stream()
+                .map(entry ->
+                    new SaveProfileInput.CareerEntry(
+                        requireNonNull(entry.start()),
+                        Optional.ofNullable(entry.end()),
+                        requireNonNull(entry.organization()),
+                        requireNonNull(entry.role()),
+                        requireNonNull(entry.description())))
+                .toList());
     int version = saveProfile.execute(input).version();
     return ResponseEntity.ok().eTag(EntityTags.of(version)).body(new SaveProfileResponse(version));
   }

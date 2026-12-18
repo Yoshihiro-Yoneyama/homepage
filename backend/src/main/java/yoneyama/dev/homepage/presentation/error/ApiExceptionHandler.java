@@ -20,10 +20,10 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import yoneyama.dev.homepage.application.error.UseCaseFailure;
 import yoneyama.dev.homepage.application.error.UseCaseFailures;
@@ -32,7 +32,8 @@ import yoneyama.dev.homepage.application.error.UseCaseFailures;
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-  private static final AuthenticationTrustResolver TRUST_RESOLVER = new AuthenticationTrustResolverImpl();
+  private static final AuthenticationTrustResolver TRUST_RESOLVER =
+      new AuthenticationTrustResolverImpl();
 
   @ExceptionHandler(AuthenticationException.class)
   ResponseEntity<Object> authenticationRequired() {
@@ -44,7 +45,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     if (!TRUST_RESOLVER.isAuthenticated(SecurityContextHolder.getContext().getAuthentication())) {
       return ApiError.AUTHENTICATION_REQUIRED.response();
     }
-    return exception instanceof CsrfException ? ApiError.CSRF_TOKEN_INVALID.response() : ApiError.ACCESS_DENIED.response();
+    return exception instanceof CsrfException
+        ? ApiError.CSRF_TOKEN_INVALID.response()
+        : ApiError.ACCESS_DENIED.response();
   }
 
   @ExceptionHandler(ApiException.class)
@@ -63,58 +66,94 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   @Override
-  protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
-      HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-    return ApiError.VALIDATION_FAILED.response(exception.getBindingResult().getFieldErrors().stream()
-        .map(ApiExceptionHandler::toInvalidField)
-        .toList());
+  protected ResponseEntity<Object> handleMethodArgumentNotValid(
+      MethodArgumentNotValidException exception,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    return ApiError.VALIDATION_FAILED.response(
+        exception.getBindingResult().getFieldErrors().stream()
+            .map(ApiExceptionHandler::toInvalidField)
+            .toList());
   }
 
   @Override
-  protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException exception,
-      HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-    return ApiError.VALIDATION_FAILED.response(exception.getParameterValidationResults().stream()
-        .map(result -> new InvalidField(Objects.requireNonNullElse(result.getMethodParameter().getParameterName(), ""), InvalidField.INVALID))
-        .toList());
+  protected ResponseEntity<Object> handleHandlerMethodValidationException(
+      HandlerMethodValidationException exception,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    return ApiError.VALIDATION_FAILED.response(
+        exception.getParameterValidationResults().stream()
+            .map(result ->
+                new InvalidField(
+                    Objects.requireNonNullElse(result.getMethodParameter().getParameterName(), ""),
+                    InvalidField.INVALID))
+            .toList());
   }
 
   @Override
-  protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException exception,
-      HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+  protected ResponseEntity<Object> handleHttpMessageNotReadable(
+      HttpMessageNotReadableException exception,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
     return ApiError.MALFORMED_REQUEST.response();
   }
 
   @Override
-  protected ResponseEntity<Object> handleMissingServletRequestParameter(MissingServletRequestParameterException exception,
-      HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-    return ApiError.VALIDATION_FAILED.response(List.of(new InvalidField(exception.getParameterName(), InvalidField.REQUIRED)));
+  protected ResponseEntity<Object> handleMissingServletRequestParameter(
+      MissingServletRequestParameterException exception,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    return ApiError.VALIDATION_FAILED.response(
+        List.of(new InvalidField(exception.getParameterName(), InvalidField.REQUIRED)));
   }
 
   @Override
-  protected ResponseEntity<Object> handleMissingServletRequestPart(MissingServletRequestPartException exception,
-      HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-    return ApiError.VALIDATION_FAILED.response(List.of(new InvalidField(exception.getRequestPartName(), InvalidField.REQUIRED)));
+  protected ResponseEntity<Object> handleMissingServletRequestPart(
+      MissingServletRequestPartException exception,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    return ApiError.VALIDATION_FAILED.response(
+        List.of(new InvalidField(exception.getRequestPartName(), InvalidField.REQUIRED)));
   }
 
   @Override
-  protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException exception,
-      HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+  protected ResponseEntity<Object> handleTypeMismatch(
+      TypeMismatchException exception,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
     String field = exception.getPropertyName() != null ? exception.getPropertyName() : "";
-    return ApiError.VALIDATION_FAILED.response(List.of(new InvalidField(field, InvalidField.INVALID)));
+    return ApiError.VALIDATION_FAILED.response(
+        List.of(new InvalidField(field, InvalidField.INVALID)));
   }
 
   @Override
-  protected ResponseEntity<Object> handleExceptionInternal(Exception exception, @Nullable Object body,
-      HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
-    return ResponseEntity.status(statusCode).headers(headers).body(ApiError.fallbackFor(statusCode).problem());
+  protected ResponseEntity<Object> handleExceptionInternal(
+      Exception exception,
+      @Nullable Object body,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
+    return ResponseEntity.status(statusCode)
+        .headers(headers)
+        .body(ApiError.fallbackFor(statusCode).problem());
   }
 
   private static List<InvalidField> invalidFields(UseCaseFailure failure) {
-    return failure.field().map(field -> List.of(new InvalidField(field, InvalidField.INVALID))).orElse(List.of());
+    return failure
+        .field()
+        .map(field -> List.of(new InvalidField(field, InvalidField.INVALID)))
+        .orElse(List.of());
   }
 
   private static InvalidField toInvalidField(FieldError error) {
     boolean missing = NotNull.class.getSimpleName().equals(error.getCode());
-    return new InvalidField(error.getField(), missing ? InvalidField.REQUIRED : InvalidField.INVALID);
+    return new InvalidField(
+        error.getField(), missing ? InvalidField.REQUIRED : InvalidField.INVALID);
   }
 }

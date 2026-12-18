@@ -4,7 +4,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
-public record PublishedPost(String slug, String title, String body, List<String> tags, Instant firstPublishedAt, Instant updatedAt) {
+public record PublishedPost(
+    String slug,
+    String title,
+    String body,
+    List<String> tags,
+    Instant firstPublishedAt,
+    Instant updatedAt) {
 
   public PublishedPost {
     Objects.requireNonNull(slug, "slug");

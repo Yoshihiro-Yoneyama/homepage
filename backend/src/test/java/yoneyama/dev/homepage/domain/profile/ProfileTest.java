@@ -13,7 +13,13 @@ class ProfileTest {
 
   @Test
   void 登録するとバージョン1になる() {
-    Profile profile = Profile.register(new DisplayName("米山"), new Bio("# Hello"), new ProfileLinks(List.of()), new Career(List.of()), REGISTERED_AT);
+    Profile profile =
+        Profile.register(
+            new DisplayName("米山"),
+            new Bio("# Hello"),
+            new ProfileLinks(List.of()),
+            new Career(List.of()),
+            REGISTERED_AT);
 
     assertThat(profile.version()).isEqualTo(1);
     assertThat(profile.updatedAt()).isEqualTo(REGISTERED_AT);
@@ -21,9 +27,21 @@ class ProfileTest {
 
   @Test
   void 改めると元のプロフィールは変えずにバージョンを1つ上げた新しいプロフィールを返す() {
-    Profile registered = Profile.register(new DisplayName("米山"), new Bio(""), new ProfileLinks(List.of()), new Career(List.of()), REGISTERED_AT);
+    Profile registered =
+        Profile.register(
+            new DisplayName("米山"),
+            new Bio(""),
+            new ProfileLinks(List.of()),
+            new Career(List.of()),
+            REGISTERED_AT);
 
-    Profile revised = registered.revise(new DisplayName("Yoneyama"), new Bio("updated"), new ProfileLinks(List.of()), new Career(List.of()), REVISED_AT);
+    Profile revised =
+        registered.revise(
+            new DisplayName("Yoneyama"),
+            new Bio("updated"),
+            new ProfileLinks(List.of()),
+            new Career(List.of()),
+            REVISED_AT);
 
     assertThat(revised.version()).isEqualTo(2);
     assertThat(revised.name().value()).isEqualTo("Yoneyama");
@@ -34,7 +52,13 @@ class ProfileTest {
 
   @Test
   void 文字列にしても中身を出さない() {
-    Profile profile = Profile.register(new DisplayName("米山"), new Bio("秘密の自己紹介"), new ProfileLinks(List.of()), new Career(List.of()), REGISTERED_AT);
+    Profile profile =
+        Profile.register(
+            new DisplayName("米山"),
+            new Bio("秘密の自己紹介"),
+            new ProfileLinks(List.of()),
+            new Career(List.of()),
+            REGISTERED_AT);
 
     assertThat(profile.toString()).doesNotContain("米山", "秘密の自己紹介");
   }

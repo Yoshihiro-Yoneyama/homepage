@@ -17,11 +17,9 @@ import yoneyama.dev.homepage.TestcontainersConfiguration;
 @Import(TestcontainersConfiguration.class)
 class PostProjectionMetricsTests {
 
-  @Autowired
-  MeterRegistry registry;
+  @Autowired MeterRegistry registry;
 
-  @Autowired
-  DSLContext dsl;
+  @Autowired DSLContext dsl;
 
   @AfterEach
   void resume() {

@@ -5,8 +5,16 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-public record AdminPostSummary(String id, int version, String status, String slug, String title, List<String> tags,
-    Instant createdAt, Instant updatedAt, Optional<Instant> firstPublishedAt) {
+public record AdminPostSummary(
+    String id,
+    int version,
+    String status,
+    String slug,
+    String title,
+    List<String> tags,
+    Instant createdAt,
+    Instant updatedAt,
+    Optional<Instant> firstPublishedAt) {
 
   public AdminPostSummary {
     Objects.requireNonNull(id, "id");

@@ -27,9 +27,11 @@ public class AdminImageController {
 
   @ResponseStatus(HttpStatus.CREATED)
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-  public ResponseEntity<UploadImageResponse> upload(@RequestPart("file") MultipartFile file) throws IOException {
+  public ResponseEntity<UploadImageResponse> upload(@RequestPart("file") MultipartFile file)
+      throws IOException {
     UploadImageOutput output = uploadImage.execute(new UploadImageInput(file.getBytes()));
     String url = PUBLIC_PATH + output.fileName();
-    return ResponseEntity.created(URI.create(url)).body(new UploadImageResponse(url, output.width(), output.height()));
+    return ResponseEntity.created(URI.create(url))
+        .body(new UploadImageResponse(url, output.width(), output.height()));
   }
 }

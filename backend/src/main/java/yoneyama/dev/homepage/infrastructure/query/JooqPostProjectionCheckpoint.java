@@ -32,7 +32,11 @@ public class JooqPostProjectionCheckpoint implements PostProjectionCheckpoint {
 
   @Override
   public OptionalLong lockIfRunnable() {
-    return toOptionalLong(selectRunnablePosition().forUpdate().skipLocked().fetchOptional(PROJECTION_CHECKPOINTS.POSITION));
+    return toOptionalLong(
+        selectRunnablePosition()
+            .forUpdate()
+            .skipLocked()
+            .fetchOptional(PROJECTION_CHECKPOINTS.POSITION));
   }
 
   @Override
@@ -47,14 +51,17 @@ public class JooqPostProjectionCheckpoint implements PostProjectionCheckpoint {
   public void halt(Instant failedAt, String failure) {
     dsl.update(PROJECTION_CHECKPOINTS)
         .set(PROJECTION_CHECKPOINTS.FAILED_AT, failedAt.atOffset(ZoneOffset.UTC))
-        .set(PROJECTION_CHECKPOINTS.FAILURE, failure.substring(0, Math.min(failure.length(), FAILURE_MAX_LENGTH)))
+        .set(
+            PROJECTION_CHECKPOINTS.FAILURE,
+            failure.substring(0, Math.min(failure.length(), FAILURE_MAX_LENGTH)))
         .where(PROJECTION_CHECKPOINTS.NAME.eq(NAME).and(PROJECTION_CHECKPOINTS.FAILED_AT.isNull()))
         .execute();
   }
 
   @Override
   public boolean isBuilt() {
-    return dsl.fetchExists(PROJECTION_CHECKPOINTS,
+    return dsl.fetchExists(
+        PROJECTION_CHECKPOINTS,
         PROJECTION_CHECKPOINTS.NAME.eq(NAME).and(PROJECTION_CHECKPOINTS.BUILT_AT.isNotNull()));
   }
 
@@ -68,11 +75,16 @@ public class JooqPostProjectionCheckpoint implements PostProjectionCheckpoint {
 
   @Override
   public boolean resume() {
-    int resumed = dsl.update(PROJECTION_CHECKPOINTS)
-        .setNull(PROJECTION_CHECKPOINTS.FAILED_AT)
-        .setNull(PROJECTION_CHECKPOINTS.FAILURE)
-        .where(PROJECTION_CHECKPOINTS.NAME.eq(NAME).and(PROJECTION_CHECKPOINTS.FAILED_AT.isNotNull()))
-        .execute();
+    int resumed =
+        dsl.update(PROJECTION_CHECKPOINTS)
+            .setNull(PROJECTION_CHECKPOINTS.FAILED_AT)
+            .setNull(PROJECTION_CHECKPOINTS.FAILURE)
+            .where(
+                PROJECTION_CHECKPOINTS
+                    .NAME
+                    .eq(NAME)
+                    .and(PROJECTION_CHECKPOINTS.FAILED_AT.isNotNull()))
+            .execute();
     return resumed == 1;
   }
 

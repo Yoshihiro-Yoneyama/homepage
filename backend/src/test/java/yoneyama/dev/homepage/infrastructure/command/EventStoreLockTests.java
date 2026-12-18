@@ -34,14 +34,11 @@ class EventStoreLockTests {
 
   private static final Instant NOW = Instant.parse("2026-12-02T00:00:00Z");
 
-  @Autowired
-  PostRepository repository;
+  @Autowired PostRepository repository;
 
-  @Autowired
-  IdGenerator idGenerator;
+  @Autowired IdGenerator idGenerator;
 
-  @Autowired
-  PlatformTransactionManager transactionManager;
+  @Autowired PlatformTransactionManager transactionManager;
 
   @Test
   void 追記は先に始めた追記がコミットされるまで待つ() throws Exception {
@@ -52,17 +49,22 @@ class EventStoreLockTests {
     Id<Post> secondId = idGenerator.generate();
 
     try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
-      Future<?> first = executor.submit(() -> transaction.executeWithoutResult(status -> {
-        repository.append(firstId, 0, List.of(draft(firstId)));
-        firstAppended.countDown();
-        await(releaseFirst);
-      }));
+      Future<?> first =
+          executor.submit(() ->
+              transaction.executeWithoutResult(status -> {
+                repository.append(firstId, 0, List.of(draft(firstId)));
+                firstAppended.countDown();
+                await(releaseFirst);
+              }));
       assertThat(firstAppended.await(10, TimeUnit.SECONDS)).isTrue();
 
-      Future<?> second = executor.submit(() -> transaction.executeWithoutResult(status ->
-          repository.append(secondId, 0, List.of(draft(secondId)))));
+      Future<?> second =
+          executor.submit(() ->
+              transaction.executeWithoutResult(
+                  status -> repository.append(secondId, 0, List.of(draft(secondId)))));
 
-      assertThatThrownBy(() -> second.get(1, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+      assertThatThrownBy(() -> second.get(1, TimeUnit.SECONDS))
+          .isInstanceOf(TimeoutException.class);
       releaseFirst.countDown();
       first.get(10, TimeUnit.SECONDS);
       second.get(10, TimeUnit.SECONDS);
@@ -72,7 +74,13 @@ class EventStoreLockTests {
   }
 
   private static PostDrafted draft(Id<Post> id) {
-    return Post.draft(id, new Slug("lock-" + id.value()), new Title("ロックの確認"), new Body("# Lock"), new Tags(List.of()), NOW);
+    return Post.draft(
+        id,
+        new Slug("lock-" + id.value()),
+        new Title("ロックの確認"),
+        new Body("# Lock"),
+        new Tags(List.of()),
+        NOW);
   }
 
   private static void await(CountDownLatch latch) {

@@ -37,22 +37,31 @@ public class SecurityConfiguration {
   static final String ADMIN_ROLE = "ADMIN";
 
   @Bean
-  SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository securityContextRepository,
-      CsrfTokenRepository csrfTokenRepository, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
-    return http
-        .authorizeHttpRequests(authorize -> authorize
-            .requestMatchers("/api/admin/**", "/api/logout").hasRole(ADMIN_ROLE)
-            .anyRequest().permitAll())
-        .csrf(csrf -> csrf
-            .csrfTokenRepository(csrfTokenRepository)
-            .ignoringRequestMatchers("/api/login"))
+  SecurityFilterChain securityFilterChain(
+      HttpSecurity http,
+      SecurityContextRepository securityContextRepository,
+      CsrfTokenRepository csrfTokenRepository,
+      @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
+    return http.authorizeHttpRequests(authorize ->
+            authorize
+                .requestMatchers("/api/admin/**", "/api/logout")
+                .hasRole(ADMIN_ROLE)
+                .anyRequest()
+                .permitAll())
+        .csrf(csrf ->
+            csrf.csrfTokenRepository(csrfTokenRepository).ignoringRequestMatchers("/api/login"))
         .securityContext(context -> context.securityContextRepository(securityContextRepository))
-        .exceptionHandling(exceptions -> exceptions
-            .authenticationEntryPoint((request, response, exception) -> exceptionResolver.resolveException(request, response, null, exception))
-            .accessDeniedHandler((request, response, exception) -> exceptionResolver.resolveException(request, response, null, exception)))
-        .logout(logout -> logout
-            .logoutUrl("/api/logout")
-            .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+        .exceptionHandling(exceptions ->
+            exceptions
+                .authenticationEntryPoint((request, response, exception) ->
+                    exceptionResolver.resolveException(request, response, null, exception))
+                .accessDeniedHandler((request, response, exception) ->
+                    exceptionResolver.resolveException(request, response, null, exception)))
+        .logout(logout ->
+            logout
+                .logoutUrl("/api/logout")
+                .logoutSuccessHandler(
+                    new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
         .requestCache(cache -> cache.requestCache(new NullRequestCache()))
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
@@ -86,16 +95,20 @@ public class SecurityConfiguration {
 
   @Bean
   UserDetailsService adminUserDetailsService(FindAdminCredentials findAdminCredentials) {
-    return loginId -> findAdminCredentials.execute(new FindAdminCredentialsInput(loginId))
-        .map(credentials -> User.withUsername(credentials.adminId())
-            .password(credentials.passwordHash())
-            .roles(ADMIN_ROLE)
-            .build())
-        .orElseThrow(() -> new UsernameNotFoundException("管理者が見つかりません"));
+    return loginId ->
+        findAdminCredentials
+            .execute(new FindAdminCredentialsInput(loginId))
+            .map(credentials ->
+                User.withUsername(credentials.adminId())
+                    .password(credentials.passwordHash())
+                    .roles(ADMIN_ROLE)
+                    .build())
+            .orElseThrow(() -> new UsernameNotFoundException("管理者が見つかりません"));
   }
 
   @Bean
-  AuthenticationManager authenticationManager(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
+  AuthenticationManager authenticationManager(
+      UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
     DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
     provider.setPasswordEncoder(passwordEncoder);
     return new ProviderManager(provider);

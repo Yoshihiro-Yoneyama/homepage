@@ -34,7 +34,8 @@ class PostTest {
 
   @Test
   void draftは同じ引数なら同じイベントを返す() {
-    assertThat(Post.draft(ID, SLUG, TITLE, BODY, TAGS, NOW)).isEqualTo(Post.draft(ID, SLUG, TITLE, BODY, TAGS, NOW));
+    assertThat(Post.draft(ID, SLUG, TITLE, BODY, TAGS, NOW))
+        .isEqualTo(Post.draft(ID, SLUG, TITLE, BODY, TAGS, NOW));
   }
 
   @Test
@@ -64,7 +65,10 @@ class PostTest {
 
   @Test
   void 下書きは非公開にできない() {
-    assertThatThrownBy(() -> post(DRAFTED).unpublish(NOW)).isInstanceOfSatisfying(PostRuleViolationException.class, e -> assertThat(e.reason()).isEqualTo(Reason.NOT_PUBLISHED));
+    assertThatThrownBy(() -> post(DRAFTED).unpublish(NOW))
+        .isInstanceOfSatisfying(
+            PostRuleViolationException.class,
+            e -> assertThat(e.reason()).isEqualTo(Reason.NOT_PUBLISHED));
   }
 
   @Test
@@ -79,7 +83,10 @@ class PostTest {
   void 公開したことのある記事はslugを変更できない() {
     Post post = post(DRAFTED, PUBLISHED, UNPUBLISHED);
 
-    assertThatThrownBy(() -> post.edit(new Slug("renamed-post"), TITLE, BODY, TAGS, NOW)).isInstanceOfSatisfying(PostRuleViolationException.class, e -> assertThat(e.reason()).isEqualTo(Reason.SLUG_LOCKED));
+    assertThatThrownBy(() -> post.edit(new Slug("renamed-post"), TITLE, BODY, TAGS, NOW))
+        .isInstanceOfSatisfying(
+            PostRuleViolationException.class,
+            e -> assertThat(e.reason()).isEqualTo(Reason.SLUG_LOCKED));
   }
 
   @Test
@@ -111,9 +118,18 @@ class PostTest {
   void 削除した記事は編集も公開も非公開もできない() {
     Post post = post(DRAFTED, PUBLISHED, DELETED);
 
-    assertThatThrownBy(() -> post.edit(SLUG, new Title("x"), BODY, TAGS, NOW)).isInstanceOfSatisfying(PostRuleViolationException.class, e -> assertThat(e.reason()).isEqualTo(Reason.DELETED));
-    assertThatThrownBy(() -> post.publish(NOW)).isInstanceOfSatisfying(PostRuleViolationException.class, e -> assertThat(e.reason()).isEqualTo(Reason.DELETED));
-    assertThatThrownBy(() -> post.unpublish(NOW)).isInstanceOfSatisfying(PostRuleViolationException.class, e -> assertThat(e.reason()).isEqualTo(Reason.DELETED));
+    assertThatThrownBy(() -> post.edit(SLUG, new Title("x"), BODY, TAGS, NOW))
+        .isInstanceOfSatisfying(
+            PostRuleViolationException.class,
+            e -> assertThat(e.reason()).isEqualTo(Reason.DELETED));
+    assertThatThrownBy(() -> post.publish(NOW))
+        .isInstanceOfSatisfying(
+            PostRuleViolationException.class,
+            e -> assertThat(e.reason()).isEqualTo(Reason.DELETED));
+    assertThatThrownBy(() -> post.unpublish(NOW))
+        .isInstanceOfSatisfying(
+            PostRuleViolationException.class,
+            e -> assertThat(e.reason()).isEqualTo(Reason.DELETED));
   }
 
   @Test
@@ -144,20 +160,24 @@ class PostTest {
 
   @Test
   void 最初のイベントがPostDraftedでなければ復元できない() {
-    assertThatThrownBy(() -> Post.reconstitute(List.of())).isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> Post.reconstitute(List.of(PUBLISHED))).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> Post.reconstitute(List.of()))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> Post.reconstitute(List.of(PUBLISHED)))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   void PostDraftedが2回あると復元できない() {
-    assertThatThrownBy(() -> Post.reconstitute(List.of(DRAFTED, DRAFTED))).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> Post.reconstitute(List.of(DRAFTED, DRAFTED)))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   @SuppressWarnings("NullAway")
   void イベントは必須の値が欠けていると作れない() {
     assertThatThrownBy(() -> new PostPublished(null, NOW)).isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> new PostEdited(ID, SLUG, null, BODY, TAGS, NOW)).isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> new PostEdited(ID, SLUG, null, BODY, TAGS, NOW))
+        .isInstanceOf(NullPointerException.class);
   }
 
   private static Post post(PostEvent... history) {

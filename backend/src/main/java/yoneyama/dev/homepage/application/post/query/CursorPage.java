@@ -14,10 +14,12 @@ public record CursorPage<T>(List<T> items, Optional<String> nextCursor) {
     Objects.requireNonNull(nextCursor, "nextCursor");
   }
 
-  public static <T, C> CursorPage<T> fetch(Optional<C> after, Function<PageRequest<C>, List<T>> fetch, Function<T, String> cursorAfter) {
+  public static <T, C> CursorPage<T> fetch(
+      Optional<C> after, Function<PageRequest<C>, List<T>> fetch, Function<T, String> cursorAfter) {
     List<T> rows = fetch.apply(new PageRequest<>(after, SIZE + 1));
     List<T> items = rows.stream().limit(SIZE).toList();
-    Optional<String> nextCursor = rows.size() > SIZE ? Optional.of(cursorAfter.apply(items.getLast())) : Optional.empty();
+    Optional<String> nextCursor =
+        rows.size() > SIZE ? Optional.of(cursorAfter.apply(items.getLast())) : Optional.empty();
     return new CursorPage<>(items, nextCursor);
   }
 }

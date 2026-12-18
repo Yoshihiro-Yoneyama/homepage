@@ -12,8 +12,10 @@ class ExifOrientationTests {
   void EXIFの向きの値を読む() {
     byte[] jpeg = TestImages.jpeg(8, 8);
 
-    assertThat(ExifOrientation.of(TestImages.withExifOrientation(jpeg, 6))).isEqualTo(ExifOrientation.ROTATE_90);
-    assertThat(ExifOrientation.of(TestImages.withExifOrientation(jpeg, 8))).isEqualTo(ExifOrientation.ROTATE_270);
+    assertThat(ExifOrientation.of(TestImages.withExifOrientation(jpeg, 6)))
+        .isEqualTo(ExifOrientation.ROTATE_90);
+    assertThat(ExifOrientation.of(TestImages.withExifOrientation(jpeg, 8)))
+        .isEqualTo(ExifOrientation.ROTATE_270);
     assertThat(ExifOrientation.of(jpeg)).isEqualTo(ExifOrientation.NORMAL);
   }
 
@@ -21,8 +23,10 @@ class ExifOrientationTests {
   void 範囲外の値は向きの指定なしとして扱う() {
     byte[] jpeg = TestImages.jpeg(8, 8);
 
-    assertThat(ExifOrientation.of(TestImages.withExifOrientation(jpeg, 0))).isEqualTo(ExifOrientation.NORMAL);
-    assertThat(ExifOrientation.of(TestImages.withExifOrientation(jpeg, 9))).isEqualTo(ExifOrientation.NORMAL);
+    assertThat(ExifOrientation.of(TestImages.withExifOrientation(jpeg, 0)))
+        .isEqualTo(ExifOrientation.NORMAL);
+    assertThat(ExifOrientation.of(TestImages.withExifOrientation(jpeg, 9)))
+        .isEqualTo(ExifOrientation.NORMAL);
   }
 
   @Test

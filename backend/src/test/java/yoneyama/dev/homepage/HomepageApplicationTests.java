@@ -13,12 +13,10 @@ import yoneyama.dev.homepage.infrastructure.UuidV7IdGenerator;
 @Import(TestcontainersConfiguration.class)
 class HomepageApplicationTests {
 
-  @Autowired
-  IdGenerator idGenerator;
+  @Autowired IdGenerator idGenerator;
 
   @Test
-  void contextLoads() {
-  }
+  void contextLoads() {}
 
   @Test
   void IdGeneratorとしてUUIDv7の実装が注入される() {

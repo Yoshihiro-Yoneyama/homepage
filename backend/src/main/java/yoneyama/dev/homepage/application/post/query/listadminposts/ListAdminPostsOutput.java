@@ -6,7 +6,8 @@ import java.util.Optional;
 import yoneyama.dev.homepage.application.post.query.AdminPostSummary;
 import yoneyama.dev.homepage.application.post.query.ReadModelStatus;
 
-public record ListAdminPostsOutput(List<AdminPostSummary> posts, Optional<String> nextCursor, ReadModelStatus readModelStatus) {
+public record ListAdminPostsOutput(
+    List<AdminPostSummary> posts, Optional<String> nextCursor, ReadModelStatus readModelStatus) {
 
   public ListAdminPostsOutput {
     posts = List.copyOf(Objects.requireNonNull(posts, "posts"));

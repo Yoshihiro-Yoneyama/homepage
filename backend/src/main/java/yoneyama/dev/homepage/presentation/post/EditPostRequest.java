@@ -8,5 +8,4 @@ public record EditPostRequest(
     @NotNull @Nullable String slug,
     @NotNull @Nullable String title,
     @NotNull @Nullable String body,
-    @NotNull @Nullable List<@NotNull String> tags) {
-}
+    @NotNull @Nullable List<@NotNull String> tags) {}

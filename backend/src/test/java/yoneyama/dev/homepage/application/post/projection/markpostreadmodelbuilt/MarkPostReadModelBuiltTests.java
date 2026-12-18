@@ -23,14 +23,11 @@ import yoneyama.dev.homepage.application.post.command.draftpost.DraftPostInput;
 @Import(TestcontainersConfiguration.class)
 class MarkPostReadModelBuiltTests {
 
-  @Autowired
-  MarkPostReadModelBuilt markPostReadModelBuilt;
+  @Autowired MarkPostReadModelBuilt markPostReadModelBuilt;
 
-  @Autowired
-  DraftPost draftPost;
+  @Autowired DraftPost draftPost;
 
-  @Autowired
-  DSLContext dsl;
+  @Autowired DSLContext dsl;
 
   @BeforeEach
   void notBuiltYet() {
@@ -56,8 +53,10 @@ class MarkPostReadModelBuiltTests {
 
   @Test
   void 反映していないイベントが残っていれば作り終えたと記録しない() {
-    dsl.update(PROJECTION_CHECKPOINTS).set(PROJECTION_CHECKPOINTS.POSITION, 0L)
-        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2")).execute();
+    dsl.update(PROJECTION_CHECKPOINTS)
+        .set(PROJECTION_CHECKPOINTS.POSITION, 0L)
+        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
+        .execute();
 
     assertThat(markPostReadModelBuilt.execute()).isEqualTo(new MarkPostReadModelBuiltOutput(false));
     assertThat(builtAt()).isEmpty();
@@ -89,13 +88,18 @@ class MarkPostReadModelBuiltTests {
 
   private void caughtUp() {
     dsl.update(PROJECTION_CHECKPOINTS)
-        .set(PROJECTION_CHECKPOINTS.POSITION, DSL.select(DSL.coalesce(DSL.max(EVENTS.POSITION), 0L)).from(EVENTS))
+        .set(
+            PROJECTION_CHECKPOINTS.POSITION,
+            DSL.select(DSL.coalesce(DSL.max(EVENTS.POSITION), 0L)).from(EVENTS))
         .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
         .execute();
   }
 
   private Optional<OffsetDateTime> builtAt() {
-    return Optional.ofNullable(dsl.select(PROJECTION_CHECKPOINTS.BUILT_AT).from(PROJECTION_CHECKPOINTS)
-        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2")).fetchSingle(PROJECTION_CHECKPOINTS.BUILT_AT));
+    return Optional.ofNullable(
+        dsl.select(PROJECTION_CHECKPOINTS.BUILT_AT)
+            .from(PROJECTION_CHECKPOINTS)
+            .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
+            .fetchSingle(PROJECTION_CHECKPOINTS.BUILT_AT));
   }
 }

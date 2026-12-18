@@ -11,10 +11,10 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 import yoneyama.dev.homepage.TestcontainersConfiguration;
 import yoneyama.dev.homepage.application.post.command.draftpost.DraftPost;
@@ -30,24 +30,27 @@ class PublicPostApiTests {
 
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
-  @Autowired
-  MockMvc mockMvc;
+  @Autowired MockMvc mockMvc;
 
-  @Autowired
-  DraftPost draftPost;
+  @Autowired DraftPost draftPost;
 
-  @Autowired
-  PublishPost publishPost;
+  @Autowired PublishPost publishPost;
 
   @Test
   void ログインしなくても公開中の記事を一覧とslugで取得できる() throws Exception {
     String tag = uniqueTag();
     String slug = "public-" + tag;
-    DraftPostOutput drafted = draftPost.execute(new DraftPostInput(slug, "公開の記事", "# Public", List.of(tag)));
+    DraftPostOutput drafted =
+        draftPost.execute(new DraftPostInput(slug, "公開の記事", "# Public", List.of(tag)));
     publishPost.execute(new PublishPostInput(drafted.postId(), 1));
-    await().atMost(TIMEOUT).until(() -> mockMvc.perform(get("/api/posts/" + slug)).andReturn().getResponse().getStatus() == 200);
+    await()
+        .atMost(TIMEOUT)
+        .until(() ->
+            mockMvc.perform(get("/api/posts/" + slug)).andReturn().getResponse().getStatus()
+                == 200);
 
-    mockMvc.perform(get("/api/posts").param("tag", tag))
+    mockMvc
+        .perform(get("/api/posts").param("tag", tag))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.posts.length()").value(1))
         .andExpect(jsonPath("$.posts[0].slug").value(slug))
@@ -57,7 +60,8 @@ class PublicPostApiTests {
         .andExpect(jsonPath("$.posts[0].body").doesNotExist())
         .andExpect(jsonPath("$.nextCursor").value(org.hamcrest.Matchers.nullValue()));
 
-    mockMvc.perform(get("/api/posts/" + slug))
+    mockMvc
+        .perform(get("/api/posts/" + slug))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.title").value("公開の記事"))
         .andExpect(jsonPath("$.body").value("# Public"))
@@ -69,27 +73,46 @@ class PublicPostApiTests {
   void 公開の参照はブラウザには毎回確かめさせて共有キャッシュには1分だけ使わせ同じ内容ならETagで304を返す() throws Exception {
     String tag = uniqueTag();
     String slug = "cache-" + tag;
-    DraftPostOutput drafted = draftPost.execute(new DraftPostInput(slug, "キャッシュの記事", "本文", List.of(tag)));
+    DraftPostOutput drafted =
+        draftPost.execute(new DraftPostInput(slug, "キャッシュの記事", "本文", List.of(tag)));
     publishPost.execute(new PublishPostInput(drafted.postId(), 1));
-    await().atMost(TIMEOUT).until(() -> mockMvc.perform(get("/api/posts/" + slug)).andReturn().getResponse().getStatus() == 200);
+    await()
+        .atMost(TIMEOUT)
+        .until(() ->
+            mockMvc.perform(get("/api/posts/" + slug)).andReturn().getResponse().getStatus()
+                == 200);
 
-    String etag = mockMvc.perform(get("/api/posts/" + slug))
-        .andExpect(status().isOk())
-        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "max-age=0, public, s-maxage=60"))
-        .andExpect(header().exists(HttpHeaders.ETAG))
-        .andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+    String etag =
+        mockMvc
+            .perform(get("/api/posts/" + slug))
+            .andExpect(status().isOk())
+            .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "max-age=0, public, s-maxage=60"))
+            .andExpect(header().exists(HttpHeaders.ETAG))
+            .andReturn()
+            .getResponse()
+            .getHeader(HttpHeaders.ETAG);
 
-    mockMvc.perform(get("/api/posts/" + slug).header(HttpHeaders.IF_NONE_MATCH, java.util.Objects.requireNonNull(etag)))
+    mockMvc
+        .perform(
+            get("/api/posts/" + slug)
+                .header(HttpHeaders.IF_NONE_MATCH, java.util.Objects.requireNonNull(etag)))
         .andExpect(status().isNotModified());
-    mockMvc.perform(get("/api/posts").param("tag", tag))
-        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("public")));
+    mockMvc
+        .perform(get("/api/posts").param("tag", tag))
+        .andExpect(
+            header()
+                .string(HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("public")));
   }
 
   @Test
   void 見つからない記事の応答はキャッシュさせない() throws Exception {
-    mockMvc.perform(get("/api/posts/no-such-post-" + uniqueTag()))
+    mockMvc
+        .perform(get("/api/posts/no-such-post-" + uniqueTag()))
         .andExpect(status().isNotFound())
-        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("no-store")));
+        .andExpect(
+            header()
+                .string(
+                    HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("no-store")));
   }
 
   @Test
@@ -97,14 +120,16 @@ class PublicPostApiTests {
     String slug = "draft-" + uniqueTag();
     draftPost.execute(new DraftPostInput(slug, "下書き", "# Draft", List.of()));
 
-    mockMvc.perform(get("/api/posts/" + slug))
+    mockMvc
+        .perform(get("/api/posts/" + slug))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value("POST_NOT_FOUND"));
   }
 
   @Test
   void カーソルの形式が正しくなければ400を返す() throws Exception {
-    mockMvc.perform(get("/api/posts").param("cursor", "not-a-cursor!"))
+    mockMvc
+        .perform(get("/api/posts").param("cursor", "not-a-cursor!"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
         .andExpect(jsonPath("$.errors[0].field").value("cursor"))
@@ -113,7 +138,8 @@ class PublicPostApiTests {
 
   @Test
   void タグの形式が正しくなければ400を返す() throws Exception {
-    mockMvc.perform(get("/api/posts").param("tag", "two words"))
+    mockMvc
+        .perform(get("/api/posts").param("tag", "two words"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
   }

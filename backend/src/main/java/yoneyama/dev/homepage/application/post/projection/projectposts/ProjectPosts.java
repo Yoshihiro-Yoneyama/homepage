@@ -52,10 +52,25 @@ public class ProjectPosts {
     int version = stored.version();
     switch (stored.event()) {
       case PostDrafted drafted ->
-          readModel.addDraft(drafted.postId(), version, drafted.slug(), drafted.title(), drafted.body(), drafted.tags(), drafted.occurredAt());
+          readModel.addDraft(
+              drafted.postId(),
+              version,
+              drafted.slug(),
+              drafted.title(),
+              drafted.body(),
+              drafted.tags(),
+              drafted.occurredAt());
       case PostEdited edited ->
-          readModel.replaceContent(edited.postId(), version, edited.slug(), edited.title(), edited.body(), edited.tags(), edited.occurredAt());
-      case PostPublished published -> readModel.markPublished(published.postId(), version, published.occurredAt());
+          readModel.replaceContent(
+              edited.postId(),
+              version,
+              edited.slug(),
+              edited.title(),
+              edited.body(),
+              edited.tags(),
+              edited.occurredAt());
+      case PostPublished published ->
+          readModel.markPublished(published.postId(), version, published.occurredAt());
       case PostUnpublished unpublished -> readModel.markUnpublished(unpublished.postId(), version);
       case PostDeleted deleted -> readModel.remove(deleted.postId(), version);
     }

@@ -32,27 +32,24 @@ class PostProjectionRunnerTests {
 
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
-  @Autowired
-  DraftPost draftPost;
+  @Autowired DraftPost draftPost;
 
-  @Autowired
-  PublishPost publishPost;
+  @Autowired PublishPost publishPost;
 
-  @Autowired
-  HaltPostProjection haltPostProjection;
+  @Autowired HaltPostProjection haltPostProjection;
 
-  @Autowired
-  PostProjectionRunner runner;
+  @Autowired PostProjectionRunner runner;
 
-  @Autowired
-  DSLContext dsl;
+  @Autowired DSLContext dsl;
 
   @AfterEach
   void resumeFromLatestEvent() {
     dsl.update(PROJECTION_CHECKPOINTS)
         .setNull(PROJECTION_CHECKPOINTS.FAILED_AT)
         .setNull(PROJECTION_CHECKPOINTS.FAILURE)
-        .set(PROJECTION_CHECKPOINTS.POSITION, DSL.select(DSL.coalesce(DSL.max(EVENTS.POSITION), 0L)).from(EVENTS))
+        .set(
+            PROJECTION_CHECKPOINTS.POSITION,
+            DSL.select(DSL.coalesce(DSL.max(EVENTS.POSITION), 0L)).from(EVENTS))
         .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
         .execute();
   }
@@ -89,8 +86,10 @@ class PostProjectionRunnerTests {
 
   @Test
   void 起動して最新まで反映するとリードモデルを作り終えたと記録する() {
-    dsl.update(PROJECTION_CHECKPOINTS).setNull(PROJECTION_CHECKPOINTS.BUILT_AT)
-        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2")).execute();
+    dsl.update(PROJECTION_CHECKPOINTS)
+        .setNull(PROJECTION_CHECKPOINTS.BUILT_AT)
+        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
+        .execute();
     draft("runner-built");
 
     runner.run(new DefaultApplicationArguments());
@@ -99,10 +98,13 @@ class PostProjectionRunnerTests {
   }
 
   private UUID draft(String slug) {
-    return UUID.fromString(draftPost.execute(new DraftPostInput(slug, "タイトル", "# Body", List.of())).postId());
+    return UUID.fromString(
+        draftPost.execute(new DraftPostInput(slug, "タイトル", "# Body", List.of())).postId());
   }
 
   private ProjectionCheckpointsRecord checkpointRow() {
-    return dsl.selectFrom(PROJECTION_CHECKPOINTS).where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2")).fetchSingle();
+    return dsl.selectFrom(PROJECTION_CHECKPOINTS)
+        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
+        .fetchSingle();
   }
 }

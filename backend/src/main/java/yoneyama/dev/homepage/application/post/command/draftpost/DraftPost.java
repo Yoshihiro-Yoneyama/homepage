@@ -27,7 +27,18 @@ public class DraftPost {
   public DraftPostOutput execute(DraftPostInput input) {
     Id<Post> id = idGenerator.generate();
     Tags tags = new Tags(input.tags().stream().map(Tag::new).toList());
-    long position = repository.append(id, 0, List.of(Post.draft(id, new Slug(input.slug()), new Title(input.title()), new Body(input.body()), tags, clock.instant())));
+    long position =
+        repository.append(
+            id,
+            0,
+            List.of(
+                Post.draft(
+                    id,
+                    new Slug(input.slug()),
+                    new Title(input.title()),
+                    new Body(input.body()),
+                    tags,
+                    clock.instant())));
     return new DraftPostOutput(id.value().toString(), 1, position);
   }
 }

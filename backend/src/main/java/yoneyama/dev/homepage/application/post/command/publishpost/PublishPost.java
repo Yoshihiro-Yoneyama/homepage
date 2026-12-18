@@ -16,7 +16,9 @@ public class PublishPost {
 
   @Transactional
   public PublishPostOutput execute(PublishPostInput input) {
-    PostCommandResult result = executor.execute(input.postId(), input.expectedVersion(), post -> post.publish(clock.instant()));
+    PostCommandResult result =
+        executor.execute(
+            input.postId(), input.expectedVersion(), post -> post.publish(clock.instant()));
     return new PublishPostOutput(input.postId(), result.version(), result.position());
   }
 }

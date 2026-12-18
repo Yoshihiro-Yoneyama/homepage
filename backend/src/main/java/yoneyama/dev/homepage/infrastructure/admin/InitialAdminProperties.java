@@ -8,7 +8,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("homepage.initial-admin")
 public record InitialAdminProperties(@Nullable String loginId, @Nullable String passwordHash) {
 
-  private static final Pattern BCRYPT_HASH = Pattern.compile("\\{bcrypt}\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
+  private static final Pattern BCRYPT_HASH =
+      Pattern.compile("\\{bcrypt}\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}");
 
   public InitialAdminProperties {
     loginId = blankToNull(loginId);
@@ -22,7 +23,9 @@ public record InitialAdminProperties(@Nullable String loginId, @Nullable String 
   }
 
   public Optional<Credentials> credentials() {
-    return loginId == null || passwordHash == null ? Optional.empty() : Optional.of(new Credentials(loginId, passwordHash));
+    return loginId == null || passwordHash == null
+        ? Optional.empty()
+        : Optional.of(new Credentials(loginId, passwordHash));
   }
 
   public record Credentials(String loginId, String passwordHash) {

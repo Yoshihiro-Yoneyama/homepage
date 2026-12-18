@@ -4,7 +4,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-public record SaveProfileInput(int expectedVersion, String name, String bio, List<Link> links, List<CareerEntry> career) {
+public record SaveProfileInput(
+    int expectedVersion, String name, String bio, List<Link> links, List<CareerEntry> career) {
 
   public SaveProfileInput {
     Objects.requireNonNull(name, "name");
@@ -21,7 +22,8 @@ public record SaveProfileInput(int expectedVersion, String name, String bio, Lis
     }
   }
 
-  public record CareerEntry(String start, Optional<String> end, String organization, String role, String description) {
+  public record CareerEntry(
+      String start, Optional<String> end, String organization, String role, String description) {
 
     public CareerEntry {
       Objects.requireNonNull(start, "start");

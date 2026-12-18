@@ -25,18 +25,22 @@ class SessionCookieOverHttpTests {
   @DynamicPropertySource
   static void initialAdmin(DynamicPropertyRegistry registry) {
     registry.add("homepage.initial-admin.login-id", () -> "admin");
-    registry.add("homepage.initial-admin.password-hash", () -> "{bcrypt}" + new BCryptPasswordEncoder().encode(PASSWORD));
+    registry.add(
+        "homepage.initial-admin.password-hash",
+        () -> "{bcrypt}" + new BCryptPasswordEncoder().encode(PASSWORD));
   }
 
-  @LocalServerPort
-  int port;
+  @LocalServerPort int port;
 
   @Test
   void 組み込みサーバーでもセッションのCookieに安全な属性が付く() throws Exception {
-    HttpRequest login = HttpRequest.newBuilder(URI.create("http://localhost:%d/api/login".formatted(port)))
-        .header("Content-Type", "application/json")
-        .POST(HttpRequest.BodyPublishers.ofString("{\"loginId\":\"admin\",\"password\":\"%s\"}".formatted(PASSWORD)))
-        .build();
+    HttpRequest login =
+        HttpRequest.newBuilder(URI.create("http://localhost:%d/api/login".formatted(port)))
+            .header("Content-Type", "application/json")
+            .POST(
+                HttpRequest.BodyPublishers.ofString(
+                    "{\"loginId\":\"admin\",\"password\":\"%s\"}".formatted(PASSWORD)))
+            .build();
 
     try (HttpClient client = HttpClient.newHttpClient()) {
       HttpResponse<String> response = client.send(login, HttpResponse.BodyHandlers.ofString());

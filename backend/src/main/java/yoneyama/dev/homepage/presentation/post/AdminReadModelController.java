@@ -16,6 +16,7 @@ public class AdminReadModelController {
 
   @GetMapping("/api/admin/read-models/posts")
   public ReadModelResponse checkPosts(@RequestParam(defaultValue = "0") @Min(0) long minPosition) {
-    return ReadModelResponse.from(checkPostReadModel.execute(new CheckPostReadModelInput(minPosition)).status());
+    return ReadModelResponse.from(
+        checkPostReadModel.execute(new CheckPostReadModelInput(minPosition)).status());
   }
 }

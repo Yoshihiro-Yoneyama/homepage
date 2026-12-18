@@ -16,7 +16,9 @@ public class DeletePost {
 
   @Transactional
   public DeletePostOutput execute(DeletePostInput input) {
-    PostCommandResult result = executor.execute(input.postId(), input.expectedVersion(), post -> post.delete(clock.instant()));
+    PostCommandResult result =
+        executor.execute(
+            input.postId(), input.expectedVersion(), post -> post.delete(clock.instant()));
     return new DeletePostOutput(input.postId(), result.version(), result.position());
   }
 }

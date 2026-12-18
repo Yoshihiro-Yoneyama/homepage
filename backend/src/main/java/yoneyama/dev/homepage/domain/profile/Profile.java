@@ -13,7 +13,13 @@ public final class Profile implements Aggregate {
   private final Career career;
   private final Instant updatedAt;
 
-  public Profile(int version, DisplayName name, Bio bio, ProfileLinks links, Career career, Instant updatedAt) {
+  public Profile(
+      int version,
+      DisplayName name,
+      Bio bio,
+      ProfileLinks links,
+      Career career,
+      Instant updatedAt) {
     if (version < 1) {
       throw new IllegalArgumentException("バージョンは 1 以上にします");
     }
@@ -25,7 +31,8 @@ public final class Profile implements Aggregate {
     this.updatedAt = Objects.requireNonNull(updatedAt, "updatedAt");
   }
 
-  public static Profile register(DisplayName name, Bio bio, ProfileLinks links, Career career, Instant now) {
+  public static Profile register(
+      DisplayName name, Bio bio, ProfileLinks links, Career career, Instant now) {
     return new Profile(1, name, bio, links, career, now);
   }
 

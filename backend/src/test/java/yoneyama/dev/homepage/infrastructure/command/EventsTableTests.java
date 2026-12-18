@@ -21,8 +21,7 @@ import yoneyama.dev.homepage.TestcontainersConfiguration;
 @Transactional
 class EventsTableTests {
 
-  @Autowired
-  DSLContext dsl;
+  @Autowired DSLContext dsl;
 
   @Test
   void payloadをjsonbとして保存して読み戻せる() {
@@ -48,7 +47,11 @@ class EventsTableTests {
     UUID aggregateId = UUID.randomUUID();
     insertEvent(aggregateId, 1);
 
-    assertThatThrownBy(() -> dsl.update(EVENTS).set(EVENTS.EVENT_TYPE, "Changed").where(EVENTS.AGGREGATE_ID.eq(aggregateId)).execute())
+    assertThatThrownBy(() ->
+            dsl.update(EVENTS)
+                .set(EVENTS.EVENT_TYPE, "Changed")
+                .where(EVENTS.AGGREGATE_ID.eq(aggregateId))
+                .execute())
         .hasMessageContaining("append-only");
   }
 
@@ -57,7 +60,8 @@ class EventsTableTests {
     UUID aggregateId = UUID.randomUUID();
     insertEvent(aggregateId, 1);
 
-    assertThatThrownBy(() -> dsl.deleteFrom(EVENTS).where(EVENTS.AGGREGATE_ID.eq(aggregateId)).execute())
+    assertThatThrownBy(
+            () -> dsl.deleteFrom(EVENTS).where(EVENTS.AGGREGATE_ID.eq(aggregateId)).execute())
         .hasMessageContaining("append-only");
   }
 

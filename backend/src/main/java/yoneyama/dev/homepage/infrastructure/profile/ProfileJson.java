@@ -15,39 +15,57 @@ import yoneyama.dev.homepage.domain.profile.ProfileLinks;
 
 class ProfileJson {
 
-  private final JsonMapper mapper = JsonMapper.builder()
-      .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-      .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
-      .build();
+  private final JsonMapper mapper =
+      JsonMapper.builder()
+          .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+          .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
+          .build();
 
-  record LinkPayload(String label, String url) {
-  }
+  record LinkPayload(String label, String url) {}
 
-  record CareerEntryPayload(String start, @Nullable String end, String organization, String role, String description) {
-  }
+  record CareerEntryPayload(
+      String start, @Nullable String end, String organization, String role, String description) {}
 
   JSONB toJson(ProfileLinks links) {
-    return write(links.values().stream().map(link -> new LinkPayload(link.label(), link.url().toString())).toList());
+    return write(
+        links.values().stream()
+            .map(link -> new LinkPayload(link.label(), link.url().toString()))
+            .toList());
   }
 
   JSONB toJson(Career career) {
-    return write(career.entries().stream()
-        .map(entry -> new CareerEntryPayload(entry.start().toString(), entry.end().map(YearMonth::toString).orElse(null),
-            entry.organization(), entry.role(), entry.description()))
-        .toList());
+    return write(
+        career.entries().stream()
+            .map(entry ->
+                new CareerEntryPayload(
+                    entry.start().toString(),
+                    entry.end().map(YearMonth::toString).orElse(null),
+                    entry.organization(),
+                    entry.role(),
+                    entry.description()))
+            .toList());
   }
 
   ProfileLinks toLinks(JSONB json) {
-    List<LinkPayload> payloads = mapper.readValue(json.data(), new TypeReference<List<LinkPayload>>() { });
-    return new ProfileLinks(payloads.stream().map(payload -> ProfileLink.of(payload.label(), payload.url())).toList());
+    List<LinkPayload> payloads =
+        mapper.readValue(json.data(), new TypeReference<List<LinkPayload>>() {});
+    return new ProfileLinks(
+        payloads.stream().map(payload -> ProfileLink.of(payload.label(), payload.url())).toList());
   }
 
   Career toCareer(JSONB json) {
-    List<CareerEntryPayload> payloads = mapper.readValue(json.data(), new TypeReference<List<CareerEntryPayload>>() { });
-    return new Career(payloads.stream()
-        .map(payload -> new CareerEntry(YearMonth.parse(payload.start()), Optional.ofNullable(payload.end()).map(YearMonth::parse),
-            payload.organization(), payload.role(), payload.description()))
-        .toList());
+    List<CareerEntryPayload> payloads =
+        mapper.readValue(json.data(), new TypeReference<List<CareerEntryPayload>>() {});
+    return new Career(
+        payloads.stream()
+            .map(payload ->
+                new CareerEntry(
+                    YearMonth.parse(payload.start()),
+                    Optional.ofNullable(payload.end()).map(YearMonth::parse),
+                    payload.organization(),
+                    payload.role(),
+                    payload.description()))
+            .toList());
   }
 
   private JSONB write(Object payload) {

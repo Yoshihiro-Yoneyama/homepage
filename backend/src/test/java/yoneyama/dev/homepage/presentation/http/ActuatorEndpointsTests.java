@@ -21,8 +21,7 @@ import yoneyama.dev.homepage.TestcontainersConfiguration;
 @Import(TestcontainersConfiguration.class)
 class ActuatorEndpointsTests {
 
-  @LocalServerPort
-  int port;
+  @LocalServerPort int port;
 
   @Test
   void Prometheusの形式でHTTPのリクエストの数字を出す() throws Exception {
@@ -39,14 +38,16 @@ class ActuatorEndpointsTests {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/actuator/env", "/actuator/metrics", "/actuator/heapdump", "/actuator/loggers"})
+  @ValueSource(
+      strings = {"/actuator/env", "/actuator/metrics", "/actuator/heapdump", "/actuator/loggers"})
   void healthとprometheus以外のActuatorは出さない(String path) throws Exception {
     assertThat(get(path).statusCode()).isEqualTo(404);
   }
 
   private HttpResponse<String> get(String path) throws IOException, InterruptedException {
     try (HttpClient client = HttpClient.newHttpClient()) {
-      return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).build(),
+      return client.send(
+          HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).build(),
           HttpResponse.BodyHandlers.ofString());
     }
   }

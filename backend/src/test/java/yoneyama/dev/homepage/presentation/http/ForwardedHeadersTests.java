@@ -19,12 +19,12 @@ class ForwardedHeadersTests {
 
   private static final String HSTS = "Strict-Transport-Security";
 
-  @LocalServerPort
-  int port;
+  @LocalServerPort int port;
 
   @Test
   void 手前の中継が元はHTTPSだったと伝えればHTTPSとして扱う() throws Exception {
-    assertThat(send(request().header("X-Forwarded-Proto", "https")).headers().firstValue(HSTS)).isPresent();
+    assertThat(send(request().header("X-Forwarded-Proto", "https")).headers().firstValue(HSTS))
+        .isPresent();
   }
 
   @Test
@@ -36,7 +36,8 @@ class ForwardedHeadersTests {
     return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/posts"));
   }
 
-  private static HttpResponse<Void> send(HttpRequest.Builder request) throws IOException, InterruptedException {
+  private static HttpResponse<Void> send(HttpRequest.Builder request)
+      throws IOException, InterruptedException {
     try (HttpClient client = HttpClient.newHttpClient()) {
       return client.send(request.build(), HttpResponse.BodyHandlers.discarding());
     }
