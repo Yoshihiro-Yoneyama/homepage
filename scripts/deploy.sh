@@ -129,11 +129,13 @@ require_clean_worktree() {
 }
 
 wait_until_healthy() {
-  local deadline=$((SECONDS + HEALTH_TIMEOUT_SECONDS)) service state health pending
+  local deadline=$((SECONDS + HEALTH_TIMEOUT_SECONDS)) service state health pending active_services
+  active_services="$(docker compose config --services < /dev/null)"
   while :; do
     pending=()
     while IFS=$'\t' read -r service state health; do
       [[ "$service" == migrate ]] && continue
+      grep -qx -- "$service" <<< "$active_services" || continue
       if [[ "$state" != running || "$health" == starting || "$health" == unhealthy ]]; then
         pending+=("$service($state${health:+, $health})")
       fi

@@ -127,6 +127,24 @@ else
 fi
 unset -f docker
 
+docker() {
+  case "$*" in
+    "compose config --services") printf 'web\ngrafana\n' ;;
+    "compose ps --all --format "*) printf 'web\trunning\thealthy\ngrafana\t%s\t\nloki\texited\t\nalloy\texited\t\n' "$grafana_state" ;;
+  esac
+}
+grafana_state=running
+healthy="$(HEALTH_TIMEOUT_SECONDS=0 wait_until_healthy 2>&1)" || true
+grafana_state=exited
+unhealthy="$( (HEALTH_TIMEOUT_SECONDS=0 wait_until_healthy) 2>&1)" || true
+if [[ "$healthy" == *"すべてのサービスが動いています"* && "$unhealthy" == *"grafana(exited)"* && "$unhealthy" != *loki* ]]; then
+  echo "ok   動いているか確かめるのは、今の profile のサービスだけ（stop で止めた loki と alloy は数えない）"
+else
+  echo "FAIL 動いているかの確認: 動くとき [$healthy]、grafana が止まったとき [$unhealthy]" >&2
+  failures=$((failures + 1))
+fi
+unset -f docker
+
 check_env() { :; }
 drifted_services() { :; }
 show_plan() { :; }
