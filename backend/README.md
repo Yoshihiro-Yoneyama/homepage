@@ -48,6 +48,17 @@ DB のポートは `127.0.0.1:5432` だけに出します。手元の DB のク�
 - PostgreSQL のイメージは、ルートの `docker-compose.yaml` の `db` から読み取ります。バージョンは compose の 1 か所だけで管理し、本番とテストをそろえます
 - テスト用の DB には、Flyway が `migration/sql` を適用します（Flyway の依存はテストだけにあります）
 
+## 書き方をそろえる
+
+Java のコードは google-java-format の形にそろえます。Spotless で整形と検査を行い、CI でも `spotlessCheck` を流します。形がずれていると CI が失敗するので、コミットの前に次を実行します。
+
+```shell
+./gradlew spotlessApply
+```
+
+- 人が書き方を気にしなくてよいように、機械で決まる形にしています。読みやすさのために手で改行を整えても、整形で元に戻ります
+- IntelliJ IDEA では、google-java-format のプラグインを入れると、保存のときに同じ形にそろえられます
+
 ## 動かすときの設定
 
 - **ヘルスチェック**：Actuator は health（内容の詳細は出さない）と、Prometheus がメトリクスを読む prometheus だけを出します（[monitoring/README.md](../monitoring/README.md)）。`docker-compose.yaml` の backend のヘルスチェックが、コンテナの中から `GET /actuator/health` を呼び、`"status":"UP"` を確認します。イメージに curl も wget もないので、bash の `/dev/tcp` で HTTP のリクエストを送ります。Traefik は `/api/` だけを backend に渡すので、`/actuator` は外からは届きません

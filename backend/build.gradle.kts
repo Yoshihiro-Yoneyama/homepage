@@ -7,6 +7,7 @@ plugins {
   java
   id("org.springframework.boot") version "4.2.0"
   id("io.spring.dependency-management") version "1.1.7"
+  id("com.diffplug.spotless") version "8.12.0"
   id("nu.studer.jooq") version "10.2.1"
   id("net.ltgt.errorprone") version "5.2.0"
 }
@@ -137,4 +138,11 @@ tasks.named<nu.studer.gradle.jooq.JooqGenerate>("generateJooq") {
     .withPropertyName("migrations")
     .withPathSensitivity(PathSensitivity.RELATIVE)
   allInputsDeclared.set(true)
+}
+
+spotless {
+  java {
+    target("src/**/*.java")
+    googleJavaFormat("2.0.0")
+  }
 }
