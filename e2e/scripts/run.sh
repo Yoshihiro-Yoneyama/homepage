@@ -28,6 +28,7 @@ export NTFY_TOPIC
 dump_logs_pipeline() {
   echo "::group::diagnostics: Alloy and Loki"
   docker info --format 'docker {{.ServerVersion}}, storage {{.Driver}}, root {{.DockerRootDir}}, log driver {{.LoggingDriver}}' || true
+  df -h / || true
   "${compose[@]}" ps --all --format '{{.Service}} {{.ID}} {{.Status}}' || true
   echo "--- log files Alloy can see"
   "${compose[@]}" exec -T alloy sh -c 'ls -l /var/lib/docker/containers/*/*-json.log' || true
