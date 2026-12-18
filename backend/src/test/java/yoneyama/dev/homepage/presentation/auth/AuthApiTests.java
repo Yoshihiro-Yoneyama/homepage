@@ -39,7 +39,7 @@ class AuthApiTests {
   @DynamicPropertySource
   static void initialAdmin(DynamicPropertyRegistry registry) {
     registry.add("homepage.initial-admin.login-id", () -> LOGIN_ID);
-    registry.add("homepage.initial-admin.password-hash", () -> "{bcrypt}" + new BCryptPasswordEncoder().encode(PASSWORD));
+    registry.add("homepage.initial-admin.password-hash", () -> "{bcrypt}" + new BCryptPasswordEncoder(SecurityConfiguration.ADMIN_PASSWORD_BCRYPT_COST).encode(PASSWORD));
   }
 
   @Autowired
@@ -47,6 +47,14 @@ class AuthApiTests {
 
   @Autowired
   DSLContext dsl;
+
+  @Test
+  void ないIDでもあるIDと同じくらい時間をかけて断る() throws Exception {
+    long existingId = fastestLoginNanos(LOGIN_ID);
+    long unknownId = fastestLoginNanos("no-such-admin");
+
+    assertThat(unknownId).isGreaterThan(existingId / 2);
+  }
 
   @Test
   void 正しいパスワードでログインするとCSRFトークンとセッションのCookieを返す() throws Exception {
@@ -192,5 +200,15 @@ class AuthApiTests {
   }
 
   private record Session(Cookie cookie, String csrfToken) {
+  }
+
+  private long fastestLoginNanos(String loginId) throws Exception {
+    long fastest = Long.MAX_VALUE;
+    for (int attempt = 0; attempt < 3; attempt++) {
+      long start = System.nanoTime();
+      login(loginId, "wrong-password").andExpect(status().isUnauthorized());
+      fastest = Math.min(fastest, System.nanoTime() - start);
+    }
+    return fastest;
   }
 }
