@@ -118,11 +118,11 @@ flowchart LR
   loki -->|"LogQL で探す"| grafana
 ```
 
-- **Loki と Alloy はふだん止めておきます**：動かしたままにすると、Pi の SD カードへの書き込みが 1 日 0.7GB ほど増えました。サイト全体で測ると、1 日 1.1GB だったものが 1.8GB になります。SD カードを長く持たせるため、compose の profile `logs` を付けたときだけ動くようにしています。ログそのものは Docker が残しているので、ふだんは `docker compose logs backend-a` のように読みます。Grafana で探したいときだけ、次のように起動し、調べ終わったら止めます
+- **Loki と Alloy はふだん止めておきます**：動かしたままにすると、Pi の SD カードへの書き込みが 1 日 0.7GB ほど増えました。サイト全体で測ると、1 日 1.1GB だったものが 1.8GB になります。SD カードを長く持たせるため、compose の profile `logs` を付けたときだけ動くようにしています。ログそのものは Docker が残しているので、ふだんは `docker compose logs backend-a` のように読みます。Grafana で探したいときだけ、次のように起動し、調べ終わったらコンテナごと消します（ボリュームの中身は残ります）
 
   ```shell
   docker compose --profile logs up -d loki alloy
-  docker compose stop loki alloy
+  docker compose rm -sf loki alloy
   ```
 
 - **止めていたあいだのログも、起動すると入ります**：Alloy はどこまで読んだかをボリュームに覚えていて、起動するとその続きから読みます。ただし、読むのは各コンテナが今書き込んでいるログのファイル（10MB まで）だけです。止めているあいだにファイルが替わると、替わる前の分は Loki に入りません。その分は `docker compose logs` で読めます

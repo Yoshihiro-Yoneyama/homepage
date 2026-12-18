@@ -58,7 +58,7 @@ Access がなければ、管理画面とログインの API に、世界中か�
 3. **行き先を登録する**：「管理画面を守る（Access）」を済ませてから行います。トンネルの **ルート** で、買ったドメイン（サブドメインなし）から `http://traefik:80` への公開の行き先を追加します。DNS に、ドメインからトンネルへの CNAME のレコードが自動で作られます
 4. **Pi で起動する**：`.env` に `COMPOSE_PROFILES=public` と `CLOUDFLARE_TUNNEL_TOKEN=<鍵>` を `nano` で書き（`echo` で書くと、シェルの履歴に鍵が残ります）、`scripts/deploy.sh` を実行します。`docker compose logs cloudflared` に `Registered tunnel connection` が 4 行出れば、つながっています
 
-- **鍵を持つ人はこのトンネルを名乗れます**：自分の機械でこのトンネルを動かし、読者のリクエストを受け取れてしまいます。ファイルやチャットに貼らないでください。漏れたときは、トンネルの **Overview** の **Tunnel token** で **Rotate token** を押して再作成し、`.env` を書き換えます（公式文書の名前）。古い鍵では新しくつなげなくなります
+- **鍵を持つ人はこのトンネルを名乗れます**：自分の機械でこのトンネルを動かし、読者のリクエストを受け取れてしまいます。ファイルやチャットに貼らないでください。漏れたときは、トンネルの **Overview** の **Tunnel token** で **Rotate token** を押し、**Also disconnect existing replicas** を選んでから、もう一度 **Rotate token** を押します（公式文書「Tunnel permissions」の名前）。選ばないと、古い鍵ですでにつながっている cloudflared は動き続けます。選ぶと Pi の cloudflared も切れてサイトが止まるので、すぐに `.env` を新しい鍵に書き換えて `scripts/deploy.sh` を実行します
 - **Traefik は Pi の中からしか開けません**：Traefik のポート（8080）は `127.0.0.1` だけに出しています（[traefik/README.md](../traefik/README.md) の「設定」）。ほかの機械から開けると Access を通らないので、家のネットワークにつながった機械が乗っ取られたときに、そこから管理画面のログインを試せてしまいます。Pi でファイアウォール（ufw など）を設定しても、Docker が開けたポートはその手前で通るので、防げません。Pi の上で確認するときは `curl http://localhost:8080/api/posts`、Mac から確認するときは `ssh -N -L 8080:localhost:8080 <ユーザー名>@<つなぎ先>` でつないで `http://localhost:8080` を開きます
 - **Mac と E2E では動作しません**：cloudflared は compose の profile `public` を付けたときだけ動きます
 

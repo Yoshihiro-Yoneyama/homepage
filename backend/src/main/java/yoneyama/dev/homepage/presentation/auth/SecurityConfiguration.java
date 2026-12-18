@@ -1,5 +1,6 @@
 package yoneyama.dev.homepage.presentation.auth;
 
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,7 +13,8 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
@@ -29,6 +31,8 @@ import yoneyama.dev.homepage.application.admin.query.findadmincredentials.FindAd
 
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfiguration {
+
+  static final int ADMIN_PASSWORD_BCRYPT_COST = 12;
 
   static final String ADMIN_ROLE = "ADMIN";
 
@@ -76,7 +80,8 @@ public class SecurityConfiguration {
 
   @Bean
   PasswordEncoder passwordEncoder() {
-    return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    PasswordEncoder bcrypt = new BCryptPasswordEncoder(ADMIN_PASSWORD_BCRYPT_COST);
+    return new DelegatingPasswordEncoder("bcrypt", Map.of("bcrypt", bcrypt));
   }
 
   @Bean

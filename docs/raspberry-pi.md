@@ -5,7 +5,7 @@
 Pi が壊れて再構築するときは、次の順に進めます。
 
 1. Raspberry Pi OS を入れ、Mac から SSH でつなぐ（この文書の「SSH は鍵だけにする」）
-2. OS のセキュリティ更新を自動で入れる（この文書の「OS のセキュリティ更新を自動で入れる」）
+2. OS の更新を自動で入れる（この文書の「OS の更新を自動で入れる」）
 3. Docker の公式の手順で Docker を入れ、`systemctl is-enabled docker` が `enabled` であることを確認する
 4. リポジトリを clone し、直下に `.env` を作る（この文書の「動かし方」）
 5. バックアップから DB と画像を戻し、全体を起動し、バックアップの cron とログの回し方を登録し直す（[scripts/README.md](../scripts/README.md) の「Pi が壊れたときの戻し方」）。R2 のリポジトリとロックの決まりは R2 に残っているので、再作成しません
@@ -89,7 +89,7 @@ sudo sshd -T | grep -E "^(passwordauthentication|kbdinteractiveauthentication|pe
 - **元に戻すとき**：開いたままの画面で `sudo rm /etc/ssh/sshd_config.d/10-homepage-hardening.conf && sudo systemctl reload ssh`
 - **Mac をなくしたとき**：Pi に画面とキーボードを直接つないでログインします。そのときと `sudo` のときに Pi のパスワードが要るので、パスワード管理アプリに控えておきます
 
-## OS のセキュリティ更新を自動で入れる
+## OS の更新を自動で入れる
 
 ```shell
 sudo apt update
@@ -100,7 +100,7 @@ sudo unattended-upgrade --dry-run --debug 2>&1 | tail -20
 systemctl list-timers 'apt-daily*'
 ```
 
-- **入れるのは Debian のセキュリティ更新だけです**（既定のまま）。Raspberry Pi の独自のリポジトリ（カーネルやファームウェア）と Docker は、急に変わると動作しなくなるおそれがあるので、月に 1 回の復元の練習の日に、手で `sudo apt full-upgrade` を実行します
+- **入れるのは Debian のリポジトリの更新です**（既定のまま）。セキュリティ更新のほか、Debian のポイントリリースの修正も入ります。Raspberry Pi の独自のリポジトリ（カーネルやファームウェア）と Docker は、急に変わると動作しなくなるおそれがあるので、月に 1 回の復元の練習の日に、手で `sudo apt full-upgrade` を実行します
 - **更新は毎朝 6 時から 7 時ごろに入ります**（`apt-daily-upgrade.timer`。時刻は機械ごとにわざとずらされます）
 - **再起動が必要な更新のときだけ、すぐに再起動します**（`Automatic-Reboot-Time "now"`）。サイトは 1〜2 分止まり、コンテナは自動で戻ります。毎晩 3:30 のバックアップとは重なりません
 - **ファイル名を `52` で始める理由**：既定の設定（`50unattended-upgrades`）より後に読ませて、こちらの値を効かせるためです。効いている値は `apt-config dump | grep Automatic-Reboot` で確認できます
