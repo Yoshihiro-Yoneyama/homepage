@@ -127,6 +127,14 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     expect(cspViolations).toEqual([]);
   });
 
+  await test.step("ない画像と JS の 404 は、1 年間キャッシュさせない", async () => {
+    for (const path of [`/images/${"0".repeat(64)}.png`, "/assets/missing.js"]) {
+      const response = await page.request.get(path);
+      expect(response.status()).toBe(404);
+      expect(response.headers()["cache-control"] ?? "").not.toContain("immutable");
+    }
+  });
+
   await test.step("ログアウトすると、管理画面はまたログインを求める", async () => {
     await page.goto("/admin");
     await page.getByRole("button", { name: "ログアウト" }).click();

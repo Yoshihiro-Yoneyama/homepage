@@ -13,6 +13,8 @@
 | `/index.html` | 毎回確認してから使う（`no-cache`）。新しいビルドを出したとき、古い画面が残らないようにするため |
 | それ以外 | 画面の URL として `index.html` を返す（SPA） |
 
+- **1 年間のキャッシュは、正常な応答（200 と 304）にだけ付けます**：画像や JS がない 404 にも付けると、ブラウザと Cloudflare がその 404 を 1 年間覚えます。画像は名前が内容のハッシュなので、なくした画像を上げ直すと前と同じ URL になります。それでも、なくしていたあいだに 404 を覚えた読者には、1 年間表示されません。そこで、`add_header` に `always` を付けません。セキュリティのヘッダーは、エラーの応答にも要るので `always` を付けます
+
 ## セキュリティのヘッダー
 
 画面、アセット、画像には、`snippets/security-headers.conf` と `csp.conf` のヘッダーを付けます。`/api/` の応答は nginx を通らず、Spring Security が付けるヘッダー（`X-Frame-Options`、`X-Content-Type-Options`、`Cache-Control` など）がそのまま届きます。
