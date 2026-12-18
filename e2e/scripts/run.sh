@@ -25,7 +25,25 @@ export NTFY_SERVER=http://ntfy
 NTFY_TOPIC="alerts-$(openssl rand -hex 8)"
 export NTFY_TOPIC
 
+dump_logs_pipeline() {
+  echo "::group::diagnostics: Alloy and Loki"
+  docker info --format 'docker {{.ServerVersion}}, storage {{.Driver}}, root {{.DockerRootDir}}, log driver {{.LoggingDriver}}' || true
+  df -h / || true
+  "${compose[@]}" ps --all --format '{{.Service}} {{.ID}} {{.Status}}' || true
+  echo "--- log files Alloy can see"
+  "${compose[@]}" exec -T alloy sh -c 'ls -l /var/lib/docker/containers/*/*-json.log' || true
+  echo "--- alloy"
+  "${compose[@]}" logs --no-color --timestamps alloy || true
+  echo "--- loki"
+  "${compose[@]}" logs --no-color --timestamps loki || true
+  echo "::endgroup::"
+}
+
 cleanup() {
+  local status=$?
+  if [[ "$status" -ne 0 ]]; then
+    dump_logs_pipeline
+  fi
   if [[ "${E2E_KEEP:-}" != "1" ]]; then
     "${compose[@]}" down --volumes --remove-orphans
   fi
