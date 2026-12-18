@@ -5,6 +5,9 @@ updates:
     directory: /backend
     schedule:
       interval: weekly
+      day: friday
+      time: "09:00"
+      timezone: Asia/Tokyo
     cooldown:
       default-days: 7
     groups:
@@ -17,6 +20,9 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+      day: friday
+      time: "09:00"
+      timezone: Asia/Tokyo
     cooldown:
       default-days: 7
     groups:
@@ -30,6 +36,9 @@ updates:
     directory: /frontend/tools/openapi
     schedule:
       interval: weekly
+      day: friday
+      time: "09:00"
+      timezone: Asia/Tokyo
     cooldown:
       default-days: 7
     ignore:
@@ -40,6 +49,9 @@ updates:
     directory: /e2e
     schedule:
       interval: weekly
+      day: friday
+      time: "09:00"
+      timezone: Asia/Tokyo
     cooldown:
       default-days: 7
     groups:
@@ -53,6 +65,9 @@ updates:
     directories: [/backend, /web]
     schedule:
       interval: weekly
+      day: friday
+      time: "09:00"
+      timezone: Asia/Tokyo
     cooldown:
       default-days: 7
     ignore:
@@ -63,6 +78,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: friday
+      time: "09:00"
+      timezone: Asia/Tokyo
     cooldown:
       default-days: 7
     ignore:
@@ -73,6 +91,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+      day: friday
+      time: "09:00"
+      timezone: Asia/Tokyo
     cooldown:
       default-days: 7
     groups:
