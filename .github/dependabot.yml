@@ -7,7 +7,7 @@ updates:
       interval: weekly
       day: friday
       time: "09:00"
-      timezone: Asia/Tokyo
+      timezone: Europe/Paris
     cooldown:
       default-days: 7
     groups:
@@ -22,7 +22,7 @@ updates:
       interval: weekly
       day: friday
       time: "09:00"
-      timezone: Asia/Tokyo
+      timezone: Europe/Paris
     cooldown:
       default-days: 7
     groups:
@@ -38,7 +38,7 @@ updates:
       interval: weekly
       day: friday
       time: "09:00"
-      timezone: Asia/Tokyo
+      timezone: Europe/Paris
     cooldown:
       default-days: 7
     ignore:
@@ -51,7 +51,7 @@ updates:
       interval: weekly
       day: friday
       time: "09:00"
-      timezone: Asia/Tokyo
+      timezone: Europe/Paris
     cooldown:
       default-days: 7
     groups:
@@ -67,7 +67,7 @@ updates:
       interval: weekly
       day: friday
       time: "09:00"
-      timezone: Asia/Tokyo
+      timezone: Europe/Paris
     cooldown:
       default-days: 7
     ignore:
@@ -80,7 +80,7 @@ updates:
       interval: weekly
       day: friday
       time: "09:00"
-      timezone: Asia/Tokyo
+      timezone: Europe/Paris
     cooldown:
       default-days: 7
     ignore:
@@ -93,7 +93,7 @@ updates:
       interval: weekly
       day: friday
       time: "09:00"
-      timezone: Asia/Tokyo
+      timezone: Europe/Paris
     cooldown:
       default-days: 7
     groups:
