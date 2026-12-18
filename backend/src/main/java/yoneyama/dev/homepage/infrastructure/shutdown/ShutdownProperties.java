@@ -10,7 +10,8 @@ public record ShutdownProperties(Duration drainDelay) {
   public ShutdownProperties {
     Objects.requireNonNull(drainDelay, "homepage.shutdown.drain-delay");
     if (drainDelay.isNegative()) {
-      throw new IllegalArgumentException("homepage.shutdown.drain-delay must not be negative: " + drainDelay);
+      throw new IllegalArgumentException(
+          "homepage.shutdown.drain-delay must not be negative: " + drainDelay);
     }
   }
 }

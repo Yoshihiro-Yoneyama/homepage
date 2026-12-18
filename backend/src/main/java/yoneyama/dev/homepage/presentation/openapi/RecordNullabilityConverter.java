@@ -21,24 +21,28 @@ class RecordNullabilityConverter implements ModelConverter {
   private static final String NULL_TYPE = "null";
 
   @Override
-  public @Nullable Schema<?> resolve(AnnotatedType type, ModelConverterContext context, Iterator<ModelConverter> chain) {
+  public @Nullable Schema<?> resolve(
+      AnnotatedType type, ModelConverterContext context, Iterator<ModelConverter> chain) {
     if (!chain.hasNext()) {
       return null;
     }
     Schema<?> resolved = chain.next().resolve(type, context, chain);
     Class<?> rawClass = Json.mapper().constructType(type.getType()).getRawClass();
     if (resolved != null && rawClass.isRecord()) {
-      definitionOf(resolved, context).ifPresent(definition -> applyNullability(rawClass, definition));
+      definitionOf(resolved, context)
+          .ifPresent(definition -> applyNullability(rawClass, definition));
     }
     return resolved;
   }
 
-  private static Optional<Schema<?>> definitionOf(Schema<?> resolved, ModelConverterContext context) {
+  private static Optional<Schema<?>> definitionOf(
+      Schema<?> resolved, ModelConverterContext context) {
     String ref = resolved.get$ref();
     if (ref == null) {
       return Optional.of(resolved);
     }
-    return Optional.ofNullable(context.getDefinedModels().get(ref.substring(SCHEMA_REF_PREFIX.length())));
+    return Optional.ofNullable(
+        context.getDefinedModels().get(ref.substring(SCHEMA_REF_PREFIX.length())));
   }
 
   @SuppressWarnings("rawtypes")
@@ -48,7 +52,11 @@ class RecordNullabilityConverter implements ModelConverter {
       return;
     }
     RecordComponent[] components = recordClass.getRecordComponents();
-    definition.setRequired(Arrays.stream(components).map(RecordComponent::getName).filter(properties::containsKey).toList());
+    definition.setRequired(
+        Arrays.stream(components)
+            .map(RecordComponent::getName)
+            .filter(properties::containsKey)
+            .toList());
     Arrays.stream(components)
         .filter(RecordNullabilityConverter::acceptsNull)
         .map(component -> properties.get(component.getName()))
@@ -58,8 +66,9 @@ class RecordNullabilityConverter implements ModelConverter {
 
   private static boolean acceptsNull(RecordComponent component) {
     boolean nullable = component.getAnnotatedType().isAnnotationPresent(Nullable.class);
-    boolean requiredByValidation = component.getAccessor().isAnnotationPresent(NotNull.class)
-        || component.getAnnotatedType().isAnnotationPresent(NotNull.class);
+    boolean requiredByValidation =
+        component.getAccessor().isAnnotationPresent(NotNull.class)
+            || component.getAnnotatedType().isAnnotationPresent(NotNull.class);
     return nullable && !requiredByValidation;
   }
 }

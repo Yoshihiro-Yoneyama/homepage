@@ -25,7 +25,13 @@ public class UploadImage {
     ProcessedImage processed = processor.process(input.content());
     ImageName name = ImageName.of(processed.content(), processed.format());
     storage.store(name, processed.content());
-    repository.save(new Image(name, processed.width(), processed.height(), processed.content().length, clock.instant()));
+    repository.save(
+        new Image(
+            name,
+            processed.width(),
+            processed.height(),
+            processed.content().length,
+            clock.instant()));
     return new UploadImageOutput(name.fileName(), processed.width(), processed.height());
   }
 }

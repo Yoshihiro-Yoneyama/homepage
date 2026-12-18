@@ -18,14 +18,11 @@ import yoneyama.dev.homepage.jooq.homepage_query.tables.records.ProjectionCheckp
 @Import(TestcontainersConfiguration.class)
 class ResumePostProjectionTests {
 
-  @Autowired
-  ResumePostProjection resumePostProjection;
+  @Autowired ResumePostProjection resumePostProjection;
 
-  @Autowired
-  HaltPostProjection haltPostProjection;
+  @Autowired HaltPostProjection haltPostProjection;
 
-  @Autowired
-  DSLContext dsl;
+  @Autowired DSLContext dsl;
 
   @AfterEach
   void clearHalt() {
@@ -53,6 +50,8 @@ class ResumePostProjectionTests {
   }
 
   private ProjectionCheckpointsRecord checkpointRow() {
-    return dsl.selectFrom(PROJECTION_CHECKPOINTS).where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2")).fetchSingle();
+    return dsl.selectFrom(PROJECTION_CHECKPOINTS)
+        .where(PROJECTION_CHECKPOINTS.NAME.eq("posts_v2"))
+        .fetchSingle();
   }
 }

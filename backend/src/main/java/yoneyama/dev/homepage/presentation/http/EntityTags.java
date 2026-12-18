@@ -15,8 +15,7 @@ public final class EntityTags {
   private static final String ANY = "*";
   private static final int NOT_YET_CREATED = 0;
 
-  private EntityTags() {
-  }
+  private EntityTags() {}
 
   public static String of(int version) {
     return "\"" + version + "\"";
@@ -33,7 +32,8 @@ public final class EntityTags {
     return Integer.parseInt(matcher.group(1));
   }
 
-  public static int requireVersionOrAbsence(@Nullable String ifMatch, @Nullable String ifNoneMatch) {
+  public static int requireVersionOrAbsence(
+      @Nullable String ifMatch, @Nullable String ifNoneMatch) {
     if (ifNoneMatch == null) {
       return requireVersion(ifMatch);
     }
@@ -44,6 +44,7 @@ public final class EntityTags {
   }
 
   private static ApiException invalid(String header) {
-    return new ApiException(ApiError.VALIDATION_FAILED, List.of(new InvalidField(header, InvalidField.INVALID)));
+    return new ApiException(
+        ApiError.VALIDATION_FAILED, List.of(new InvalidField(header, InvalidField.INVALID)));
   }
 }

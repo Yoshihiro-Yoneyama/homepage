@@ -15,7 +15,9 @@ public class PostProjectionMetrics implements MeterBinder {
 
   @Override
   public void bindTo(MeterRegistry registry) {
-    Gauge.builder("homepage.projection.halted", checkPostProjectionHalted,
+    Gauge.builder(
+            "homepage.projection.halted",
+            checkPostProjectionHalted,
             useCase -> useCase.execute().halted() ? 1 : 0)
         .description("1 while the projection is halted on an event it could not process")
         .tag("projection", "posts")

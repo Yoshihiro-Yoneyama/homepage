@@ -11,9 +11,8 @@ import org.springframework.web.filter.ShallowEtagHeaderFilter;
 @Configuration(proxyBeanMethods = false)
 public class PublicCaching {
 
-  static final CacheControl PUBLIC_READ = CacheControl.maxAge(Duration.ZERO)
-      .cachePublic()
-      .sMaxAge(Duration.ofMinutes(1));
+  static final CacheControl PUBLIC_READ =
+      CacheControl.maxAge(Duration.ZERO).cachePublic().sMaxAge(Duration.ofMinutes(1));
 
   public static <T> ResponseEntity<T> ok(T body) {
     return ResponseEntity.ok().cacheControl(PUBLIC_READ).body(body);
@@ -21,7 +20,8 @@ public class PublicCaching {
 
   @Bean
   FilterRegistrationBean<ShallowEtagHeaderFilter> publicReadEntityTags() {
-    FilterRegistrationBean<ShallowEtagHeaderFilter> registration = new FilterRegistrationBean<>(new ShallowEtagHeaderFilter());
+    FilterRegistrationBean<ShallowEtagHeaderFilter> registration =
+        new FilterRegistrationBean<>(new ShallowEtagHeaderFilter());
     registration.addUrlPatterns("/api/posts", "/api/posts/*", "/api/profile");
     return registration;
   }

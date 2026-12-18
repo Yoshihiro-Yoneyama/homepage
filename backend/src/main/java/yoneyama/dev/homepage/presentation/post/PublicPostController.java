@@ -25,14 +25,22 @@ public class PublicPostController {
   private final FindPublishedPost findPublishedPost;
 
   @GetMapping
-  public ResponseEntity<PublishedPostListResponse> list(@RequestParam(required = false) @Nullable String cursor, @RequestParam(required = false) @Nullable String tag) {
-    ListPublishedPostsOutput output = listPublishedPosts.execute(new ListPublishedPostsInput(Optional.ofNullable(cursor), Optional.ofNullable(tag)));
-    return PublicCaching.ok(new PublishedPostListResponse(
-        output.posts().stream().map(PublishedPostSummaryResponse::from).toList(), output.nextCursor().orElse(null)));
+  public ResponseEntity<PublishedPostListResponse> list(
+      @RequestParam(required = false) @Nullable String cursor,
+      @RequestParam(required = false) @Nullable String tag) {
+    ListPublishedPostsOutput output =
+        listPublishedPosts.execute(
+            new ListPublishedPostsInput(Optional.ofNullable(cursor), Optional.ofNullable(tag)));
+    return PublicCaching.ok(
+        new PublishedPostListResponse(
+            output.posts().stream().map(PublishedPostSummaryResponse::from).toList(),
+            output.nextCursor().orElse(null)));
   }
 
   @GetMapping("/{slug}")
   public ResponseEntity<PublishedPostResponse> find(@PathVariable String slug) {
-    return PublicCaching.ok(PublishedPostResponse.from(findPublishedPost.execute(new FindPublishedPostInput(slug)).post()));
+    return PublicCaching.ok(
+        PublishedPostResponse.from(
+            findPublishedPost.execute(new FindPublishedPostInput(slug)).post()));
   }
 }

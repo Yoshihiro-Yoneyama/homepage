@@ -14,8 +14,7 @@ import yoneyama.dev.homepage.domain.image.ImageName;
 
 class FileSystemImageStorageTests {
 
-  @TempDir
-  Path directory;
+  @TempDir Path directory;
 
   @Test
   void 中身をハッシュの名前で保存してWebサーバーが読めるようにする() throws IOException {
@@ -26,7 +25,8 @@ class FileSystemImageStorageTests {
 
     Path stored = directory.resolve(name.fileName());
     assertThat(Files.readAllBytes(stored)).containsExactly(1, 2, 3);
-    assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(stored))).isEqualTo("rw-r--r--");
+    assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(stored)))
+        .isEqualTo("rw-r--r--");
   }
 
   @Test

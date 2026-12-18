@@ -63,26 +63,38 @@ public class AdminPostController {
   public AdminPostListResponse list(
       @RequestParam(required = false) @Nullable String cursor,
       @RequestParam(defaultValue = "0") @Min(0) long minPosition) {
-    ListAdminPostsOutput output = listAdminPosts.execute(new ListAdminPostsInput(Optional.ofNullable(cursor), minPosition));
-    return new AdminPostListResponse(output.posts().stream().map(AdminPostSummaryResponse::from).toList(), output.nextCursor().orElse(null),
+    ListAdminPostsOutput output =
+        listAdminPosts.execute(new ListAdminPostsInput(Optional.ofNullable(cursor), minPosition));
+    return new AdminPostListResponse(
+        output.posts().stream().map(AdminPostSummaryResponse::from).toList(),
+        output.nextCursor().orElse(null),
         ReadModelResponse.from(output.readModelStatus()));
   }
 
   @GetMapping("/{id}")
   @ReturnsEntityTag
-  public ResponseEntity<AdminPostDetailResponse> find(@PathVariable String id, @RequestParam(defaultValue = "0") @Min(0) long minPosition) {
+  public ResponseEntity<AdminPostDetailResponse> find(
+      @PathVariable String id, @RequestParam(defaultValue = "0") @Min(0) long minPosition) {
     FindAdminPostOutput output = findAdminPost.execute(new FindAdminPostInput(id, minPosition));
     return ResponseEntity.ok()
         .eTag(EntityTags.of(output.post().version()))
-        .body(new AdminPostDetailResponse(AdminPostResponse.from(output.post()), ReadModelResponse.from(output.readModelStatus())));
+        .body(
+            new AdminPostDetailResponse(
+                AdminPostResponse.from(output.post()),
+                ReadModelResponse.from(output.readModelStatus())));
   }
 
   @ResponseStatus(HttpStatus.CREATED)
   @PostMapping
   @ReturnsEntityTag
   public ResponseEntity<PostCommandResponse> draft(@Valid @RequestBody DraftPostRequest request) {
-    DraftPostOutput output = draftPost.execute(new DraftPostInput(
-        requireNonNull(request.slug()), requireNonNull(request.title()), requireNonNull(request.body()), requireNonNull(request.tags())));
+    DraftPostOutput output =
+        draftPost.execute(
+            new DraftPostInput(
+                requireNonNull(request.slug()),
+                requireNonNull(request.title()),
+                requireNonNull(request.body()),
+                requireNonNull(request.tags())));
     return ResponseEntity.created(URI.create("/api/admin/posts/" + output.postId()))
         .eTag(EntityTags.of(output.version()))
         .body(new PostCommandResponse(output.postId(), output.version(), output.position()));
@@ -90,39 +102,56 @@ public class AdminPostController {
 
   @PutMapping("/{id}")
   @ReturnsEntityTag
-  public ResponseEntity<PostCommandResponse> edit(@PathVariable String id,
+  public ResponseEntity<PostCommandResponse> edit(
+      @PathVariable String id,
       @RequestHeader(name = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch,
       @Valid @RequestBody EditPostRequest request) {
-    EditPostOutput output = editPost.execute(new EditPostInput(id, EntityTags.requireVersion(ifMatch),
-        requireNonNull(request.slug()), requireNonNull(request.title()), requireNonNull(request.body()), requireNonNull(request.tags())));
+    EditPostOutput output =
+        editPost.execute(
+            new EditPostInput(
+                id,
+                EntityTags.requireVersion(ifMatch),
+                requireNonNull(request.slug()),
+                requireNonNull(request.title()),
+                requireNonNull(request.body()),
+                requireNonNull(request.tags())));
     return commandResponse(output.postId(), output.version(), output.position());
   }
 
   @PostMapping("/{id}/publish")
   @ReturnsEntityTag
-  public ResponseEntity<PostCommandResponse> publish(@PathVariable String id,
+  public ResponseEntity<PostCommandResponse> publish(
+      @PathVariable String id,
       @RequestHeader(name = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch) {
-    PublishPostOutput output = publishPost.execute(new PublishPostInput(id, EntityTags.requireVersion(ifMatch)));
+    PublishPostOutput output =
+        publishPost.execute(new PublishPostInput(id, EntityTags.requireVersion(ifMatch)));
     return commandResponse(output.postId(), output.version(), output.position());
   }
 
   @PostMapping("/{id}/unpublish")
   @ReturnsEntityTag
-  public ResponseEntity<PostCommandResponse> unpublish(@PathVariable String id,
+  public ResponseEntity<PostCommandResponse> unpublish(
+      @PathVariable String id,
       @RequestHeader(name = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch) {
-    UnpublishPostOutput output = unpublishPost.execute(new UnpublishPostInput(id, EntityTags.requireVersion(ifMatch)));
+    UnpublishPostOutput output =
+        unpublishPost.execute(new UnpublishPostInput(id, EntityTags.requireVersion(ifMatch)));
     return commandResponse(output.postId(), output.version(), output.position());
   }
 
   @DeleteMapping("/{id}")
   @ReturnsEntityTag
-  public ResponseEntity<PostCommandResponse> delete(@PathVariable String id,
+  public ResponseEntity<PostCommandResponse> delete(
+      @PathVariable String id,
       @RequestHeader(name = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch) {
-    DeletePostOutput output = deletePost.execute(new DeletePostInput(id, EntityTags.requireVersion(ifMatch)));
+    DeletePostOutput output =
+        deletePost.execute(new DeletePostInput(id, EntityTags.requireVersion(ifMatch)));
     return commandResponse(output.postId(), output.version(), output.position());
   }
 
-  private static ResponseEntity<PostCommandResponse> commandResponse(String postId, int version, long position) {
-    return ResponseEntity.ok().eTag(EntityTags.of(version)).body(new PostCommandResponse(postId, version, position));
+  private static ResponseEntity<PostCommandResponse> commandResponse(
+      String postId, int version, long position) {
+    return ResponseEntity.ok()
+        .eTag(EntityTags.of(version))
+        .body(new PostCommandResponse(postId, version, position));
   }
 }

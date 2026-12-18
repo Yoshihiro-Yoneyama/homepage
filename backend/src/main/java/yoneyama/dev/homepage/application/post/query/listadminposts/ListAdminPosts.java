@@ -20,7 +20,8 @@ public class ListAdminPosts {
   public ListAdminPostsOutput execute(ListAdminPostsInput input) {
     Optional<AdminPostCursor> after = input.cursor().map(AdminPostCursor::decode);
     ReadModelStatus status = freshness.awaitPosition(input.minPosition());
-    CursorPage<AdminPostSummary> page = CursorPage.fetch(after, readModels::listAll, post -> AdminPostCursor.after(post).encode());
+    CursorPage<AdminPostSummary> page =
+        CursorPage.fetch(after, readModels::listAll, post -> AdminPostCursor.after(post).encode());
     return new ListAdminPostsOutput(page.items(), page.nextCursor(), status);
   }
 }

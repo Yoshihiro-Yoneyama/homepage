@@ -29,8 +29,14 @@ public class JooqProfileRepository implements ProfileRepository {
   public Optional<Profile> find() {
     return dsl.selectFrom(PROFILE)
         .where(PROFILE.ID.eq(SINGLETON_ID))
-        .fetchOptional(row -> new Profile(row.getVersion(), new DisplayName(row.getName()), new Bio(row.getBio()),
-            json.toLinks(row.getLinks()), json.toCareer(row.getCareer()), row.getUpdatedAt().toInstant()));
+        .fetchOptional(row ->
+            new Profile(
+                row.getVersion(),
+                new DisplayName(row.getName()),
+                new Bio(row.getBio()),
+                json.toLinks(row.getLinks()),
+                json.toCareer(row.getCareer()),
+                row.getUpdatedAt().toInstant()));
   }
 
   @Override
@@ -68,6 +74,10 @@ public class JooqProfileRepository implements ProfileRepository {
   }
 
   private int currentVersion() {
-    return dsl.select(PROFILE.VERSION).from(PROFILE).where(PROFILE.ID.eq(SINGLETON_ID)).fetchOptional(PROFILE.VERSION).orElse(0);
+    return dsl.select(PROFILE.VERSION)
+        .from(PROFILE)
+        .where(PROFILE.ID.eq(SINGLETON_ID))
+        .fetchOptional(PROFILE.VERSION)
+        .orElse(0);
   }
 }

@@ -31,15 +31,22 @@ public class AuthController {
   private final AuthenticationManager authenticationManager;
   private final SecurityContextRepository securityContextRepository;
   private final CsrfTokenRepository csrfTokenRepository;
-  private final SecurityContextHolderStrategy securityContextHolderStrategy = SecurityContextHolder.getContextHolderStrategy();
+  private final SecurityContextHolderStrategy securityContextHolderStrategy =
+      SecurityContextHolder.getContextHolderStrategy();
 
   @PostMapping("/api/login")
-  public ResponseEntity<CsrfTokenResponse> login(@Valid @RequestBody LoginRequest login, @Parameter(hidden = true) CsrfToken csrfToken,
-      HttpServletRequest request, HttpServletResponse response) {
+  public ResponseEntity<CsrfTokenResponse> login(
+      @Valid @RequestBody LoginRequest login,
+      @Parameter(hidden = true) CsrfToken csrfToken,
+      HttpServletRequest request,
+      HttpServletResponse response) {
     Authentication authentication;
     try {
-      authentication = authenticationManager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(
-          Objects.requireNonNull(login.loginId()), Objects.requireNonNull(login.password())));
+      authentication =
+          authenticationManager.authenticate(
+              UsernamePasswordAuthenticationToken.unauthenticated(
+                  Objects.requireNonNull(login.loginId()),
+                  Objects.requireNonNull(login.password())));
     } catch (AuthenticationException e) {
       throw new ApiException(ApiError.LOGIN_FAILED);
     }

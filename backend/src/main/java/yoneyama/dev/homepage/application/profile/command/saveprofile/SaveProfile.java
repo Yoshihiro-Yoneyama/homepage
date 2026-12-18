@@ -32,7 +32,9 @@ public class SaveProfile {
   public SaveProfileOutput execute(SaveProfileInput input) {
     DisplayName name = new DisplayName(input.name());
     Bio bio = new Bio(input.bio());
-    ProfileLinks links = new ProfileLinks(input.links().stream().map(link -> ProfileLink.of(link.label(), link.url())).toList());
+    ProfileLinks links =
+        new ProfileLinks(
+            input.links().stream().map(link -> ProfileLink.of(link.label(), link.url())).toList());
     Career career = new Career(input.career().stream().map(SaveProfile::toCareerEntry).toList());
     Instant now = clock.instant();
 
@@ -41,16 +43,21 @@ public class SaveProfile {
     if (input.expectedVersion() != currentVersion) {
       throw new VersionConflictException(AGGREGATE_NAME, input.expectedVersion(), currentVersion);
     }
-    Profile saved = current
-        .map(profile -> profile.revise(name, bio, links, career, now))
-        .orElseGet(() -> Profile.register(name, bio, links, career, now));
+    Profile saved =
+        current
+            .map(profile -> profile.revise(name, bio, links, career, now))
+            .orElseGet(() -> Profile.register(name, bio, links, career, now));
     repository.save(saved, currentVersion);
     return new SaveProfileOutput(saved.version());
   }
 
   private static CareerEntry toCareerEntry(SaveProfileInput.CareerEntry entry) {
-    return new CareerEntry(parseYearMonth(entry.start()), entry.end().map(SaveProfile::parseYearMonth),
-        entry.organization(), entry.role(), entry.description());
+    return new CareerEntry(
+        parseYearMonth(entry.start()),
+        entry.end().map(SaveProfile::parseYearMonth),
+        entry.organization(),
+        entry.role(),
+        entry.description());
   }
 
   private static YearMonth parseYearMonth(String value) {

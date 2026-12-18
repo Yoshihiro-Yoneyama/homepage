@@ -11,14 +11,12 @@ public record SaveProfileRequest(
     @NotNull @Nullable List<@NotNull @Valid LinkRequest> links,
     @NotNull @Nullable List<@NotNull @Valid CareerEntryRequest> career) {
 
-  public record LinkRequest(@NotNull @Nullable String label, @NotNull @Nullable String url) {
-  }
+  public record LinkRequest(@NotNull @Nullable String label, @NotNull @Nullable String url) {}
 
   public record CareerEntryRequest(
       @NotNull @Nullable String start,
       @Nullable String end,
       @NotNull @Nullable String organization,
       @NotNull @Nullable String role,
-      @NotNull @Nullable String description) {
-  }
+      @NotNull @Nullable String description) {}
 }

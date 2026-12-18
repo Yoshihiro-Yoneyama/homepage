@@ -12,7 +12,9 @@ public record Slug(String value) {
 
   public Slug {
     Objects.requireNonNull(value, "value");
-    if (value.length() < MIN_LENGTH || value.length() > MAX_LENGTH || !FORMAT.matcher(value).matches()) {
+    if (value.length() < MIN_LENGTH
+        || value.length() > MAX_LENGTH
+        || !FORMAT.matcher(value).matches()) {
       throw new InvalidValueException("slug", "slug は英小文字と数字をハイフンでつないだ 3〜50 文字にします");
     }
   }

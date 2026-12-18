@@ -11,8 +11,7 @@ final class CursorCodec {
 
   private static final String SEPARATOR = "~";
 
-  private CursorCodec() {
-  }
+  private CursorCodec() {}
 
   static String encode(Instant at, String tieBreaker) {
     byte[] raw = (at + SEPARATOR + tieBreaker).getBytes(StandardCharsets.UTF_8);
@@ -36,6 +35,5 @@ final class CursorCodec {
     return new InvalidValueException("cursor", "カーソルの形式が正しくありません");
   }
 
-  record Decoded(Instant at, String tieBreaker) {
-  }
+  record Decoded(Instant at, String tieBreaker) {}
 }

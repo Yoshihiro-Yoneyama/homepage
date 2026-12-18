@@ -20,10 +20,10 @@ import yoneyama.dev.homepage.TestcontainersConfiguration;
 @Import(TestcontainersConfiguration.class)
 class OpenApiSpecTests {
 
-  private static final JsonMapper PRETTY = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
+  private static final JsonMapper PRETTY =
+      JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
-  @Autowired
-  MockMvc mockMvc;
+  @Autowired MockMvc mockMvc;
 
   @Test
   void コミット済みの仕様書が今のAPIと一致する() throws Exception {
@@ -35,11 +35,14 @@ class OpenApiSpecTests {
     }
 
     assertThat(committed).as("api/openapi.json がない。./gradlew updateOpenApi で書き出す").exists();
-    assertThat(Files.readString(committed)).as("API と仕様書がずれている。./gradlew updateOpenApi で api/openapi.json を更新する").isEqualTo(generated);
+    assertThat(Files.readString(committed))
+        .as("API と仕様書がずれている。./gradlew updateOpenApi で api/openapi.json を更新する")
+        .isEqualTo(generated);
   }
 
   private String generate() throws Exception {
-    String json = mockMvc.perform(get("/v3/api-docs")).andReturn().getResponse().getContentAsString();
+    String json =
+        mockMvc.perform(get("/v3/api-docs")).andReturn().getResponse().getContentAsString();
     return PRETTY.writeValueAsString(PRETTY.readTree(json)) + "\n";
   }
 }

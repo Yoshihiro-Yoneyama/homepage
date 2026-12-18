@@ -10,9 +10,11 @@ import yoneyama.dev.homepage.domain.post.Title;
 
 public interface PostReadModelWriter {
 
-  void addDraft(Id<Post> id, int version, Slug slug, Title title, Body body, Tags tags, Instant draftedAt);
+  void addDraft(
+      Id<Post> id, int version, Slug slug, Title title, Body body, Tags tags, Instant draftedAt);
 
-  void replaceContent(Id<Post> id, int version, Slug slug, Title title, Body body, Tags tags, Instant editedAt);
+  void replaceContent(
+      Id<Post> id, int version, Slug slug, Title title, Body body, Tags tags, Instant editedAt);
 
   void markPublished(Id<Post> id, int version, Instant publishedAt);
 

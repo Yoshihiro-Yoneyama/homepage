@@ -18,11 +18,9 @@ class RegisterInitialAdminTests {
 
   private static final String HASH = "{bcrypt}$2a$10$" + "a".repeat(53);
 
-  @Autowired
-  RegisterInitialAdmin registerInitialAdmin;
+  @Autowired RegisterInitialAdmin registerInitialAdmin;
 
-  @Autowired
-  DSLContext dsl;
+  @Autowired DSLContext dsl;
 
   @Test
   void 管理者がいなければ作り何度呼んでも1人のまま() {
@@ -32,6 +30,8 @@ class RegisterInitialAdminTests {
     registerInitialAdmin.execute(new RegisterInitialAdminInput("first-admin", HASH));
     registerInitialAdmin.execute(new RegisterInitialAdminInput("another-admin", HASH));
 
-    assertThat(dsl.select(ADMIN_ACCOUNTS.LOGIN_ID).from(ADMIN_ACCOUNTS).fetch(ADMIN_ACCOUNTS.LOGIN_ID)).containsExactly("first-admin");
+    assertThat(
+            dsl.select(ADMIN_ACCOUNTS.LOGIN_ID).from(ADMIN_ACCOUNTS).fetch(ADMIN_ACCOUNTS.LOGIN_ID))
+        .containsExactly("first-admin");
   }
 }

@@ -42,10 +42,11 @@ public class JooqPostRepository implements PostRepository {
 
   @Override
   public Optional<Post> findById(Id<Post> id) {
-    List<PostEvent> history = dsl.selectFrom(EVENTS)
-        .where(EVENTS.AGGREGATE_TYPE.eq(AGGREGATE_TYPE).and(EVENTS.AGGREGATE_ID.eq(id.value())))
-        .orderBy(EVENTS.VERSION)
-        .fetch(serializer::deserialize);
+    List<PostEvent> history =
+        dsl.selectFrom(EVENTS)
+            .where(EVENTS.AGGREGATE_TYPE.eq(AGGREGATE_TYPE).and(EVENTS.AGGREGATE_ID.eq(id.value())))
+            .orderBy(EVENTS.VERSION)
+            .fetch(serializer::deserialize);
     return history.isEmpty() ? Optional.empty() : Optional.of(Post.reconstitute(history));
   }
 
@@ -56,19 +57,21 @@ public class JooqPostRepository implements PostRepository {
       return NOTHING_APPENDED;
     }
     dsl.execute("select pg_advisory_xact_lock(?)", APPEND_LOCK_KEY);
-    int currentVersion = dsl.select(DSL.coalesce(DSL.max(EVENTS.VERSION), 0))
-        .from(EVENTS)
-        .where(EVENTS.AGGREGATE_ID.eq(id.value()))
-        .fetchSingle()
-        .value1();
+    int currentVersion =
+        dsl.select(DSL.coalesce(DSL.max(EVENTS.VERSION), 0))
+            .from(EVENTS)
+            .where(EVENTS.AGGREGATE_ID.eq(id.value()))
+            .fetchSingle()
+            .value1();
     if (currentVersion != expectedVersion) {
       throw new VersionConflictException(id, expectedVersion, currentVersion);
     }
     events.forEach(event -> registerSlug(id, event));
-    long lastPosition = IntStream.range(0, events.size())
-        .mapToLong(index -> insertEvent(id, expectedVersion + index + 1, events.get(index)))
-        .max()
-        .orElseThrow();
+    long lastPosition =
+        IntStream.range(0, events.size())
+            .mapToLong(index -> insertEvent(id, expectedVersion + index + 1, events.get(index)))
+            .max()
+            .orElseThrow();
     eventPublisher.publishEvent(new PostEventsAppended());
     return lastPosition;
   }
@@ -77,16 +80,16 @@ public class JooqPostRepository implements PostRepository {
     switch (event) {
       case PostDrafted drafted -> claimSlug(id, drafted.slug());
       case PostEdited edited -> claimSlug(id, edited.slug());
-      case PostPublished _, PostUnpublished _, PostDeleted _ -> {
-      }
+      case PostPublished _, PostUnpublished _, PostDeleted _ -> {}
     }
   }
 
   private void claimSlug(Id<Post> id, Slug slug) {
-    Optional<UUID> owner = dsl.select(POST_SLUGS.POST_ID)
-        .from(POST_SLUGS)
-        .where(POST_SLUGS.SLUG.eq(slug.value()))
-        .fetchOptional(POST_SLUGS.POST_ID);
+    Optional<UUID> owner =
+        dsl.select(POST_SLUGS.POST_ID)
+            .from(POST_SLUGS)
+            .where(POST_SLUGS.SLUG.eq(slug.value()))
+            .fetchOptional(POST_SLUGS.POST_ID);
     if (owner.filter(ownerId -> !ownerId.equals(id.value())).isPresent()) {
       throw new DuplicateSlugException(slug);
     }

@@ -25,7 +25,11 @@ public class EditPost {
     Title title = new Title(input.title());
     Body body = new Body(input.body());
     Tags tags = new Tags(input.tags().stream().map(Tag::new).toList());
-    PostCommandResult result = executor.execute(input.postId(), input.expectedVersion(), post -> post.edit(slug, title, body, tags, clock.instant()));
+    PostCommandResult result =
+        executor.execute(
+            input.postId(),
+            input.expectedVersion(),
+            post -> post.edit(slug, title, body, tags, clock.instant()));
     return new EditPostOutput(input.postId(), result.version(), result.position());
   }
 }

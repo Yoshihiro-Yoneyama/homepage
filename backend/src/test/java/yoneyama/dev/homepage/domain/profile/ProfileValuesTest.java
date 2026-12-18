@@ -32,15 +32,30 @@ class ProfileValuesTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"https://github.com/Yoshihiro-Yoneyama", "https://example.com", "https://example.com/path?q=1#top"})
+  @ValueSource(
+      strings = {
+        "https://github.com/Yoshihiro-Yoneyama",
+        "https://example.com",
+        "https://example.com/path?q=1#top"
+      })
   void リンクはhttpsのURLを受け付ける(String url) {
     assertThat(ProfileLink.of("GitHub", url).url().toString()).isEqualTo(url);
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {
-      "javascript:alert(1)", "JAVASCRIPT:alert(1)", "data:text/html,<script>alert(1)</script>", "http://example.com",
-      "mailto:someone@example.com", "//example.com", "/relative", "https://user:pass@example.com", "https:///no-host", "not a url"})
+  @ValueSource(
+      strings = {
+        "javascript:alert(1)",
+        "JAVASCRIPT:alert(1)",
+        "data:text/html,<script>alert(1)</script>",
+        "http://example.com",
+        "mailto:someone@example.com",
+        "//example.com",
+        "/relative",
+        "https://user:pass@example.com",
+        "https:///no-host",
+        "not a url"
+      })
   void リンクはhttps以外のURLとホストのないURLと認証情報を含むURLを受け付けない(String url) {
     assertInvalid("links", () -> ProfileLink.of("Link", url));
   }
@@ -48,8 +63,10 @@ class ProfileValuesTest {
   @Test
   void リンクのURLは2000文字まで() {
     String prefix = "https://example.com/";
-    assertThatNoException().isThrownBy(() -> ProfileLink.of("Long", prefix + "a".repeat(2_000 - prefix.length())));
-    assertInvalid("links", () -> ProfileLink.of("Long", prefix + "a".repeat(2_001 - prefix.length())));
+    assertThatNoException()
+        .isThrownBy(() -> ProfileLink.of("Long", prefix + "a".repeat(2_000 - prefix.length())));
+    assertInvalid(
+        "links", () -> ProfileLink.of("Long", prefix + "a".repeat(2_001 - prefix.length())));
   }
 
   @Test
@@ -68,16 +85,22 @@ class ProfileValuesTest {
   @Test
   void 経歴は終わりのない今の経歴を受け付け終わりが始まりより前なら受け付けない() {
     assertThat(new CareerEntry(APRIL_2020, Optional.empty(), "会社", "エンジニア", "").end()).isEmpty();
-    assertThatNoException().isThrownBy(() -> new CareerEntry(APRIL_2020, Optional.of(APRIL_2020), "会社", "", ""));
-    assertInvalid("career", () -> new CareerEntry(APRIL_2020, Optional.of(APRIL_2020.minusMonths(1)), "会社", "", ""));
+    assertThatNoException()
+        .isThrownBy(() -> new CareerEntry(APRIL_2020, Optional.of(APRIL_2020), "会社", "", ""));
+    assertInvalid(
+        "career",
+        () -> new CareerEntry(APRIL_2020, Optional.of(APRIL_2020.minusMonths(1)), "会社", "", ""));
   }
 
   @Test
   void 経歴の組織は1から100文字で役割は100文字まで説明は1000文字まで() {
     assertInvalid("career", () -> new CareerEntry(APRIL_2020, Optional.empty(), " ", "", ""));
-    assertInvalid("career", () -> new CareerEntry(APRIL_2020, Optional.empty(), "あ".repeat(101), "", ""));
-    assertInvalid("career", () -> new CareerEntry(APRIL_2020, Optional.empty(), "会社", "あ".repeat(101), ""));
-    assertInvalid("career", () -> new CareerEntry(APRIL_2020, Optional.empty(), "会社", "", "あ".repeat(1_001)));
+    assertInvalid(
+        "career", () -> new CareerEntry(APRIL_2020, Optional.empty(), "あ".repeat(101), "", ""));
+    assertInvalid(
+        "career", () -> new CareerEntry(APRIL_2020, Optional.empty(), "会社", "あ".repeat(101), ""));
+    assertInvalid(
+        "career", () -> new CareerEntry(APRIL_2020, Optional.empty(), "会社", "", "あ".repeat(1_001)));
   }
 
   @Test
@@ -88,6 +111,8 @@ class ProfileValuesTest {
   }
 
   private static void assertInvalid(String valueName, Runnable creation) {
-    assertThatThrownBy(creation::run).isInstanceOfSatisfying(InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo(valueName));
+    assertThatThrownBy(creation::run)
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo(valueName));
   }
 }

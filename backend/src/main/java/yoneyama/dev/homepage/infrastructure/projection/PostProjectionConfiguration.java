@@ -15,8 +15,12 @@ import yoneyama.dev.homepage.application.post.projection.resumepostprojection.Re
 public class PostProjectionConfiguration {
 
   @Bean
-  PostProjectionRunner postProjectionRunner(ProjectPosts projectPosts, HaltPostProjection haltPostProjection,
-      ResumePostProjection resumePostProjection, MarkPostReadModelBuilt markPostReadModelBuilt) {
-    return new PostProjectionRunner(projectPosts, haltPostProjection, resumePostProjection, markPostReadModelBuilt);
+  PostProjectionRunner postProjectionRunner(
+      ProjectPosts projectPosts,
+      HaltPostProjection haltPostProjection,
+      ResumePostProjection resumePostProjection,
+      MarkPostReadModelBuilt markPostReadModelBuilt) {
+    return new PostProjectionRunner(
+        projectPosts, haltPostProjection, resumePostProjection, markPostReadModelBuilt);
   }
 }

@@ -23,10 +23,17 @@ public class FindProfile {
         profile.version(),
         profile.name().value(),
         profile.bio().markdown(),
-        profile.links().values().stream().map(link -> new FindProfileOutput.Link(link.label(), link.url().toString())).toList(),
+        profile.links().values().stream()
+            .map(link -> new FindProfileOutput.Link(link.label(), link.url().toString()))
+            .toList(),
         profile.career().entries().stream()
-            .map(entry -> new FindProfileOutput.CareerEntry(entry.start().toString(), entry.end().map(Object::toString),
-                entry.organization(), entry.role(), entry.description()))
+            .map(entry ->
+                new FindProfileOutput.CareerEntry(
+                    entry.start().toString(),
+                    entry.end().map(Object::toString),
+                    entry.organization(),
+                    entry.role(),
+                    entry.description()))
             .toList(),
         profile.updatedAt());
   }

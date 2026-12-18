@@ -39,18 +39,17 @@ class JooqPostRepositoryTests {
   private static final Body BODY = new Body("# Hello");
   private static final Tags TAGS = new Tags(List.of(new Tag("java")));
 
-  @Autowired
-  PostRepository repository;
+  @Autowired PostRepository repository;
 
-  @Autowired
-  IdGenerator idGenerator;
+  @Autowired IdGenerator idGenerator;
 
   @Test
   void 追記すると最後に書いたイベントのpositionを返す() {
     Id<Post> id = idGenerator.generate();
 
     long drafted = repository.append(id, 0, List.of(drafted(id, "positioned-post")));
-    long published = repository.append(id, 1, List.of(new PostPublished(id, NOW), new PostUnpublished(id, NOW)));
+    long published =
+        repository.append(id, 1, List.of(new PostPublished(id, NOW), new PostUnpublished(id, NOW)));
 
     assertThat(drafted).isPositive();
     assertThat(published).isEqualTo(drafted + 2);
@@ -136,7 +135,10 @@ class JooqPostRepositoryTests {
     Id<Post> id = idGenerator.generate();
     repository.append(id, 0, List.of(drafted(id, "own-slug")));
 
-    repository.append(id, 1, List.of(new PostEdited(id, new Slug("own-slug"), new Title("改訂版"), BODY, TAGS, NOW)));
+    repository.append(
+        id,
+        1,
+        List.of(new PostEdited(id, new Slug("own-slug"), new Title("改訂版"), BODY, TAGS, NOW)));
 
     assertThat(repository.findById(id).orElseThrow().version()).isEqualTo(2);
   }

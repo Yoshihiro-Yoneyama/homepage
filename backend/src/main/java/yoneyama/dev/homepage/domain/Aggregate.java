@@ -1,4 +1,3 @@
 package yoneyama.dev.homepage.domain;
 
-public interface Aggregate {
-}
+public interface Aggregate {}

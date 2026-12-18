@@ -12,8 +12,7 @@ import javax.imageio.ImageIO;
 
 public final class TestImages {
 
-  private TestImages() {
-  }
+  private TestImages() {}
 
   public static byte[] png(int width, int height) {
     return encode(cornerMarked(width, height, BufferedImage.TYPE_INT_ARGB), "png");
@@ -25,10 +24,33 @@ public final class TestImages {
 
   public static byte[] withExifOrientation(byte[] jpeg, int orientation) {
     byte[] tiff = {
-        'M', 'M', 0, 42, 0, 0, 0, 8,
-        0, 1,
-        0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, (byte) orientation, 0, 0,
-        0, 0, 0, 0};
+      'M',
+      'M',
+      0,
+      42,
+      0,
+      0,
+      0,
+      8,
+      0,
+      1,
+      0x01,
+      0x12,
+      0,
+      3,
+      0,
+      0,
+      0,
+      1,
+      0,
+      (byte) orientation,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    };
     byte[] header = {'E', 'x', 'i', 'f', 0, 0};
     int length = 2 + header.length + tiff.length;
     ByteArrayOutputStream out = new ByteArrayOutputStream();

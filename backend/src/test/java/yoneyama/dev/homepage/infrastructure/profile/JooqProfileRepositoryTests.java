@@ -26,14 +26,14 @@ class JooqProfileRepositoryTests {
 
   private static final Instant NOW = Instant.parse("2026-12-06T00:00:00Z");
 
-  @Autowired
-  ProfileRepository repository;
+  @Autowired ProfileRepository repository;
 
   @Test
   void 同時に初めて登録しても2つ目は競合にして1件だけにする() {
     repository.save(registered("先に登録"), 0);
 
-    assertThatThrownBy(() -> repository.save(registered("後から登録"), 0)).isInstanceOf(VersionConflictException.class);
+    assertThatThrownBy(() -> repository.save(registered("後から登録"), 0))
+        .isInstanceOf(VersionConflictException.class);
     assertThat(repository.find().orElseThrow().name().value()).isEqualTo("先に登録");
   }
 
@@ -41,14 +41,33 @@ class JooqProfileRepositoryTests {
   void 読んだあとにほかで変わっていれば上書きしない() {
     Profile first = registered("最初");
     repository.save(first, 0);
-    repository.save(first.revise(new DisplayName("ほかの画面"), new Bio(""), new ProfileLinks(List.of()), new Career(List.of()), NOW), 1);
+    repository.save(
+        first.revise(
+            new DisplayName("ほかの画面"),
+            new Bio(""),
+            new ProfileLinks(List.of()),
+            new Career(List.of()),
+            NOW),
+        1);
 
-    Profile stale = first.revise(new DisplayName("古い画面"), new Bio(""), new ProfileLinks(List.of()), new Career(List.of()), NOW);
-    assertThatThrownBy(() -> repository.save(stale, 1)).isInstanceOf(VersionConflictException.class);
+    Profile stale =
+        first.revise(
+            new DisplayName("古い画面"),
+            new Bio(""),
+            new ProfileLinks(List.of()),
+            new Career(List.of()),
+            NOW);
+    assertThatThrownBy(() -> repository.save(stale, 1))
+        .isInstanceOf(VersionConflictException.class);
     assertThat(repository.find().orElseThrow().name().value()).isEqualTo("ほかの画面");
   }
 
   private static Profile registered(String name) {
-    return Profile.register(new DisplayName(name), new Bio(""), new ProfileLinks(List.of()), new Career(List.of()), NOW);
+    return Profile.register(
+        new DisplayName(name),
+        new Bio(""),
+        new ProfileLinks(List.of()),
+        new Career(List.of()),
+        NOW);
   }
 }

@@ -25,32 +25,40 @@ class PostEventSerializer {
   private static final int CURRENT_VERSION = 1;
   private static final JSONB EMPTY_PAYLOAD = JSONB.valueOf("{}");
 
-  private final JsonMapper mapper = JsonMapper.builder()
-      .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-      .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
-      .enable(DeserializationFeature.FAIL_ON_NULL_CREATOR_PROPERTIES)
-      .build();
+  private final JsonMapper mapper =
+      JsonMapper.builder()
+          .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+          .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
+          .enable(DeserializationFeature.FAIL_ON_NULL_CREATOR_PROPERTIES)
+          .build();
 
-  record ContentPayload(String slug, String title, String body, List<String> tags) {
-  }
+  record ContentPayload(String slug, String title, String body, List<String> tags) {}
 
-  record EmptyPayload() {
-  }
+  record EmptyPayload() {}
 
   SerializedEvent serialize(PostEvent event) {
     return switch (event) {
-      case PostDrafted drafted -> new SerializedEvent("PostDrafted", CURRENT_VERSION,
-          toJson(content(drafted.slug(), drafted.title(), drafted.body(), drafted.tags())));
-      case PostEdited edited -> new SerializedEvent("PostEdited", CURRENT_VERSION,
-          toJson(content(edited.slug(), edited.title(), edited.body(), edited.tags())));
+      case PostDrafted drafted ->
+          new SerializedEvent(
+              "PostDrafted",
+              CURRENT_VERSION,
+              toJson(content(drafted.slug(), drafted.title(), drafted.body(), drafted.tags())));
+      case PostEdited edited ->
+          new SerializedEvent(
+              "PostEdited",
+              CURRENT_VERSION,
+              toJson(content(edited.slug(), edited.title(), edited.body(), edited.tags())));
       case PostPublished _ -> new SerializedEvent("PostPublished", CURRENT_VERSION, EMPTY_PAYLOAD);
-      case PostUnpublished _ -> new SerializedEvent("PostUnpublished", CURRENT_VERSION, EMPTY_PAYLOAD);
+      case PostUnpublished _ ->
+          new SerializedEvent("PostUnpublished", CURRENT_VERSION, EMPTY_PAYLOAD);
       case PostDeleted _ -> new SerializedEvent("PostDeleted", CURRENT_VERSION, EMPTY_PAYLOAD);
     };
   }
 
   PostEvent deserialize(EventsRecord row) {
-    return deserialize(new Id<>(row.getAggregateId()), row.getOccurredAt().toInstant(),
+    return deserialize(
+        new Id<>(row.getAggregateId()),
+        row.getOccurredAt().toInstant(),
         new SerializedEvent(row.getEventType(), row.getEventVersion(), row.getPayload()));
   }
 
@@ -61,11 +69,23 @@ class PostEventSerializer {
     return switch (event.type()) {
       case "PostDrafted" -> {
         ContentPayload content = fromJson(event.payload(), ContentPayload.class);
-        yield new PostDrafted(postId, new Slug(content.slug()), new Title(content.title()), new Body(content.body()), tags(content), occurredAt);
+        yield new PostDrafted(
+            postId,
+            new Slug(content.slug()),
+            new Title(content.title()),
+            new Body(content.body()),
+            tags(content),
+            occurredAt);
       }
       case "PostEdited" -> {
         ContentPayload content = fromJson(event.payload(), ContentPayload.class);
-        yield new PostEdited(postId, new Slug(content.slug()), new Title(content.title()), new Body(content.body()), tags(content), occurredAt);
+        yield new PostEdited(
+            postId,
+            new Slug(content.slug()),
+            new Title(content.title()),
+            new Body(content.body()),
+            tags(content),
+            occurredAt);
       }
       case "PostPublished" -> withEmptyPayload(event, new PostPublished(postId, occurredAt));
       case "PostUnpublished" -> withEmptyPayload(event, new PostUnpublished(postId, occurredAt));
@@ -75,7 +95,11 @@ class PostEventSerializer {
   }
 
   private static ContentPayload content(Slug slug, Title title, Body body, Tags tags) {
-    return new ContentPayload(slug.value(), title.value(), body.markdown(), tags.values().stream().map(Tag::value).toList());
+    return new ContentPayload(
+        slug.value(),
+        title.value(),
+        body.markdown(),
+        tags.values().stream().map(Tag::value).toList());
   }
 
   private static Tags tags(ContentPayload content) {

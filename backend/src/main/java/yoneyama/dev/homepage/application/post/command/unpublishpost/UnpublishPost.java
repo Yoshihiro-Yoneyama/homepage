@@ -16,7 +16,9 @@ public class UnpublishPost {
 
   @Transactional
   public UnpublishPostOutput execute(UnpublishPostInput input) {
-    PostCommandResult result = executor.execute(input.postId(), input.expectedVersion(), post -> post.unpublish(clock.instant()));
+    PostCommandResult result =
+        executor.execute(
+            input.postId(), input.expectedVersion(), post -> post.unpublish(clock.instant()));
     return new UnpublishPostOutput(input.postId(), result.version(), result.position());
   }
 }

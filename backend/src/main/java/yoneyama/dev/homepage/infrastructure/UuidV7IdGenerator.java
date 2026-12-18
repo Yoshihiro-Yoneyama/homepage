@@ -21,7 +21,8 @@ public class UuidV7IdGenerator implements IdGenerator {
   @Override
   public <A extends Aggregate> Id<A> generate() {
     long unixMillis = System.currentTimeMillis();
-    long mostSignificant = (unixMillis << UNIX_MILLIS_SHIFT) | VERSION_7 | (random.nextInt() & RAND_A_MASK);
+    long mostSignificant =
+        (unixMillis << UNIX_MILLIS_SHIFT) | VERSION_7 | (random.nextInt() & RAND_A_MASK);
     long leastSignificant = VARIANT_RFC_9562 | (random.nextLong() & RAND_B_MASK);
     return new Id<>(new UUID(mostSignificant, leastSignificant));
   }

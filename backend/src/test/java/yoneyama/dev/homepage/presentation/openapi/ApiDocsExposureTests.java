@@ -17,11 +17,11 @@ import yoneyama.dev.homepage.TestcontainersConfiguration;
 @Import(TestcontainersConfiguration.class)
 class ApiDocsExposureTests {
 
-  @Autowired
-  MockMvc mockMvc;
+  @Autowired MockMvc mockMvc;
 
   @ParameterizedTest
-  @ValueSource(strings = {"/v3/api-docs", "/v3/api-docs.yaml", "/swagger-ui.html", "/swagger-ui/index.html"})
+  @ValueSource(
+      strings = {"/v3/api-docs", "/v3/api-docs.yaml", "/swagger-ui.html", "/swagger-ui/index.html"})
   void 本番の設定ではAPIの仕様書と画面を公開しない(String path) throws Exception {
     mockMvc.perform(get(path)).andExpect(status().isNotFound());
   }

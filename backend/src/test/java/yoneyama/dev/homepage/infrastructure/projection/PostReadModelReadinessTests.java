@@ -18,11 +18,9 @@ import yoneyama.dev.homepage.application.post.projection.checkpostreadmodelbuilt
 @Import(TestcontainersConfiguration.class)
 class PostReadModelReadinessTests {
 
-  @Autowired
-  CheckPostReadModelBuilt checkPostReadModelBuilt;
+  @Autowired CheckPostReadModelBuilt checkPostReadModelBuilt;
 
-  @Autowired
-  DSLContext dsl;
+  @Autowired DSLContext dsl;
 
   @AfterEach
   void built() {
@@ -33,7 +31,8 @@ class PostReadModelReadinessTests {
   void リードモデルを作り終えるまではリクエストを受けない() {
     clearBuilt();
 
-    assertThat(new PostReadModelReadiness(checkPostReadModelBuilt).health().getStatus()).isEqualTo(Status.OUT_OF_SERVICE);
+    assertThat(new PostReadModelReadiness(checkPostReadModelBuilt).health().getStatus())
+        .isEqualTo(Status.OUT_OF_SERVICE);
   }
 
   @Test

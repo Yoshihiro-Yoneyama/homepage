@@ -38,11 +38,13 @@ class JavaImageProcessorTests {
 
   @ParameterizedTest
   @CsvSource({
-      "1, 80, 40, true, false",
-      "3, 80, 40, false, true",
-      "6, 40, 80, false, false",
-      "8, 40, 80, true, true"})
-  void EXIFの向きを反映してから書き出す(int orientation, int width, int height, boolean redAtLeft, boolean redAtBottom) {
+    "1, 80, 40, true, false",
+    "3, 80, 40, false, true",
+    "6, 40, 80, false, false",
+    "8, 40, 80, true, true"
+  })
+  void EXIFの向きを反映してから書き出す(
+      int orientation, int width, int height, boolean redAtLeft, boolean redAtBottom) {
     byte[] upload = TestImages.withExifOrientation(TestImages.jpeg(80, 40), orientation);
 
     ProcessedImage processed = processor.process(upload);
@@ -67,7 +69,9 @@ class JavaImageProcessorTests {
 
   @Test
   void JPEGとPNG以外は受け付けない() {
-    byte[] svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>".getBytes(StandardCharsets.UTF_8);
+    byte[] svg =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>"
+            .getBytes(StandardCharsets.UTF_8);
     byte[] gif = "GIF89a".getBytes(StandardCharsets.US_ASCII);
 
     assertRejected(svg, Reason.UNSUPPORTED_FORMAT);
@@ -93,7 +97,8 @@ class JavaImageProcessorTests {
 
   private void assertRejected(byte[] upload, Reason reason) {
     assertThatThrownBy(() -> processor.process(upload))
-        .isInstanceOfSatisfying(ImageRejectedException.class, e -> assertThat(e.reason()).isEqualTo(reason));
+        .isInstanceOfSatisfying(
+            ImageRejectedException.class, e -> assertThat(e.reason()).isEqualTo(reason));
   }
 
   private static boolean isRed(int rgb) {

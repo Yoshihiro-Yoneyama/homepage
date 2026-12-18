@@ -57,7 +57,9 @@ enum ExifOrientation {
       }
       int dataStart = position + 4;
       int segmentEnd = position + 2 + segmentLength;
-      if (marker == APP1 && segmentEnd <= jpeg.length() && jpeg.startsWith(dataStart, EXIF_HEADER)) {
+      if (marker == APP1
+          && segmentEnd <= jpeg.length()
+          && jpeg.startsWith(dataStart, EXIF_HEADER)) {
         return fromTiff(jpeg.slice(dataStart + EXIF_HEADER.length, segmentEnd));
       }
       position = segmentEnd;
@@ -78,7 +80,8 @@ enum ExifOrientation {
     int entries = tiff.u16((int) directory, littleEndian);
     for (int index = 0; index < entries; index++) {
       int entry = (int) directory + 2 + index * 12;
-      if (tiff.u16(entry, littleEndian) == ORIENTATION_TAG && tiff.u16(entry + 2, littleEndian) == SHORT_TYPE) {
+      if (tiff.u16(entry, littleEndian) == ORIENTATION_TAG
+          && tiff.u16(entry + 2, littleEndian) == SHORT_TYPE) {
         int value = tiff.u16(entry + 8, littleEndian);
         return value >= 1 && value <= values().length ? values()[value - 1] : NORMAL;
       }

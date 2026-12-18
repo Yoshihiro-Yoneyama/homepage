@@ -23,20 +23,26 @@ class InitialAdminPropertiesTest {
 
   @Test
   void 片方だけでは起動できない() {
-    assertThatThrownBy(() -> new InitialAdminProperties("admin", "")).isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new InitialAdminProperties("", HASH)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new InitialAdminProperties("admin", ""))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new InitialAdminProperties("", HASH))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   void bcryptのハッシュでなければ起動できない() {
-    assertThatThrownBy(() -> new InitialAdminProperties("admin", "plain-password")).isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new InitialAdminProperties("admin", "$2a$10$" + "a".repeat(53))).isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new InitialAdminProperties("admin", "{noop}secret")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new InitialAdminProperties("admin", "plain-password"))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new InitialAdminProperties("admin", "$2a$10$" + "a".repeat(53)))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new InitialAdminProperties("admin", "{noop}secret"))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   void 文字列にしてもハッシュは出さない() {
     assertThat(new InitialAdminProperties("admin", HASH).toString()).doesNotContain(HASH);
-    assertThat(new InitialAdminProperties.Credentials("admin", HASH).toString()).doesNotContain(HASH);
+    assertThat(new InitialAdminProperties.Credentials("admin", HASH).toString())
+        .doesNotContain(HASH);
   }
 }
