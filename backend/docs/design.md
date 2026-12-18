@@ -564,6 +564,7 @@ jOOQ のクラスは、ビルドのたびに `migration/sql` の SQL から生�
 
 - 生成先は `build/generated-src/jooq/main`、パッケージは `yoneyama.dev.homepage.jooq` です。Git では管理していません
 - Docker のビルドでも生成するので、`backend/Dockerfile` は `migration/sql` をイメージにコピーしています
+- Docker のビルドでは、Gradle が取ってきた依存を BuildKit のキャッシュ（`RUN --mount=type=cache,target=/root/.gradle`）に置きます。ソースを変えると jar を作る層は作り直されますが、依存はキャッシュに残るので、Pi で毎回取り直しません。以前の `./gradlew dependencies` を先に流す層は、依存の一覧を解決するだけで jar の多くを取ってこず、効いていませんでした。キャッシュは、`scripts/deploy.sh` が 7 日より古いビルドのキャッシュを消すときに一緒に消えます
 - jOOQ のコード生成の版は、Spring Boot が管理する jOOQ の版に合わせて、`build.gradle.kts` に `3.21.9` と書いています。Spring Boot を上げるときは、合わせて確認します
 
 DDLDatabase は内部で H2 を使うので、マイグレーションの SQL には次の制約があります。
