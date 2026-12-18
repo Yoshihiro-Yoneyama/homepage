@@ -9,6 +9,7 @@ import org.jooq.JSONB;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import tools.jackson.databind.exc.MismatchedInputException;
 import yoneyama.dev.homepage.domain.Id;
 import yoneyama.dev.homepage.domain.post.Body;
 import yoneyama.dev.homepage.domain.post.Post;
@@ -99,7 +100,19 @@ class PostEventSerializerTest {
 
     assertThatThrownBy(() ->
             serializer.deserialize(ID, NOW, new SerializedEvent("PostDrafted", 1, missingTags)))
-        .isInstanceOf(RuntimeException.class);
+        .isInstanceOf(MismatchedInputException.class)
+        .hasMessageContaining("Missing creator property 'tags'");
+  }
+
+  @Test
+  void 項目がnullのJSONは読めない() {
+    JSONB nullTitle =
+        JSONB.valueOf("{\"slug\":\"hello-world\",\"title\":null,\"body\":\"b\",\"tags\":[]}");
+
+    assertThatThrownBy(
+            () -> serializer.deserialize(ID, NOW, new SerializedEvent("PostDrafted", 1, nullTitle)))
+        .isInstanceOf(MismatchedInputException.class)
+        .hasMessageContaining("Null value for creator property 'title'");
   }
 
   @Test
