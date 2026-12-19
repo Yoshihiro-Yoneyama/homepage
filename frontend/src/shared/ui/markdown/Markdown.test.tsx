@@ -67,6 +67,17 @@ test("本文から作る id には接頭辞を付け、ページの要素の id 
   expect(ids.every((id) => id.startsWith("user-content-"))).toBe(true);
 });
 
+test("脚注のリンクは、ページの中の脚注と、本文の参照の位置へ飛ぶ", async () => {
+  const { container } = render(<Markdown source={"本文[^note]\n\n[^note]: 補足です。"} />);
+
+  await screen.findByText("補足です。", { exact: false });
+  const fragments = Array.from(container.querySelectorAll("a[href^='#']"), (link) => link.getAttribute("href") ?? "");
+  expect(fragments.length).toBeGreaterThanOrEqual(2);
+  for (const fragment of fragments) {
+    expect(document.getElementById(decodeURIComponent(fragment.slice(1)))).not.toBeNull();
+  }
+});
+
 test("自分のサイトの画像は遅延読み込みで表示する", async () => {
   const url = `/images/${"a".repeat(64)}.jpg`;
   render(<Markdown source={`![構成図](${url})`} />);
