@@ -132,7 +132,7 @@ flowchart LR
 - **止めていても、通知には影響しません**：ntfy の通知はすべて Prometheus のメトリクスで判断しています
 - **ログの大きさに上限を付けます**：Docker のログは何もしないと増え続けて SD カードを埋めます。compose で、どのコンテナも 10MB のファイルを 3 つまで（`max-size`、`max-file`）にしています
 - **ログにプロジェクトとサービスの名前を付けます**：compose のログの設定（`labels`）で、Docker がログの 1 行ごとに、compose のプロジェクトとサービスの名前を書き込みます。Alloy はこれを読んで、`project` と `service` という名前を付けて Loki に送ります。名前の付いていないログ（このサイトのものではないコンテナのログ）は捨てます
-- **Docker のソケットは使いません**：Alloy はコンテナの一覧を Docker に問い合わせず、ログのファイルを読み取り専用で読むだけです。Traefik と同じく、乗っ取られたときに Pi 全体を操作されないようにするためです。ファイルは root の持ち物なので、Alloy は root で動かしますが、Linux の特権（capability）はすべて外し、ファイルシステムも読み取り専用にしています。自分の記録（どこまで読んだか）はボリューム `alloy-data` に置きます
+- **Docker のソケットは使いません。ただし、全コンテナの設定は読めます**：Alloy はコンテナの一覧を Docker に問い合わせず、`/var/lib/docker/containers` を読み取り専用で読みます。Traefik と同じく、乗っ取られたときに Pi 全体を操作されないようにするためです。ただし、このフォルダーにはログのファイルのほかに各コンテナの設定のファイル（`config.v2.json`）もあり、そこには環境変数が平文で入っています。DB のパスワード、Grafana の管理者のパスワード、ntfy のトピック、Cloudflare Tunnel のトークンも含まれます。ログも設定も root だけが読めるファイルなので、ログを読むために root で動かす Alloy は、設定も読めます。フォルダーの名前はコンテナの ID で、コンテナを作り直すたびに替わるので、ログのファイルだけを選んで渡すこともできません。Loki と Alloy をふだん止めておくのは、SD カードのためだけでなく、このためでもあります。Linux の特権（capability）はすべて外し、ファイルシステムも読み取り専用にしています。自分の記録（どこまで読んだか）はボリューム `alloy-data` に置きます
 - **ログは 7 日残します**：Loki のデータ（ボリューム `loki-data`）もバックアップしません。7 日より古いログは受け付けないので、入れたばかりのときは、古いログを断ったという記録が Alloy に少し出ます。害はありません
 - **DB のログ**：DB のコンテナは `deploy.sh` では再作成しないので、ログの設定を変えたあとも、再作成するまでは前の設定のままです。名前が付かないので、Loki には届きません。DB のログも集めたいときは、`docker compose up -d --no-deps db` で再作成します（その間、サイトは止まります）
 
@@ -156,7 +156,8 @@ ssh -N -L 3000:localhost:3000 <ユーザー名>@<つなぎ先>
 
 ## 安全のために
 
-- **メトリクスを読む URL は、外から届きません**：backend の `/actuator/prometheus` と Traefik の `:8082` は、Docker の中のネットワークからだけ読めます。Traefik は `/api/` だけを backend に渡し、`:8082` は Pi の外に出していません。backend の Actuator は、`health` と `prometheus` だけを出します
+- **メトリクスを読む URL は、Pi の外から届きません**：backend の `/actuator/prometheus` と Traefik の `:8082` は、Pi の外に出していません。Traefik は `/api/` だけを backend に渡します。backend の Actuator は、`health` と `prometheus` だけを出します
+- **同じ Docker のネットワークのコンテナからは、監視の中身を読めます**：compose のサービスはすべて同じネットワークにつながっていて、監視のポートは相手を選びません。web、backend、cloudflared のどれかが乗っ取られると、Prometheus の API ですべてのメトリクスを読まれます。node-exporter、Traefik の `:8082`、backend の `/actuator/prometheus` も直接読まれます。Loki が動いているあいだは、このサイトの全コンテナのログを読まれ、偽のログを書き込まれます。Prometheus の管理の API は既定で無効なので、データの削除や設定の変更はできません。メトリクスに秘密の値を入れないことと、Loki をふだん止めておくことで、被害を抑えます
 - **Grafana は Pi の外から開けません**：ポートは `127.0.0.1` だけに出します。ログインしないと何も見えず（`GF_AUTH_ANONYMOUS_ENABLED: false`）、新しいユーザーも作れません
 - **Grafana のパスワードがなければ起動しません**：`.env` に `GRAFANA_ADMIN_PASSWORD` がないと、Grafana は既定のパスワード（`admin`）で起動してしまいます。それを防ぐため、値が空なら起動を止めます。ほかのサービスは、値がなくても動きます。Pi で毎晩動くバックアップのスクリプトも `docker compose` を使うので、値がないだけで全部が止まらないようにしています
 - **パスワードは最初に起動したときだけ使われます**：あとから `.env` の値を変えても、Grafana のパスワードは変わりません。変えるときは `docker compose exec grafana grafana cli admin reset-admin-password <新しいパスワード>` を実行します
