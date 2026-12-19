@@ -4,7 +4,7 @@
 
 ## 確認すること
 
-`tests/blog.spec.ts` の 1 本です。
+通しの動作は `tests/blog.spec.ts` の 1 本です（1〜9）。Traefik の規則は `tests/traefik.spec.ts` で確かめます（10）。
 
 1. ログインしていないと、管理画面はログイン画面へ移る
 2. ログインして記事を書き、画像（PNG）を貼り、下書きとして保存して公開する
@@ -16,15 +16,17 @@
 7. 画面にセキュリティのヘッダーが付き、CSP に止められた読み込みがない（途中で開いたどの画面でも）
 8. ログアウトすると、管理画面はまたログインを求める
 9. ログインを続けて試すと、Traefik が 429（`TOO_MANY_REQUESTS`）で止める
-10. 立ち上げたあと、次を確認する（`scripts/run.sh` が確認する。[monitoring/README.md](../monitoring/README.md)）
+10. Traefik の規則（`tests/traefik.spec.ts`）
+    - 11MiB を超える本文は、Traefik が 413 で断り、backend には渡さない（backend も 413 を返すが、本文が Problem Details の JSON になるので区別できる）
+11. 立ち上げたあと、次を確認する（`scripts/run.sh` が確認する。[monitoring/README.md](../monitoring/README.md)）
     - Prometheus が 5 つの相手すべてからメトリクスを集めていること
     - 外（Traefik）から `/actuator/prometheus` のメトリクスが見えないこと
     - Grafana が Prometheus を読め、ダッシュボードを持つこと。ログインしないとダッシュボードを返さないこと
     - Grafana が 4 つの通知の規則を読み込み、どれも評価できること。規則の状態をまとめて保存する設定で動いていること
     - Loki に、backend-a、backend-b、traefik、web のログが集まっていること
-11. Playwright のテストのあと、4 つの並んだ流れで 0.1 秒ごとに `/api/posts` を呼び続けながら `scripts/rolling-update.sh` で backend を 1 台ずつ入れ替え（ローリングアップデート）、すべて 200 であること（`scripts/run.sh` が確認する）。1 本だけでは、Traefik の振り分けの順番がずれず、止まる台に当たる失敗を見逃すので、同時に送ります
-12. 起動するとすぐ終了する backend のイメージ（`broken-backend.Dockerfile`）で入れ替え、`backend-a` で失敗する場面と `backend-b` で失敗する場面の両方で、2 台とも前のイメージに戻り、その間の一覧がすべて 200 であること（`scripts/run.sh` が確認する）
-13. 最後に、DB でプロジェクションを止めたことにし、手元に立てた ntfy に「異常：プロジェクションが止まった」の通知が届くこと（`scripts/run.sh` が確認する）
+12. Playwright のテストのあと、4 つの並んだ流れで 0.1 秒ごとに `/api/posts` を呼び続けながら `scripts/rolling-update.sh` で backend を 1 台ずつ入れ替え（ローリングアップデート）、すべて 200 であること（`scripts/run.sh` が確認する）。1 本だけでは、Traefik の振り分けの順番がずれず、止まる台に当たる失敗を見逃すので、同時に送ります
+13. 起動するとすぐ終了する backend のイメージ（`broken-backend.Dockerfile`）で入れ替え、`backend-a` で失敗する場面と `backend-b` で失敗する場面の両方で、2 台とも前のイメージに戻り、その間の一覧がすべて 200 であること（`scripts/run.sh` が確認する）
+14. 最後に、DB でプロジェクションを止めたことにし、手元に立てた ntfy に「異常：プロジェクションが止まった」の通知が届くこと（`scripts/run.sh` が確認する）
 
 リードモデルへの反映は非同期なので、読者側の確認は、表示されるまで読み込み直します（最大 30 秒）。
 
