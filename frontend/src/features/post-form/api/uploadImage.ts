@@ -4,6 +4,7 @@ export type UploadedImage = components["schemas"]["UploadImageResponse"];
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png"] as const;
 const MAX_BYTES = 10 * 1024 * 1024;
+const FILE_FIELD_FILLED_BY_SERIALIZER = { file: "" };
 
 export class ImageUploadError extends Error {}
 
@@ -15,8 +16,7 @@ export async function uploadImage(file: File): Promise<UploadedImage> {
     throw new ImageUploadError("画像は 10MB までにしてください。");
   }
   const { data, error } = await apiClient.POST("/api/admin/images", {
-    // openapi-typescript types a binary multipart field as string, so the File is passed through the serializer.
-    body: { file: "" },
+    body: FILE_FIELD_FILLED_BY_SERIALIZER,
     bodySerializer: () => {
       const form = new FormData();
       form.append("file", file);
