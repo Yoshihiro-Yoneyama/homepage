@@ -2,10 +2,20 @@ import { randomInt } from "node:crypto";
 import { type APIRequestContext, expect, test } from "@playwright/test";
 
 const BODY_LIMIT = 11 * 1024 * 1024;
+const API_BODY_LIMIT = 1024 * 1024;
 
 test("Traefik は 11MiB を超える本文を backend に渡さず 413 で断る", async ({ request }) => {
   const response = await request.post("/api/admin/images", {
     multipart: { file: { name: "too-large.png", mimeType: "image/png", buffer: Buffer.alloc(BODY_LIMIT) } },
+  });
+  expect(response.status()).toBe(413);
+  expect(response.headers()["content-type"] ?? "").not.toContain("json");
+});
+
+test("Traefik は画像のアップロード以外の API に 1MiB を超える本文を渡さず 413 で断る", async ({ request }) => {
+  const response = await request.post("/api/posts", {
+    headers: { "Content-Type": "application/json" },
+    data: Buffer.alloc(API_BODY_LIMIT + 1, "a"),
   });
   expect(response.status()).toBe(413);
   expect(response.headers()["content-type"] ?? "").not.toContain("json");
