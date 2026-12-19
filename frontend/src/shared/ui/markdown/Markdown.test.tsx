@@ -19,10 +19,17 @@ test("コードブロックを言語に合わせて色分けする", async () =>
 });
 
 test("言語がないコードや、知らない言語のコードもそのまま表示する", async () => {
-  render(<Markdown source={"```\nplain text\n```\n\n```brainfuck\n+[-->-[>>+>-----<<]<--<---]\n```"} />);
+  render(
+    <Markdown
+      source={
+        "```\nplain text\n```\n\n```brainfuck\n+[-->-[>>+>-----<<]<--<---]\n```\n\n```constructor\nnew Object()\n```"
+      }
+    />,
+  );
 
   expect(await screen.findByText("plain text")).toBeVisible();
   expect(screen.getByText("+[-->-[>>+>-----<<]<--<---]")).toBeVisible();
+  expect(screen.getByText("new Object()")).toBeVisible();
 });
 
 test("本文に書かれた HTML は要素にしない", async () => {
@@ -67,6 +74,17 @@ test("本文から作る id には接頭辞を付け、ページの要素の id 
   expect(ids.every((id) => id.startsWith("user-content-"))).toBe(true);
 });
 
+test("脚注のリンクは、ページの中の脚注と、本文の参照の位置へ飛ぶ", async () => {
+  const { container } = render(<Markdown source={"本文[^note]\n\n[^note]: 補足です。"} />);
+
+  await screen.findByText("補足です。", { exact: false });
+  const fragments = Array.from(container.querySelectorAll("a[href^='#']"), (link) => link.getAttribute("href") ?? "");
+  expect(fragments.length).toBeGreaterThanOrEqual(2);
+  for (const fragment of fragments) {
+    expect(document.getElementById(decodeURIComponent(fragment.slice(1)))).not.toBeNull();
+  }
+});
+
 test("自分のサイトの画像は遅延読み込みで表示する", async () => {
   const url = `/images/${"a".repeat(64)}.jpg`;
   render(<Markdown source={`![構成図](${url})`} />);
@@ -78,10 +96,13 @@ test("自分のサイトの画像は遅延読み込みで表示する", async ()
 
 test("外部のサイトの画像は読み込まず、説明だけを表示する", async () => {
   const { container } = render(
-    <Markdown source={"![追跡用](https://tracker.example/pixel.png)\n\n![相対](../images/x.png)\n\n後の段落"} />,
+    <Markdown
+      source={`![追跡用](https://tracker.example/pixel.png)\n\n![似せた URL](https://tracker.example/images/${"a".repeat(64)}.png)\n\n![相対](../images/x.png)\n\n後の段落`}
+    />,
   );
 
   await screen.findByText("後の段落");
   expect(container.querySelector("img")).toBeNull();
   expect(screen.getByText("[画像: 追跡用]")).toBeVisible();
+  expect(screen.getByText("[画像: 似せた URL]")).toBeVisible();
 });

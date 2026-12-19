@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { MarkdownHooks } from "react-markdown";
-import rehypeSanitize from "rehype-sanitize";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { rehypeHighlightCode } from "./highlight";
 import * as styles from "./Markdown.css";
@@ -10,6 +10,7 @@ export function Markdown({ source }: { readonly source: string }) {
     <div className={styles.prose}>
       <MarkdownHooks
         remarkPlugins={[remarkGfm]}
+        remarkRehypeOptions={{ clobberPrefix: "" }}
         rehypePlugins={[rehypeSanitize, rehypeHighlightCode]}
         components={{ a: Link, img: Image }}
         fallback={<p>本文を表示しています</p>}
@@ -20,6 +21,8 @@ export function Markdown({ source }: { readonly source: string }) {
   );
 }
 
+const SANITIZED_ID_PREFIX = defaultSchema.clobberPrefix ?? "";
+
 const OWN_IMAGE = /^\/images\/[0-9a-f]{64}\.(jpg|png)$/;
 
 function Image({ src, alt }: ComponentProps<"img"> & { readonly node?: unknown }) {
@@ -29,7 +32,8 @@ function Image({ src, alt }: ComponentProps<"img"> & { readonly node?: unknown }
   return <img className={styles.image} src={src} alt={alt ?? ""} loading="lazy" decoding="async" />;
 }
 
-function Link({ node: _, href, children, ...rest }: ComponentProps<"a"> & { readonly node?: unknown }) {
+function Link({ node: _, href: rawHref, children, ...rest }: ComponentProps<"a"> & { readonly node?: unknown }) {
+  const href = rawHref?.startsWith("#") === true ? `#${SANITIZED_ID_PREFIX}${rawHref.slice(1)}` : rawHref;
   const external = href?.startsWith("http://") === true || href?.startsWith("https://") === true;
   return (
     <a href={href} {...rest} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
