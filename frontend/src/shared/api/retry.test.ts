@@ -21,7 +21,7 @@ test.each([
   ["回数制限", problem(429, "TOO_MANY_REQUESTS")],
   ["リードモデルの反映待ち", problem(503, "READ_MODEL_LAGGING")],
   ["プロジェクションが止まっている", problem(503, "READ_MODEL_HALTED")],
-])("%s は、やり直しても変わらないので、やり直さない", (_, error) => {
+])("%s は、既定ではやり直さない", (_, error) => {
   expect(shouldRetry(0, error)).toBe(false);
 });
 
