@@ -17,6 +17,7 @@ test.each([
   ["タイトルが 101 文字", { title: "あ".repeat(101) }, "title"],
   ["タグが 6 個", { tags: "a b c d e f" }, "tags"],
   ["タグが重なる", { tags: "java java" }, "tags"],
+  ["タグが大文字と小文字だけ違う", { tags: "React react" }, "tags"],
   ["本文が空", { body: "" }, "body"],
 ])("%s は受け付けない", (_, change, field) => {
   const result = v.safeParse(postFormSchema, { ...valid, ...change });
