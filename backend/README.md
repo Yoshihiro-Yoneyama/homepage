@@ -58,6 +58,7 @@ Java のコードは google-java-format の形にそろえます。Spotless で�
 
 - 人が書き方を気にしなくてよいように、機械で決まる形にしています。読みやすさのために手で改行を整えても、整形で元に戻ります
 - IntelliJ IDEA では、google-java-format のプラグインを入れると、保存のときに同じ形にそろえられます
+- 142 ファイルを一度に整形したコミットは、`.git-blame-ignore-revs` に書いてあります。GitHub の blame はこのコミットを飛ばし、その前に行を書いたコミットを表示します。手元の `git blame` でも飛ばすには、一度だけ `git config blame.ignoreRevsFile .git-blame-ignore-revs` を実行します
 
 ## 動かすときの設定
 
