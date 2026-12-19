@@ -1,15 +1,23 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { useLocation } from "react-router";
 import { expect, test } from "vitest";
+import { apiClient } from "@/shared/api";
 import { apiServer, renderRoutes } from "@/shared/testing";
 import * as layout from "./layout";
 import * as posts from "./posts";
 
 function CurrentPath() {
   const location = useLocation();
-  return <p>今の場所 {`${location.pathname}${location.search}`}</p>;
+  const cachedQueries = useQueryClient().getQueryCache().getAll().length;
+  return (
+    <>
+      <p>今の場所 {`${location.pathname}${location.search}`}</p>
+      <p>残っているデータ {cachedQueries} 件</p>
+    </>
+  );
 }
 
 function renderAdmin(url: string) {
@@ -71,4 +79,25 @@ test("ログアウトは CSRF トークンを付けて送り、ログイン画�
 
   expect(await screen.findByText("今の場所 /admin/login")).toBeVisible();
   expect(csrfHeader).toBe("token-1");
+});
+
+test("ログアウトしたら、CSRF トークンを忘れ、読み込んだデータを消す", async () => {
+  const csrfHeaders: (string | null)[] = [];
+  apiServer.use(
+    session,
+    emptyPosts,
+    http.post("*/api/logout", ({ request }) => {
+      csrfHeaders.push(request.headers.get("X-CSRF-TOKEN"));
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+
+  renderAdmin("/admin");
+  await screen.findByText(/まだ記事はありません/);
+  await userEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+
+  expect(await screen.findByText("今の場所 /admin/login")).toBeVisible();
+  expect(screen.getByText("残っているデータ 0 件")).toBeVisible();
+  await apiClient.POST("/api/logout");
+  expect(csrfHeaders).toEqual(["token-1", null]);
 });
