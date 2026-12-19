@@ -27,7 +27,10 @@ export const postFormSchema = v.object({
     v.string(),
     v.check((value) => splitTags(value).length <= 5, "タグは 5 個までにします"),
     v.check((value) => splitTags(value).every((tag) => codePointLength(tag) <= 30), "タグは 1 つ 30 文字までにします"),
-    v.check((value) => new Set(splitTags(value)).size === splitTags(value).length, "同じタグが重なっています"),
+    v.check(
+      (value) => new Set(splitTags(value).map((tag) => tag.toLowerCase())).size === splitTags(value).length,
+      "同じタグが重なっています",
+    ),
   ),
   body: v.pipe(
     v.string(),

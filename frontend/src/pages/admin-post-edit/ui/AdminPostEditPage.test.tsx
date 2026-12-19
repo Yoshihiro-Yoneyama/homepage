@@ -67,7 +67,7 @@ test("保存は、読んだときのバージョンを If-Match に付けて送�
   expect(screen.queryByText("保存していない変更があります")).not.toBeInTheDocument();
 });
 
-test("保存したあとの公開は、保存で上がったバージョンを送る", async () => {
+test("保存、公開、非公開は、それぞれ直前の応答のバージョンを送る", async () => {
   const ifMatches: (string | null)[] = [];
   apiServer.use(
     serve(draft),
@@ -79,6 +79,10 @@ test("保存したあとの公開は、保存で上がったバージョンを�
       ifMatches.push(request.headers.get("If-Match"));
       return HttpResponse.json({ id: "post-1", version: 5, position: 21 });
     }),
+    http.post("*/api/admin/posts/post-1/unpublish", ({ request }) => {
+      ifMatches.push(request.headers.get("If-Match"));
+      return HttpResponse.json({ id: "post-1", version: 6, position: 22 });
+    }),
   );
 
   renderEdit();
@@ -89,7 +93,10 @@ test("保存したあとの公開は、保存で上がったバージョンを�
 
   expect(await screen.findByRole("button", { name: "非公開にする" })).toBeVisible();
   expect(screen.getByText("公開中")).toBeVisible();
-  expect(ifMatches).toEqual(['"3"', '"4"']);
+  await userEvent.click(screen.getByRole("button", { name: "非公開にする" }));
+
+  expect(await screen.findByRole("button", { name: "公開する" })).toBeVisible();
+  expect(ifMatches).toEqual(['"3"', '"4"', '"5"']);
 });
 
 test("ほかで変更されていれば知らせ、読み込み直せるようにする", async () => {
