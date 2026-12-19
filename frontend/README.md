@@ -36,7 +36,7 @@ npm run dev
 ```
 
 - 開発用のサーバーは、`/api` へのリクエストを backend（`http://localhost:8080`）に転送します。backend は IntelliJ か `docker compose` で先に起動します
-- **API の型の生成は、`tools/openapi/` に分けています**：openapi-typescript は TypeScript 5 を必要としますが、画面は TypeScript 7 を使います。npm は、同じパッケージの 2 つの版を、ほかのパッケージの都合で並べて入れられません。そのため、型の生成だけを、自分の `package.json` と lock ファイルを持つ `tools/openapi/` に入れています。openapi-typescript が TypeScript 7 に対応したら、画面の依存に戻します
+- **API の型の生成は、`tools/openapi/` に分けています**：openapi-typescript は TypeScript 7 では動かないので、TypeScript 6 で動かします。画面は TypeScript 7 を使います。openapi-typescript の依存の指定は TypeScript 5 までですが、6 でも同じ型ができることを確かめて、`overrides` で 6 を使わせています。npm は、同じパッケージの 2 つの版を、ほかのパッケージの都合で並べて入れられません。そのため、型の生成だけを、自分の `package.json` と lock ファイルを持つ `tools/openapi/` に入れています。openapi-typescript が TypeScript 7 に対応したら、画面の依存に戻します
 - API の型は、`npm run generate:api` で `api/openapi.json` から作ります。`npm run dev` と `npm run build` の前にも自動で作ります。生成した型（`src/shared/api/schema.d.ts`）は Git で管理しません
 
 ## 検査とテスト
