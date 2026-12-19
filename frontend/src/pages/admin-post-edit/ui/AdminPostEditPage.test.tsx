@@ -164,3 +164,20 @@ test("反映が止まっていれば知らせる", async () => {
 
   expect(await screen.findByRole("alert")).toHaveTextContent("反映が止まっています");
 });
+
+test("作ったばかりの記事がまだ反映されていなければ、1 秒おきに読み直して表示する", async () => {
+  let reads = 0;
+  apiServer.use(
+    http.get("*/api/admin/posts/post-1", () => {
+      reads += 1;
+      return reads === 1
+        ? HttpResponse.json({ title: "Service Unavailable", status: 503, code: "READ_MODEL_LAGGING" }, { status: 503 })
+        : HttpResponse.json({ post: draft, readModel: { status: "CAUGHT_UP" } });
+    }),
+  );
+
+  renderEdit();
+
+  expect(await screen.findByLabelText("タイトル", {}, { timeout: 3000 })).toHaveValue("はじめての記事");
+  expect(reads).toBe(2);
+});
