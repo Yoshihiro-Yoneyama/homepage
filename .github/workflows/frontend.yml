@@ -46,3 +46,15 @@ jobs:
         run: npm run build
       - name: Test
         run: npm test
+
+  web-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the web image (frontend build, then CSP generation)
+        run: docker build -f web/Dockerfile -t web-check .
+      - name: Check the nginx configuration
+        run: docker run --rm --add-host backend:127.0.0.1 web-check nginx -t

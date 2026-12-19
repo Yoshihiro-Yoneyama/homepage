@@ -1,0 +1,46 @@
+name: e2e-check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - e2e/tests/**
+      - e2e/playwright.config.ts
+      - e2e/package.json
+      - e2e/package-lock.json
+      - e2e/tsconfig.json
+      - .github/workflows/e2e-check.yml
+  pull_request:
+    paths:
+      - e2e/tests/**
+      - e2e/playwright.config.ts
+      - e2e/package.json
+      - e2e/package-lock.json
+      - e2e/tsconfig.json
+      - .github/workflows/e2e-check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - name: Install
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck

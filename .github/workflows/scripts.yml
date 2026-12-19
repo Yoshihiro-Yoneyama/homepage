@@ -8,6 +8,7 @@ on:
       - e2e/scripts/**
       - docker-compose.yaml
       - e2e/compose.e2e.yaml
+      - e2e/compose.broken-backend.yaml
       - .github/workflows/scripts.yml
       - "!**/*.md"
   pull_request:
@@ -16,6 +17,7 @@ on:
       - e2e/scripts/**
       - docker-compose.yaml
       - e2e/compose.e2e.yaml
+      - e2e/compose.broken-backend.yaml
       - .github/workflows/scripts.yml
       - "!**/*.md"
 
@@ -46,3 +48,4 @@ jobs:
         run: |
           docker compose --env-file /dev/null -f docker-compose.yaml config --quiet
           docker compose --env-file /dev/null -f docker-compose.yaml -f e2e/compose.e2e.yaml config --quiet
+          docker compose --env-file /dev/null -f docker-compose.yaml -f e2e/compose.e2e.yaml -f e2e/compose.broken-backend.yaml config --quiet
