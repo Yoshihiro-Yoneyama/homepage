@@ -62,11 +62,39 @@ groups:
                 - evaluator:
                     type: lt
                     params: [1]
+      - uid: targets-down
+        title: 監視の相手が止まった
+        condition: C
+        for: 1m
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: '{{ .Labels.instance }} からメトリクスを取れません。docker compose ps で様子を確かめてください'
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'up{job!="backend"}'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1]
       - uid: disk-low
         title: ディスクの空きが少ない
         condition: C
         for: 5m
-        noDataState: OK
+        noDataState: KeepLast
         execErrState: Error
         annotations:
           summary: Pi のディスクの空きが 10% を切りました
@@ -94,7 +122,7 @@ groups:
         title: SD カードへの書き込みが多い
         condition: C
         for: 1h
-        noDataState: OK
+        noDataState: KeepLast
         execErrState: Error
         annotations:
           summary: Pi の SD カードへの書き込みが、直近 6 日の平均で 1 日 1.5GB を超えました。何が書き込んでいるかを確かめてください

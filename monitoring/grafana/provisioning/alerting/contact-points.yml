@@ -9,5 +9,5 @@ contactPoints:
         settings:
           url: ${NTFY_SERVER}/${NTFY_TOPIC}?template=yes&title=%7B%7B.title%7D%7D&message=%7B%7B.message%7D%7D
           httpMethod: POST
-          title: '{{ if eq .Status "firing" }}異常{{ else }}回復{{ end }}：{{ .CommonLabels.alertname }}'
+          title: '{{ if eq .Status "firing" }}異常{{ else }}回復{{ end }}：{{ .CommonLabels.alertname }}{{ with .CommonLabels.instance }}（{{ . }}）{{ end }}'
           message: '{{ range .Alerts }}{{ if eq .Status "firing" }}{{ .Annotations.summary }}{{ else }}元に戻りました{{ end }}{{ "\n" }}{{ end }}'

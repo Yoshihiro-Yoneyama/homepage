@@ -19,7 +19,7 @@
     - Prometheus が 5 つの相手すべてからメトリクスを集めていること
     - 外（Traefik）から `/actuator/prometheus` のメトリクスが見えないこと
     - Grafana が Prometheus を読め、ダッシュボードを持つこと。ログインしないとダッシュボードを返さないこと
-    - Grafana が 4 つの通知の規則を読み込み、どれも評価できること。規則の状態をまとめて保存する設定で動いていること
+    - Grafana が 5 つの通知の規則を読み込み、どれも評価できること。規則の状態をまとめて保存する設定で動いていること
     - Loki に、backend-a、backend-b、traefik、web のログが集まっていること
 11. Playwright のテストのあと、4 つの並んだ流れで 0.1 秒ごとに `/api/posts` を呼び続けながら `scripts/rolling-update.sh` で backend を 1 台ずつ入れ替え（ローリングアップデート）、すべて 200 であること（`scripts/run.sh` が確認する）。1 本だけでは、Traefik の振り分けの順番がずれず、止まる台に当たる失敗を見逃すので、同時に送ります
 12. 起動するとすぐ終了する backend のイメージ（`broken-backend.Dockerfile`）で入れ替え、`backend-a` で失敗する場面と `backend-b` で失敗する場面の両方で、2 台とも前のイメージに戻り、その間の一覧がすべて 200 であること（`scripts/run.sh` が確認する）
