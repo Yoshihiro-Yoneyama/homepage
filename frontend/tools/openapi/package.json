@@ -1,9 +1,14 @@
 {
   "name": "homepage-openapi-typegen",
   "private": true,
-  "description": "openapi-typescript は TypeScript 5 を必要とするので、画面の TypeScript 7 と分けて入れる",
+  "description": "openapi-typescript は TypeScript 7 では動かないので、画面の TypeScript 7 と分けて、TypeScript 6 で動かす",
   "devDependencies": {
     "openapi-typescript": "7.13.0",
-    "typescript": "5.9.3"
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }
