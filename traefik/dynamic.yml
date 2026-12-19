@@ -12,6 +12,12 @@ http:
       service: backend
       priority: 50
       middlewares: [api-body-limit, retry-unreachable-backend]
+    image-upload:
+      rule: "Method(`POST`) && Path(`/api/admin/images`)"
+      entryPoints: [web]
+      service: backend
+      priority: 90
+      middlewares: [image-body-limit, retry-unreachable-backend]
     web:
       rule: "PathPrefix(`/`)"
       entryPoints: [web]
@@ -53,6 +59,10 @@ http:
         service: web
         query: /errors/429
     api-body-limit:
+      buffering:
+        maxRequestBodyBytes: 1048576
+        memRequestBodyBytes: 1048576
+    image-body-limit:
       buffering:
         maxRequestBodyBytes: 11534336
     retry-unreachable-backend:
