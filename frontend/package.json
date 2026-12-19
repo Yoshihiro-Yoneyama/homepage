@@ -6,8 +6,7 @@
   "scripts": {
     "setup:tools": "npm ci --prefix tools/openapi",
     "generate:api": "tools/openapi/node_modules/.bin/openapi-typescript ../api/openapi.json --output src/shared/api/schema.d.ts",
-    "predev": "npm run generate:api",
-    "dev": "react-router dev",
+    "dev": "npm run generate:api && react-router dev",
     "typecheck": "react-router typegen && tsc -b",
     "check": "npm run generate:api && biome check . && npm run typecheck && steiger ./src",
     "format": "biome check --write .",
