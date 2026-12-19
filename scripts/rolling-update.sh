@@ -9,6 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export COMPOSE_BAKE=false
 image="$(docker compose config | awk '/^  backend-a:$/{f=1;next} f&&/^  [^ ]/{exit} f&&/^    image: /{print $2;exit}')"
+[[ -n "$image" ]] || { echo "backend-a のイメージ名を docker compose config から読めませんでした" >&2; exit 1; }
 wait_timeout="${BACKEND_WAIT_TIMEOUT_SECONDS:-300}"
 settle="${TRAEFIK_SETTLE_SECONDS:-6}"
 
