@@ -116,6 +116,7 @@ E2E_BASE_URL="http://localhost:$E2E_HTTP_PORT" npx playwright test "$@"
 probe_rolling_update() {
   local statuses probes=() status=0 total failed
   statuses="$(mktemp -d)"
+  update_log="$statuses/rolling-update.log"
   for probe in 1 2 3 4; do
     (
       while :; do
@@ -125,13 +126,13 @@ probe_rolling_update() {
     ) &
     probes+=($!)
   done
-  COMPOSE_PROJECT_NAME="$project" COMPOSE_FILE="$1" COMPOSE_ENV_FILES=/dev/null "$root/scripts/rolling-update.sh" || status=$?
+  COMPOSE_PROJECT_NAME="$project" COMPOSE_FILE="$1" COMPOSE_ENV_FILES=/dev/null "$root/scripts/rolling-update.sh" 2>&1 | tee "$update_log" || status=$?
   kill "${probes[@]}"
-  total="$(cat "$statuses"/* | wc -l | tr -d ' ')"
-  failed="$(cat "$statuses"/* | grep -cv '^200$' || true)"
+  total="$(cat "$statuses"/[0-9] | wc -l | tr -d ' ')"
+  failed="$(cat "$statuses"/[0-9] | grep -cv '^200$' || true)"
   echo "$total requests during the update, $failed not 200"
   if [[ "$failed" -ne 0 ]]; then
-    cat "$statuses"/* | sort | uniq -c
+    cat "$statuses"/[0-9] | sort | uniq -c
     exit 1
   fi
   return "$status"
@@ -176,6 +177,10 @@ for failing in A B; do
   export E2E_FAIL_BACKEND_A=false E2E_FAIL_BACKEND_B=false "E2E_FAIL_BACKEND_$failing=true"
   if probe_rolling_update "$root/docker-compose.yaml:$PWD/compose.e2e.yaml:$PWD/compose.broken-backend.yaml"; then
     echo "the rolling update did not fail" >&2
+    exit 1
+  fi
+  if ! grep -q "前のイメージに戻しました" "$update_log"; then
+    echo "the rolling update failed without rolling back" >&2
     exit 1
   fi
   after="$(backend_images)"
