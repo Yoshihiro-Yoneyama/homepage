@@ -13,6 +13,9 @@ test.each([
   ["/admin/login", "/admin"],
   ["/admin/../profile", "/admin"],
   ["javascript:alert(1)", "/admin"],
+  ["http://[", "/admin"],
+  ["https://", "/admin"],
+  ["http://a:99999", "/admin"],
 ])("ログイン後の戻り先 %s は %s にする", (next, expected) => {
   expect(returnPath(next)).toBe(expected);
 });
