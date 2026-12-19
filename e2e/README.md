@@ -18,6 +18,7 @@
 9. ログインを続けて試すと、Traefik が 429（`TOO_MANY_REQUESTS`）で止める
 10. Traefik の規則（`tests/traefik.spec.ts`）
     - 11MiB を超える本文は、Traefik が 413 で断り、backend には渡さない（backend も 413 を返すが、本文が Problem Details の JSON になるので区別できる）
+    - ログインの回数は `X-Forwarded-For` を右から読んだ元の IP アドレスごとに数える。左に偽の IP アドレスを足して毎回変えても、6 回目で 429 になる。そのあとも、別の IP アドレスからのログインは 429 にならない。送る IP アドレスは文書用の範囲（`203.0.113.0/24`）なので、ヘッダーを付けない 1 と 9 のログインとは別に数えられ、テストの順番で結果が変わらない
 11. 立ち上げたあと、次を確認する（`scripts/run.sh` が確認する。[monitoring/README.md](../monitoring/README.md)）
     - Prometheus が 5 つの相手すべてからメトリクスを集めていること
     - 外（Traefik）から `/actuator/prometheus` のメトリクスが見えないこと
