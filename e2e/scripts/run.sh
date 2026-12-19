@@ -16,7 +16,7 @@ export POSTGRES_PASSWORD
 export ADMIN_LOGIN_ID=e2e-admin
 E2E_ADMIN_PASSWORD="$(openssl rand -hex 16)"
 export E2E_ADMIN_PASSWORD
-ADMIN_PASSWORD_HASH="{bcrypt}$(docker run --rm httpd:2.4-alpine htpasswd -nbBC 10 "" "$E2E_ADMIN_PASSWORD" | tr -d ':\n')"
+ADMIN_PASSWORD_HASH="{bcrypt}$(docker run --rm httpd:2.4-alpine htpasswd -nbBC 12 "" "$E2E_ADMIN_PASSWORD" | tr -d ':\n')"
 export ADMIN_PASSWORD_HASH
 GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 16)"
 export GRAFANA_ADMIN_PASSWORD
