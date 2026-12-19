@@ -5,7 +5,7 @@ import { Markdown } from "@/shared/ui";
 import * as styles from "./PostDetailPage.css";
 
 export function PostDetailPage({ post }: { readonly post: PublishedPost }) {
-  const updated = formatDate(post.updatedAt) !== formatDate(post.firstPublishedAt);
+  const updated = formatDate(post.updatedAt) > formatDate(post.firstPublishedAt);
   return (
     <article className={styles.article}>
       <Link className={styles.back} to="/">

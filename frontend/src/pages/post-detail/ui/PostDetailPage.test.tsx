@@ -36,6 +36,12 @@ test("公開した日と同じ日の更新は更新日として表示しない",
   expect(screen.queryByText("更新", { exact: false })).not.toBeInTheDocument();
 });
 
+test("公開する前の日に直した下書きは、更新日として表示しない", () => {
+  renderPost({ ...post, updatedAt: "2026-11-30T00:00:00Z" });
+
+  expect(screen.queryByText("更新", { exact: false })).not.toBeInTheDocument();
+});
+
 test("公開した後の日に更新していれば更新日を表示する", () => {
   renderPost({ ...post, updatedAt: "2026-12-05T00:00:00Z" });
 
