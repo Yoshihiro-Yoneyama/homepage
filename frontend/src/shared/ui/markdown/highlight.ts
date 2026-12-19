@@ -9,30 +9,32 @@ const javascript: LanguageInput = () => import("shiki/langs/javascript.mjs");
 const yaml: LanguageInput = () => import("shiki/langs/yaml.mjs");
 const shellscript: LanguageInput = () => import("shiki/langs/shellscript.mjs");
 
-const LANGUAGES: Readonly<Record<string, LanguageInput>> = {
-  java,
-  kotlin,
-  kt: kotlin,
-  typescript,
-  ts: typescript,
-  tsx: () => import("shiki/langs/tsx.mjs"),
-  javascript,
-  js: javascript,
-  json: () => import("shiki/langs/json.mjs"),
-  yaml,
-  yml: yaml,
-  sql: () => import("shiki/langs/sql.mjs"),
-  shellscript,
-  shell: shellscript,
-  bash: shellscript,
-  sh: shellscript,
-  xml: () => import("shiki/langs/xml.mjs"),
-  html: () => import("shiki/langs/html.mjs"),
-  css: () => import("shiki/langs/css.mjs"),
-  diff: () => import("shiki/langs/diff.mjs"),
-  dockerfile: () => import("shiki/langs/dockerfile.mjs"),
-  properties: () => import("shiki/langs/properties.mjs"),
-};
+const LANGUAGES: ReadonlyMap<string, LanguageInput> = new Map(
+  Object.entries({
+    java,
+    kotlin,
+    kt: kotlin,
+    typescript,
+    ts: typescript,
+    tsx: () => import("shiki/langs/tsx.mjs"),
+    javascript,
+    js: javascript,
+    json: () => import("shiki/langs/json.mjs"),
+    yaml,
+    yml: yaml,
+    sql: () => import("shiki/langs/sql.mjs"),
+    shellscript,
+    shell: shellscript,
+    bash: shellscript,
+    sh: shellscript,
+    xml: () => import("shiki/langs/xml.mjs"),
+    html: () => import("shiki/langs/html.mjs"),
+    css: () => import("shiki/langs/css.mjs"),
+    diff: () => import("shiki/langs/diff.mjs"),
+    dockerfile: () => import("shiki/langs/dockerfile.mjs"),
+    properties: () => import("shiki/langs/properties.mjs"),
+  }),
+);
 
 let highlighter: Promise<HighlighterCore> | undefined;
 
@@ -55,7 +57,7 @@ export function rehypeHighlightCode() {
       import("@shikijs/rehype/core"),
     ]);
     const missing = [...languages].filter((language) => !loaded.getLoadedLanguages().includes(language));
-    await loaded.loadLanguage(...missing.flatMap((language) => LANGUAGES[language] ?? []));
+    await loaded.loadLanguage(...missing.flatMap((language) => LANGUAGES.get(language) ?? []));
     const transform = rehypeShikiFromHighlighter(loaded, {
       theme: CODE_THEME_NAME,
       defaultLanguage: "text",

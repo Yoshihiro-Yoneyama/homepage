@@ -19,10 +19,17 @@ test("コードブロックを言語に合わせて色分けする", async () =>
 });
 
 test("言語がないコードや、知らない言語のコードもそのまま表示する", async () => {
-  render(<Markdown source={"```\nplain text\n```\n\n```brainfuck\n+[-->-[>>+>-----<<]<--<---]\n```"} />);
+  render(
+    <Markdown
+      source={
+        "```\nplain text\n```\n\n```brainfuck\n+[-->-[>>+>-----<<]<--<---]\n```\n\n```constructor\nnew Object()\n```"
+      }
+    />,
+  );
 
   expect(await screen.findByText("plain text")).toBeVisible();
   expect(screen.getByText("+[-->-[>>+>-----<<]<--<---]")).toBeVisible();
+  expect(screen.getByText("new Object()")).toBeVisible();
 });
 
 test("本文に書かれた HTML は要素にしない", async () => {
