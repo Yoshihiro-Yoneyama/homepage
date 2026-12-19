@@ -1,9 +1,36 @@
+import { randomBytes } from "node:crypto";
+import { crc32, deflateSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
 
 const RED_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGP4z8AARww4OQD1MQv1NXv7ggAAAABJRU5ErkJggg==",
   "base64",
 );
+
+function pngChunk(type: string, data: Buffer) {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const typeAndData = Buffer.concat([Buffer.from(type, "ascii"), data]);
+  const checksum = Buffer.alloc(4);
+  checksum.writeUInt32BE(crc32(typeAndData));
+  return Buffer.concat([length, typeAndData, checksum]);
+}
+
+function noisePng(side: number) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(side, 0);
+  header.writeUInt32BE(side, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  const rows = Array.from({ length: side }, () => Buffer.concat([Buffer.of(0), randomBytes(side * 3)]));
+  return Buffer.concat([
+    Buffer.from("89504e470d0a1a0a", "hex"),
+    pngChunk("IHDR", header),
+    pngChunk("IDAT", deflateSync(Buffer.concat(rows), { level: 0 })),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+const MIB = 1024 * 1024;
 
 const loginId = process.env["ADMIN_LOGIN_ID"] ?? "";
 const password = process.env["E2E_ADMIN_PASSWORD"] ?? "";
@@ -61,6 +88,22 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     await expect(page.getByText("下書き", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "公開する" }).click();
     await expect(page.getByText("公開中", { exact: true })).toBeVisible();
+  });
+
+  await test.step("1 MiB を超える画像も貼れて、配られる", async () => {
+    const large = noisePng(840);
+    expect(large.length).toBeGreaterThan(2 * MIB);
+    await page.goto("/admin/posts/new");
+    const upload = page.waitForResponse((response) => response.url().endsWith("/api/admin/images"));
+    await page.getByLabel("貼る画像").setInputFiles({ name: "large.png", mimeType: "image/png", buffer: large });
+    expect((await upload).status()).toBe(201);
+    const body = page.getByLabel("本文（Markdown）");
+    await expect(body).toHaveValue(/\/images\/[0-9a-f]{64}\.png/);
+    const src = /\/images\/[0-9a-f]{64}\.png/.exec(await body.inputValue())?.[0] ?? "";
+    const imageResponse = await page.request.get(src);
+    expect(imageResponse.status()).toBe(200);
+    expect(imageResponse.headers()["content-type"]).toBe("image/png");
+    expect((await imageResponse.body()).length).toBeGreaterThan(MIB);
   });
 
   await test.step("読者の一覧と記事に表示される", async () => {
