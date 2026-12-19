@@ -140,7 +140,7 @@ probe_rolling_update() {
 backend_images() {
   local service
   for service in backend-a backend-b; do
-    docker inspect --format '{{.Image}}' "$("${compose[@]}" ps --quiet "$service")"
+    docker inspect --format '{{.Image}} {{.State.Status}}' "$("${compose[@]}" ps --all --quiet "$service")"
   done
 }
 
