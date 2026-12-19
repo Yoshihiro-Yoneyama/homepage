@@ -96,10 +96,13 @@ test("自分のサイトの画像は遅延読み込みで表示する", async ()
 
 test("外部のサイトの画像は読み込まず、説明だけを表示する", async () => {
   const { container } = render(
-    <Markdown source={"![追跡用](https://tracker.example/pixel.png)\n\n![相対](../images/x.png)\n\n後の段落"} />,
+    <Markdown
+      source={`![追跡用](https://tracker.example/pixel.png)\n\n![似せた URL](https://tracker.example/images/${"a".repeat(64)}.png)\n\n![相対](../images/x.png)\n\n後の段落`}
+    />,
   );
 
   await screen.findByText("後の段落");
   expect(container.querySelector("img")).toBeNull();
   expect(screen.getByText("[画像: 追跡用]")).toBeVisible();
+  expect(screen.getByText("[画像: 似せた URL]")).toBeVisible();
 });

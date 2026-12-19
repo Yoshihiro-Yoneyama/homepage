@@ -10,7 +10,7 @@ type PublishedPostList = components["schemas"]["PublishedPostListResponse"];
 type PublishedPostSummary = components["schemas"]["PublishedPostSummaryResponse"];
 
 function summary(slug: string, title: string, tags: string[] = []): PublishedPostSummary {
-  return { slug, title, tags, firstPublishedAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" };
+  return { slug, title, tags, firstPublishedAt: "2026-11-30T15:00:00Z", updatedAt: "2026-12-01T00:00:00Z" };
 }
 
 function renderPostList(url = "/") {
