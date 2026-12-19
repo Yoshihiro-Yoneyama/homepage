@@ -51,7 +51,7 @@ nginx の手前には Traefik がいるので、nginx から見える相手は�
 
 ```shell
 docker build -f web/Dockerfile -t web-check .
-docker run --rm --add-host backend:127.0.0.1 web-check nginx -t
+docker run --rm web-check nginx -t
 ```
 
 ヘッダーが付くことと、CSP に止められた読み込みがないことは、E2E で本物の構成につないで確認します（[e2e/README.md](../e2e/README.md)）。
