@@ -81,9 +81,9 @@ check_monitoring() {
   curl --silent --fail --user "admin:$GRAFANA_ADMIN_PASSWORD" "$grafana/api/dashboards/uid/homepage" > /dev/null
   local unhealthy_rules
   unhealthy_rules="$(curl --silent --fail --user "admin:$GRAFANA_ADMIN_PASSWORD" "$grafana/api/prometheus/grafana/api/v1/rules" \
-    | python3 -c 'import json,sys; r=[x for g in json.load(sys.stdin)["data"]["groups"] for x in g["rules"]]; print(4 - sum(x["health"] == "ok" for x in r))')"
+    | python3 -c 'import json,sys; r=[x for g in json.load(sys.stdin)["data"]["groups"] for x in g["rules"]]; print(5 - sum(x["health"] == "ok" for x in r))')"
   if [[ "$unhealthy_rules" != "0" ]]; then
-    echo "Grafana did not load the 4 alert rules or could not evaluate them" >&2
+    echo "Grafana did not load the 5 alert rules or could not evaluate them" >&2
     exit 1
   fi
   if ! curl --silent --fail --user "admin:$GRAFANA_ADMIN_PASSWORD" "$grafana/api/frontend/settings" \
