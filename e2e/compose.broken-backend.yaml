@@ -3,6 +3,8 @@ services:
     build: !override
       context: .
       dockerfile: e2e/broken-backend.Dockerfile
+      args:
+        BACKEND_IMAGE: ${COMPOSE_PROJECT_NAME}-backend
     environment:
       FAIL_TO_START: ${E2E_FAIL_BACKEND_A:-false}
   backend-b:

@@ -98,6 +98,7 @@ sequenceDiagram
 
 - **止まっている台から戻します**：`backend-b` で失敗したときは、`backend-a` はもう新しいイメージでリクエストを受けています。先に `backend-a` を戻すと、その間は 2 台とも止まります。そこで、失敗した `backend-b` を先に戻し、healthy になってから `backend-a` を戻します
 - **前のイメージに名前を付ける理由**：ビルドすると、`homepage-backend` の名前は新しいイメージに移ります。前のイメージは名前のないイメージになり、`docker image prune` で削除されるおそれがあります。名前を付けておけば削除されず、戻すときにもその名前で指定できます。名前は `homepage-backend` ではなく、動いているコンテナのイメージから付けます。ビルドだけして入れ替えていないイメージを、前のイメージと取り違えないためです
+- **イメージの名前は Compose のプロジェクト名から作ります**（`image: ${COMPOSE_PROJECT_NAME}-backend`）：Pi のリポジトリは `~/homepage` なので、名前は `homepage-backend` です。E2E（プロジェクト名 `homepage-e2e`）は `homepage-e2e-backend` を、復元の練習（`homepage-restore`）は `homepage-restore-backend` を作ります。名前が全部同じだと、Mac で E2E を流しただけで、開発用の `homepage-backend` と `:previous` が E2E のビルドに置き換わります。`rolling-update.sh` は、この名前を `docker compose config` の backend-a から読みます
 - **戻ったあと**：`homepage-backend` の名前も前のイメージに戻すので、`docker compose up -d` を実行しても、壊れたイメージは使われません。ただし `--build` を付けると、壊れたコードからまたビルドします。原因を直してから、`scripts/rolling-update.sh` をやり直します
 
 戻せないものがあります。

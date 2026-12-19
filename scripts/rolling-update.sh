@@ -8,7 +8,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 export COMPOSE_BAKE=false
-image=homepage-backend
+image="$(docker compose config | awk '/^  backend-a:$/{f=1;next} f&&/^  [^ ]/{exit} f&&/^    image: /{print $2;exit}')"
 wait_timeout="${BACKEND_WAIT_TIMEOUT_SECONDS:-300}"
 settle="${TRAEFIK_SETTLE_SECONDS:-6}"
 
