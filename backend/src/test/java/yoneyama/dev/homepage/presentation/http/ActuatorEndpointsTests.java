@@ -39,7 +39,14 @@ class ActuatorEndpointsTests {
 
   @ParameterizedTest
   @ValueSource(
-      strings = {"/actuator/env", "/actuator/metrics", "/actuator/heapdump", "/actuator/loggers"})
+      strings = {
+        "/actuator/env",
+        "/actuator/metrics",
+        "/actuator/loggers",
+        "/actuator/beans",
+        "/actuator/configprops",
+        "/actuator/mappings"
+      })
   void healthとprometheus以外のActuatorは出さない(String path) throws Exception {
     assertThat(get(path).statusCode()).isEqualTo(404);
   }
