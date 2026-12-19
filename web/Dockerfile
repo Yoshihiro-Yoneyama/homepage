@@ -2,7 +2,7 @@
 FROM node:26-alpine AS build
 WORKDIR /app/frontend
 
-# 依存関係のインストール。API の型の生成は TypeScript 5 が必要なので、別に入れる
+# 依存関係のインストール。API の型の生成は TypeScript 7 では動かず TypeScript 6 で動かすので、別に入れる
 COPY frontend/tools/openapi/package.json frontend/tools/openapi/package-lock.json ./tools/openapi/
 RUN npm ci --prefix tools/openapi
 COPY frontend/package.json frontend/package-lock.json ./
