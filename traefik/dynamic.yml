@@ -18,6 +18,11 @@ http:
       service: web
       priority: 1
 
+  serversTransports:
+    backend:
+      forwardingTimeouts:
+        dialTimeout: 2s
+
   services:
     backend:
       loadBalancer:
@@ -29,6 +34,7 @@ http:
           interval: 2s
           timeout: 2s
         passHostHeader: true
+        serversTransport: backend
     web:
       loadBalancer:
         servers:
