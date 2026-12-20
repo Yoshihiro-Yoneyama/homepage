@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { renderRoutes } from "@/shared/testing";
+import { motionAllowed } from "@/shared/theme";
 import { navigateBeforeZoomEndsMs } from "../model/zoom";
 import { HomePage } from "./HomePage";
 
@@ -102,7 +103,7 @@ function renderHomeWithRooms() {
 
 function stubMotionPreference(allowed: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query === "(prefers-reduced-motion: no-preference)" ? allowed : !allowed,
+    matches: query === motionAllowed ? allowed : !allowed,
   }));
 }
 

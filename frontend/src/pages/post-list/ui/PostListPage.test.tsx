@@ -113,7 +113,9 @@ test("URL のタグで絞り込んで読み込む", async () => {
 });
 
 test("絞り込んだタグの記事が 1 件もなくても、そのタグを選んだ状態で出す", async () => {
-  apiServer.use(http.get("*/api/posts", () => HttpResponse.json({ posts: [], nextCursor: null })));
+  apiServer.use(
+    http.get("*/api/posts", () => HttpResponse.json({ posts: [], nextCursor: null } satisfies PublishedPostList)),
+  );
 
   renderPostList("/posts?tag=rust");
 
@@ -124,7 +126,9 @@ test("絞り込んだタグの記事が 1 件もなくても、そのタグを�
 });
 
 test("記事がなければそう表示する", async () => {
-  apiServer.use(http.get("*/api/posts", () => HttpResponse.json({ posts: [], nextCursor: null })));
+  apiServer.use(
+    http.get("*/api/posts", () => HttpResponse.json({ posts: [], nextCursor: null } satisfies PublishedPostList)),
+  );
 
   renderPostList();
 
@@ -136,7 +140,15 @@ test("一時的に読み込めなくても、やり直して表示する", async
   apiServer.use(
     http.get(
       "*/api/posts",
-      () => HttpResponse.json({ title: "Internal Server Error", status: 500, code: "INTERNAL_ERROR" }, { status: 500 }),
+      () =>
+        HttpResponse.json(
+          {
+            title: "Internal Server Error",
+            status: 500,
+            code: "INTERNAL_ERROR",
+          } satisfies components["schemas"]["Problem"],
+          { status: 500 },
+        ),
       { once: true },
     ),
     http.get("*/api/posts", () => HttpResponse.json(response)),
@@ -151,7 +163,14 @@ test("一時的に読み込めなくても、やり直して表示する", async
 test("やり直しても読み込めなければ知らせる", async () => {
   apiServer.use(
     http.get("*/api/posts", () =>
-      HttpResponse.json({ title: "Internal Server Error", status: 500, code: "INTERNAL_ERROR" }, { status: 500 }),
+      HttpResponse.json(
+        {
+          title: "Internal Server Error",
+          status: 500,
+          code: "INTERNAL_ERROR",
+        } satisfies components["schemas"]["Problem"],
+        { status: 500 },
+      ),
     ),
   );
 
