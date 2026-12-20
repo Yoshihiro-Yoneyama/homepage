@@ -1,6 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { renderRoutes } from "@/shared/testing";
 import { HomePage } from "./HomePage";
 
@@ -60,3 +60,76 @@ test("一覧で見るを押すと、平面図の代わりに部屋の一覧を�
   expect(screen.getByRole("button", { name: "一覧で見る" })).toBeVisible();
   expect(plan().getAllByRole("link")).toHaveLength(2);
 });
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+function ProfileStub() {
+  return <h1>Profile のページ</h1>;
+}
+
+function BlogStub() {
+  return <h1>Blog のページ</h1>;
+}
+
+function renderHomeWithRooms() {
+  renderRoutes(
+    [
+      { path: "/", Component: HomePage },
+      { path: "/profile", Component: ProfileStub },
+      { path: "/posts", Component: BlogStub },
+    ],
+    "/",
+  );
+}
+
+function stubMotionPreference(allowed: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(prefers-reduced-motion: no-preference)" ? allowed : !allowed,
+  }));
+}
+
+test.each([
+  ["動きを減らす設定", () => stubMotionPreference(false)],
+  ["matchMedia のない環境", () => vi.stubGlobal("matchMedia", undefined)],
+])("%s では、平面図の部屋を押すとすぐにその部屋のページへ移る", async (_, setUp) => {
+  setUp();
+  renderHomeWithRooms();
+
+  await userEvent.click(plan().getByRole("link", { name: /書斎 — Profile/ }));
+
+  expect(screen.getByRole("heading", { name: "Profile のページ" })).toBeVisible();
+});
+
+test("動きを許す設定では、平面図の部屋を押すと図面がその部屋へ寄ってから、部屋のページへ移る", async () => {
+  stubMotionPreference(true);
+  vi.useFakeTimers();
+  renderHomeWithRooms();
+
+  fireEvent.click(plan().getByRole("link", { name: /書庫 — Blog/ }));
+
+  expect(screen.getByRole("region", { name: "平面図" })).toHaveAttribute("aria-busy", "true");
+  expect(screen.queryByRole("heading", { name: "Blog のページ" })).not.toBeInTheDocument();
+
+  fireEvent.click(plan().getByRole("link", { name: /書斎 — Profile/ }));
+  await act(() => vi.advanceTimersByTimeAsync(420));
+
+  expect(screen.getByRole("heading", { name: "Blog のページ" })).toBeVisible();
+});
+
+test.each([{ ctrlKey: true }, { metaKey: true }])(
+  "修飾キー %o 付きで押した部屋は、図面を寄せずにふつうのリンクとして扱う",
+  async (modifier) => {
+    stubMotionPreference(true);
+    vi.useFakeTimers();
+    renderHomeWithRooms();
+
+    fireEvent.click(plan().getByRole("link", { name: /書斎 — Profile/ }), modifier);
+    await act(() => vi.advanceTimersByTimeAsync(420));
+
+    expect(screen.getByRole("region", { name: "平面図" })).not.toHaveAttribute("aria-busy");
+    expect(screen.queryByRole("heading", { name: "Profile のページ" })).not.toBeInTheDocument();
+  },
+);
