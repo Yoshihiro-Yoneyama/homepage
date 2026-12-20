@@ -31,7 +31,7 @@ test("工房の図面に、見出し、WHAT と WHERE と HOW、1F PLAN への�
   const facts = screen.getAllByRole("term").map((term) => [term.textContent, term.nextElementSibling?.textContent]);
   expect(facts).toEqual([
     ["WHAT", "管理画面付きの個人サイト"],
-    ["WHERE", "自宅の Raspberry Pi 5"],
+    ["WHERE", "Raspberry Pi 5（Cloudflare Tunnel で公開）"],
     ["HOW", "Docker Compose でコンテナを並べる"],
   ]);
 });
@@ -118,7 +118,7 @@ test("キーボードで番号に移ると説明を開き、次の番号へ移�
   expect(marker(2)).toHaveAttribute("aria-expanded", "false");
 });
 
-test("図面の下に、3 つの DETAIL を見出しと一行の説明で並べる", () => {
+test("図面の下に、4 つの DETAIL を見出しと一行の説明で並べる", () => {
   renderWork();
 
   const titles = screen.getAllByRole("heading", { level: 2 });
@@ -126,10 +126,11 @@ test("図面の下に、3 つの DETAIL を見出しと一行の説明で並べ�
     ["DETAIL 01", "イベントソーシングと CQRS"],
     ["DETAIL 02", "ラズパイ 1 台で動かす"],
     ["DETAIL 03", "管理画面から書く"],
+    ["DETAIL 04", "入口を開けずに公開する"],
   ]);
   expect(
     within(titles[1]?.parentElement ?? document.body).getByText(
-      "自宅の Raspberry Pi 5 で、Docker Compose のコンテナをまとめて動かします",
+      "Raspberry Pi 5 で、Docker Compose のコンテナをまとめて動かします",
     ),
   ).toBeVisible();
 });
