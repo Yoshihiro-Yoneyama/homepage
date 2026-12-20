@@ -1,12 +1,14 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { createRoutesStub } from "react-router";
 import { afterEach, expect, test } from "vitest";
 import { queryClient } from "@/shared/api";
 import { apiServer } from "@/shared/testing";
+import * as home from "./home";
 import * as notFound from "./not-found";
 import * as post from "./post";
+import * as posts from "./posts";
 import * as profile from "./profile";
 import * as site from "./site";
 
@@ -18,12 +20,15 @@ function renderSite(url: string) {
       Component: site.default,
       ErrorBoundary: site.ErrorBoundary,
       children: [
+        { index: true, Component: home.default, handle: home.handle },
+        { path: "/posts", Component: posts.default, handle: posts.handle },
         {
           path: "/posts/:slug",
           Component: post.default,
+          handle: post.handle,
           loader: (args) => post.clientLoader(args as Parameters<typeof post.clientLoader>[0]),
         },
-        { path: "/profile", Component: profile.default, loader: profile.clientLoader },
+        { path: "/profile", Component: profile.default, loader: profile.clientLoader, handle: profile.handle },
         { path: "*", Component: notFound.default },
       ],
     },
@@ -35,7 +40,7 @@ function renderSite(url: string) {
   );
 }
 
-test("記事を slug で読み込んで表示する", async () => {
+function serveFirstPost() {
   apiServer.use(
     http.get("*/api/posts/first-post", () =>
       HttpResponse.json({
@@ -48,6 +53,20 @@ test("記事を slug で読み込んで表示する", async () => {
       }),
     ),
   );
+}
+
+function crumbs() {
+  return within(screen.getByRole("navigation", { name: "現在地" })).getAllByRole("listitem");
+}
+
+function currentTabs() {
+  return within(screen.getByRole("navigation", { name: "サイト" }))
+    .getAllByRole("link")
+    .filter((link) => link.getAttribute("aria-current") === "page");
+}
+
+test("記事を slug で読み込んで表示する", async () => {
+  serveFirstPost();
 
   renderSite("/posts/first-post");
 
@@ -95,4 +114,57 @@ test("どの画面にも当たらない URL はページが見つからないと
   renderSite("/no/such/page");
 
   expect(await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" })).toBeVisible();
+});
+
+test.each([
+  ["/posts", "Blog 書庫"],
+  ["/posts/first-post", "Blog 書庫"],
+  ["/profile", "Profile 書斎"],
+  ["/", "Home 1F PLAN"],
+])("%s では、ナビの %s を今いる場所として示す", async (url, tab) => {
+  serveFirstPost();
+  apiServer.use(
+    http.get("*/api/posts", () => HttpResponse.json({ posts: [], nextCursor: null })),
+    http.get("*/api/profile", () =>
+      HttpResponse.json({ title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" }, { status: 404 }),
+    ),
+  );
+
+  renderSite(url);
+
+  expect(await screen.findByRole("link", { name: tab, current: "page" })).toBeVisible();
+  expect(currentTabs()).toHaveLength(1);
+});
+
+test("記事では、パンくずに 1F PLAN、書庫、記事のタイトルを並べ、上の 2 つから戻れる", async () => {
+  serveFirstPost();
+
+  renderSite("/posts/first-post");
+
+  await screen.findByRole("heading", { level: 1, name: "はじめての記事" });
+  expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN", "書庫 — Blog", "はじめての記事"]);
+  const breadcrumb = within(screen.getByRole("navigation", { name: "現在地" }));
+  expect(breadcrumb.getByRole("link", { name: "1F PLAN" })).toHaveAttribute("href", "/");
+  expect(breadcrumb.getByRole("link", { name: "書庫 — Blog" })).toHaveAttribute("href", "/posts");
+  expect(breadcrumb.getAllByRole("link")).toHaveLength(2);
+  expect(breadcrumb.getByText("はじめての記事")).toHaveAttribute("aria-current", "page");
+});
+
+test("ホームでは、パンくずは今いる 1F PLAN だけになる", async () => {
+  renderSite("/");
+
+  expect(await screen.findByRole("link", { name: "最新の記事を読む" })).toBeVisible();
+  expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN"]);
+  expect(within(screen.getByRole("navigation", { name: "現在地" })).queryByRole("link")).not.toBeInTheDocument();
+});
+
+test("どの部屋にも当たらない URL では、パンくずは 1F PLAN だけで、ナビのどれも今いる場所にしない", async () => {
+  renderSite("/no/such/page");
+
+  await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" });
+  expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN"]);
+  expect(
+    within(screen.getByRole("navigation", { name: "現在地" })).getByRole("link", { name: "1F PLAN" }),
+  ).toHaveAttribute("href", "/");
+  expect(currentTabs()).toHaveLength(0);
 });

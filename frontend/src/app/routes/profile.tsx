@@ -2,7 +2,10 @@ import { profileQuery } from "@/entities/profile";
 import { ProfilePage } from "@/pages/profile";
 import { hasProblemCode, queryClient } from "@/shared/api";
 import { SITE_NAME } from "@/shared/config";
+import type { SiteHandle } from "@/widgets/site-layout";
 import type { Route } from "./+types/profile";
+
+export const handle = { section: "study" } satisfies SiteHandle;
 
 export async function clientLoader() {
   try {
