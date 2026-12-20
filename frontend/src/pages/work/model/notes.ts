@@ -1,9 +1,3 @@
-export const facts = [
-  { label: "WHAT", value: "管理画面付きの個人サイト" },
-  { label: "WHERE", value: "Raspberry Pi 5（Cloudflare Tunnel で公開）" },
-  { label: "HOW", value: "Docker Compose でコンテナを並べる" },
-] as const;
-
 export const details = [
   {
     label: "DETAIL 01",
@@ -20,5 +14,10 @@ export const details = [
     label: "DETAIL 04",
     title: "入口を開けずに公開する",
     body: "Cloudflare Tunnel で外から入る口を開けずに公開し、管理画面の前には Cloudflare Access を置いています",
+  },
+  {
+    label: "DETAIL 05",
+    title: "止めずに入れ替える",
+    body: "backend を 2 台並べて 1 台ずつ入れ替えるので、backend を更新しているあいだも記事を読めます",
   },
 ] as const;

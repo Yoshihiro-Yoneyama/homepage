@@ -3,34 +3,8 @@ import { vars } from "@/shared/theme";
 
 const noteColor = `color-mix(in srgb, ${vars.color.text} 40%, ${vars.color.muted})`;
 
-// WHAT, WHERE, HOW and the source link share one ruled strip. Each cell draws a line on its right and bottom,
-// and the strip clips the ones that fall on its own border, so the lines stay between cells however they wrap.
-export const strip = style({
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
-  margin: "0 0 32px",
-  border: `1px solid ${vars.color.line}`,
-  overflow: "hidden",
-});
-
-// The cells of the list take part in the strip's grid.
-export const facts = style({ display: "contents" });
-
-export const cell = style({
-  padding: "16px 20px",
-  boxShadow: `1px 0 0 ${vars.color.line}, 0 1px 0 ${vars.color.line}`,
-});
-
-export const factLabel = style({
-  fontFamily: vars.font.code,
-  fontSize: "0.6875rem",
-  letterSpacing: "0.14em",
-  color: vars.color.accent,
-});
-
-export const factValue = style({ margin: "4px 0 0", color: vars.color.text });
-
-export const linkCell = style({ display: "flex", alignItems: "center" });
+// The link to the source closes the page, after the details it backs up.
+export const source = style({ margin: "32px 0 0" });
 
 export const sourceLink = style({
   display: "inline-flex",
