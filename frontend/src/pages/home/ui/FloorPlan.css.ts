@@ -9,20 +9,16 @@ const planColor = {
   roomText: "#c9cae6",
 } as const;
 
-// Room text grows and shrinks with the drawing, so it stays inside the walls at every width.
-// The sizes below are the ones it has when the plan is 1000px wide.
-const textReferenceWidth = 1000;
+const planWidthForTextSizes = 1000;
 
-function planText(px: number): string {
-  return `${(px * 100) / textReferenceWidth}cqw`;
+function scaledWithPlan(px: number): string {
+  return `${(px * 100) / planWidthForTextSizes}cqw`;
 }
 
 const drawWall = keyframes({ from: { strokeDashoffset: 1600 }, to: { strokeDashoffset: 0 } });
 
 const blink = keyframes({ "50%": { opacity: 0.2 } });
 
-// The page column (60rem) is too narrow for the plan's room text, so the plan breaks out of it
-// up to its own 1200px, keeping the same side gutter as the page (SiteLayout's main).
 const gutter = "clamp(16px, 5vw, 56px)";
 const figureWidth = `min(${planSize.width}px, 100vw - 2 * ${gutter})`;
 
@@ -41,7 +37,6 @@ export const plan = style({
   containerType: "inline-size",
 });
 
-// Set only when motion is allowed (FloorPlan checks motionAllowed before zooming), so it needs no media gate.
 export const zooming = style({
   transform: "scale(2.6)",
   opacity: 0,
@@ -108,10 +103,10 @@ export const room = style({
   display: "flex",
   flexDirection: "column",
   alignItems: "flex-start",
-  gap: planText(6),
-  padding: `${planText(14)} ${planText(16)}`,
+  gap: scaledWithPlan(6),
+  padding: `${scaledWithPlan(14)} ${scaledWithPlan(16)}`,
   fontFamily: vars.font.code,
-  fontSize: planText(13),
+  fontSize: scaledWithPlan(13),
   lineHeight: 1.6,
   color: vars.color.muted,
   textDecoration: "none",
@@ -123,16 +118,16 @@ export const linkedRoom = style({
   ":focus-visible": { outlineOffset: "-3px" },
 });
 
-export const plate = style({ fontSize: planText(11), letterSpacing: "0.14em", color: vars.color.accent });
+export const plate = style({ fontSize: scaledWithPlan(11), letterSpacing: "0.14em", color: vars.color.accent });
 
 export const title = style({
   fontFamily: vars.font.body,
-  fontSize: planText(15),
+  fontSize: scaledWithPlan(15),
   fontWeight: 700,
   color: vars.color.heading,
 });
 
-export const lead = style({ fontSize: planText(20), fontWeight: 700, color: vars.color.text });
+export const lead = style({ fontSize: scaledWithPlan(20), fontWeight: 700, color: vars.color.text });
 
 export const body = style({ color: planColor.roomText });
 

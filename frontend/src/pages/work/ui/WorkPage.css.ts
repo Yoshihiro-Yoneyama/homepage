@@ -3,7 +3,6 @@ import { vars } from "@/shared/theme";
 
 const noteColor = `color-mix(in srgb, ${vars.color.text} 40%, ${vars.color.muted})`;
 
-// The link to the source closes the page, after the details it backs up.
 export const source = style({ margin: "32px 0 0" });
 
 export const sourceLink = style({

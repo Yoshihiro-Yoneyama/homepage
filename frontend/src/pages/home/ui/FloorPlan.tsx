@@ -6,10 +6,8 @@ import { planSize } from "../model/planSize";
 import * as styles from "./FloorPlan.css";
 import { FloorPlanDrawing } from "./FloorPlanDrawing";
 
-// The room being entered: where to go, and the point of the plan (CSS transform-origin) to zoom into.
-type Zoom = { readonly path: string; readonly origin: string } | null;
+type Zoom = { readonly path: string; readonly transformOrigin: string } | null;
 
-// Slightly shorter than the zoom's 0.45s transition, so the next page takes over as the plan fades out.
 const zoomMs = 420;
 
 export function FloorPlan() {
@@ -25,20 +23,18 @@ export function FloorPlan() {
   }, [zoom, navigate]);
 
   function enter(event: MouseEvent<HTMLAnchorElement>, room: PlanRoom, path: string) {
-    // Leave anything but a plain primary click (or Enter) to the link, e.g. ctrl-click opening a new tab.
-    const plainClick = event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
-    if (!plainClick || !window.matchMedia?.(motionAllowed).matches) {
+    if (!isPlainPrimaryClick(event) || !window.matchMedia?.(motionAllowed).matches) {
       return;
     }
     event.preventDefault();
-    setZoom((current) => current ?? { path, origin: centreOf(room.box) });
+    setZoom((current) => current ?? { path, transformOrigin: centreOf(room.box) });
   }
 
   return (
     <section className={styles.figure} aria-label="平面図" aria-busy={zoom === null ? undefined : true}>
       <div
         className={zoom === null ? styles.plan : `${styles.plan} ${styles.zooming}`}
-        style={zoom === null ? undefined : { transformOrigin: zoom.origin }}
+        style={zoom === null ? undefined : { transformOrigin: zoom.transformOrigin }}
       >
         <FloorPlanDrawing />
         {planRooms.map((room) => (
@@ -86,6 +82,10 @@ function RoomBox({
       {content}
     </Link>
   );
+}
+
+function isPlainPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean {
+  return event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 }
 
 function percent(value: number, whole: number): string {

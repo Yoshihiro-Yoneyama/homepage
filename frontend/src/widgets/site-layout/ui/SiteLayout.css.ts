@@ -3,7 +3,6 @@ import { motionAllowed, vars } from "@/shared/theme";
 
 const gridLine = `${vars.color.grid} 1px, transparent 1px`;
 
-// Scaled content (the floor plan's zoom, a page entering) would otherwise widen the page for a moment.
 export const site = style({
   minHeight: "100vh",
   overflow: "clip",

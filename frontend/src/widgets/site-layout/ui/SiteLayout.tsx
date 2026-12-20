@@ -12,7 +12,6 @@ export function SiteLayout({ children }: { readonly children: ReactNode }) {
     <div className={styles.site}>
       <SiteHeader currentSection={location.section} />
       <Breadcrumb crumbs={location.crumbs} />
-      {/* A new key per path mounts a fresh <main>, so its enter animation plays on every page change. */}
       <main key={pathname} className={styles.main}>
         {children}
       </main>

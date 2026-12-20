@@ -7,7 +7,6 @@ import type { Route } from "./+types/contact";
 
 export const handle = { section: "contact" } satisfies SiteHandle;
 
-// The contact links are the profile's links, so the post box reads the profile.
 export async function clientLoader() {
   try {
     return await queryClient.ensureQueryData(profileQuery());
