@@ -19,6 +19,14 @@ export function roomTitle(section: Section): string {
   return `${section.room} — ${section.label}`;
 }
 
+export function roomHeading(id: SectionId, subject: string): string {
+  return `${sectionOf(id).room} — ${subject}`;
+}
+
+export function backLinkLabel(section: Section): string {
+  return /[!-~]$/.test(section.room) ? `${section.room} に戻る` : `${section.room}に戻る`;
+}
+
 export function sectionOf(id: SectionId): Section {
   const section = sections.find((candidate) => candidate.id === id);
   if (section === undefined) {

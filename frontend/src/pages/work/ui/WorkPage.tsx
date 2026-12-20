@@ -1,5 +1,5 @@
 import { SOURCE_REPOSITORY_URL } from "@/shared/config";
-import { Sheet } from "@/widgets/site-layout";
+import { roomHeading, Sheet } from "@/widgets/site-layout";
 import { details } from "../model/notes";
 import { SitePlan } from "./SitePlan";
 import * as styles from "./WorkPage.css";
@@ -8,8 +8,8 @@ export function WorkPage() {
   return (
     <Sheet
       label="SHEET A-101 — WORKSHOP / このサイトの平面図"
-      back={{ to: "/", label: "1F PLAN に戻る" }}
-      title="工房 — このサイトの構成"
+      back="home"
+      title={roomHeading("workshop", "このサイトの構成")}
     >
       <SitePlan />
       <div className={styles.details}>

@@ -1,6 +1,6 @@
 import { httpsLinksOf, type Profile } from "@/entities/profile";
 import { Markdown } from "@/shared/ui";
-import { Sheet } from "@/widgets/site-layout";
+import { roomHeading, Sheet } from "@/widgets/site-layout";
 import { techStack } from "../model/techStack";
 import * as styles from "./ProfilePage.css";
 
@@ -10,11 +10,7 @@ export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
   const links = httpsLinksOf(profile);
   const career = profile?.career ?? [];
   return (
-    <Sheet
-      label="SHEET A-102 — STUDY / 経歴と技術"
-      back={{ to: "/", label: "1F PLAN に戻る" }}
-      title="書斎 — 経歴と技術スタック"
-    >
+    <Sheet label="SHEET A-102 — STUDY / 経歴と技術" back="home" title={roomHeading("study", "経歴と技術スタック")}>
       {profile === null ? (
         <p className={styles.status}>自己紹介はまだありません</p>
       ) : (
