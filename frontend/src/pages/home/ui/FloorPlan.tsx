@@ -7,11 +7,14 @@ import { FloorPlanDrawing } from "./FloorPlanDrawing";
 
 export function FloorPlan() {
   return (
-    <section className={styles.plan} aria-label="平面図">
-      <FloorPlanDrawing />
-      {planRooms.map((room) => (
-        <RoomBox key={room.plate} room={room} />
-      ))}
+    <section className={styles.figure} aria-label="平面図">
+      <div className={styles.plan}>
+        <FloorPlanDrawing />
+        {planRooms.map((room) => (
+          <RoomBox key={room.plate} room={room} />
+        ))}
+      </div>
+      <p className={styles.legend}>凡例: 四角の部屋 = ページ(押すと中に入る) / 黄色の弧 = 扉(ページ同士のつながり)</p>
     </section>
   );
 }

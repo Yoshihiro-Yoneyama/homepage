@@ -1,20 +1,32 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { listedRooms } from "../model/planRooms";
 import { FloorPlan } from "./FloorPlan";
 import * as styles from "./HomePage.css";
 
 export function HomePage() {
+  const [listView, setListView] = useState(false);
   return (
     <>
       <h1 className={styles.visuallyHidden}>ホーム</h1>
       <section className={styles.intro} aria-label="紹介">
         <p className={styles.tagline}>Backend engineer · Java / Spring Boot / React · Rennes, FR</p>
-        <Link className={styles.primaryLink} to="/posts">
-          最新の記事を読む
-        </Link>
+        <div className={styles.actions}>
+          <Link className={styles.primaryLink} to="/posts">
+            最新の記事を読む
+          </Link>
+          <button
+            type="button"
+            className={styles.viewToggle}
+            aria-pressed={listView}
+            onClick={() => setListView((current) => !current)}
+          >
+            {listView ? "平面図で見る" : "一覧で見る"}
+          </button>
+        </div>
       </section>
-      <FloorPlan />
-      <nav className={styles.compactOnly} aria-label="部屋の一覧">
+      {!listView && <FloorPlan />}
+      <nav className={listView ? undefined : styles.compactOnly} aria-label="部屋の一覧">
         <ul className={styles.roomList}>
           {listedRooms.map((room) => (
             <li key={room.path}>

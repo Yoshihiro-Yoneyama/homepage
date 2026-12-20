@@ -1,5 +1,5 @@
-import { globalStyle, style } from "@vanilla-extract/css";
-import { compactScreen, vars } from "@/shared/theme";
+import { globalStyle, keyframes, style } from "@vanilla-extract/css";
+import { compactScreen, motionAllowed, vars } from "@/shared/theme";
 import { planSize } from "../model/planSize";
 
 const planColor = {
@@ -17,13 +17,28 @@ function planText(px: number): string {
   return `${(px * 100) / textReferenceWidth}cqw`;
 }
 
+const drawWall = keyframes({ from: { strokeDashoffset: 1600 }, to: { strokeDashoffset: 0 } });
+
+const blink = keyframes({ "50%": { opacity: 0.2 } });
+
+export const figure = style({
+  margin: 0,
+  "@media": { [compactScreen]: { display: "none" } },
+});
+
 export const plan = style({
   position: "relative",
   maxWidth: `${planSize.width}px`,
   marginInline: "auto",
   aspectRatio: `${planSize.width} / ${planSize.height}`,
   containerType: "inline-size",
-  "@media": { [compactScreen]: { display: "none" } },
+});
+
+export const legend = style({
+  maxWidth: `${planSize.width}px`,
+  margin: "12px auto 0",
+  fontSize: "0.75rem",
+  color: vars.color.muted,
 });
 
 export const drawing = style({
@@ -51,7 +66,10 @@ export const furniture = style({ stroke: planColor.furniture });
 
 export const lamp = style({ stroke: vars.color.heading });
 
-export const led = style({ fill: vars.color.accent });
+export const led = style({
+  fill: vars.color.accent,
+  "@media": { [motionAllowed]: { animation: `${blink} 1.2s steps(1) infinite` } },
+});
 
 export const window = style({ stroke: vars.color.accent });
 
@@ -59,7 +77,13 @@ export const door = style({ stroke: vars.color.heading, strokeWidth: 2 });
 
 export const doorSwing = style({ strokeWidth: 1, strokeDasharray: "3 3" });
 
-const wall = style({ stroke: planColor.wall, strokeLinecap: "square" });
+const wall = style({
+  stroke: planColor.wall,
+  strokeLinecap: "square",
+  "@media": {
+    [motionAllowed]: { strokeDasharray: 1600, animation: `${drawWall} 2.6s cubic-bezier(0.6, 0, 0.2, 1)` },
+  },
+});
 
 export const outerWall = style([wall, { strokeWidth: 10 }]);
 
@@ -80,6 +104,7 @@ export const room = style({
 });
 
 export const linkedRoom = style({
+  "@media": { [motionAllowed]: { transition: "background-color 0.3s ease" } },
   ":hover": { backgroundColor: `color-mix(in srgb, ${vars.color.accent} 10%, transparent)` },
   ":focus-visible": { outlineOffset: "-3px" },
 });
