@@ -1,4 +1,4 @@
-import type { Profile } from "@/entities/profile";
+import { httpsLinksOf, type Profile } from "@/entities/profile";
 import { Markdown } from "@/shared/ui";
 import { Sheet } from "@/widgets/site-layout";
 import { techStack } from "../model/techStack";
@@ -7,7 +7,7 @@ import * as styles from "./ProfilePage.css";
 type CareerEntry = Profile["career"][number];
 
 export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
-  const links = profile?.links.filter((link) => link.url.startsWith("https://")) ?? [];
+  const links = httpsLinksOf(profile);
   const career = profile?.career ?? [];
   return (
     <Sheet

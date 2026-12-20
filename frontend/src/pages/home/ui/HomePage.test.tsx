@@ -10,36 +10,48 @@ test("最新の記事を読むから記事の一覧へ移れる", () => {
   expect(screen.getByRole("link", { name: "最新の記事を読む" })).toHaveAttribute("href", "/posts");
 });
 
-test("今ある部屋を一覧にし、それぞれの部屋へ移れる", () => {
+const linkedRooms = [
+  ["02 WORKSHOP", "工房 — Work", "/work"],
+  ["03 STUDY", "書斎 — Profile", "/profile"],
+  ["04 LIBRARY", "書庫 — Blog", "/posts"],
+  ["05 MACHINE", "機械室 — Server", "/work"],
+  ["06 POST", "郵便受け — Contact", "/contact"],
+];
+
+test("ページのある部屋をすべて一覧にし、それぞれの部屋へ移れる", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  const rooms = within(screen.getByRole("navigation", { name: "部屋の一覧" }));
-  expect(rooms.getByRole("link", { name: "03 STUDY 書斎 — Profile" })).toHaveAttribute("href", "/profile");
-  expect(rooms.getByRole("link", { name: "04 LIBRARY 書庫 — Blog" })).toHaveAttribute("href", "/posts");
-  expect(rooms.getAllByRole("link")).toHaveLength(2);
+  const rooms = within(screen.getByRole("navigation", { name: "部屋の一覧" })).getAllByRole("link");
+  expect(rooms.map((room) => [room.textContent, room.getAttribute("href")])).toEqual(
+    linkedRooms.map(([plate, title, path]) => [`${plate} ${title}`, path]),
+  );
 });
 
 function plan() {
   return within(screen.getByRole("region", { name: "平面図" }));
 }
 
-test("平面図の書斎と書庫は、それぞれの部屋へのリンクになる", () => {
+test.each([
+  ["工房 — Work", "→ 構成を見る", "/work"],
+  ["書斎 — Profile", "→ Profile を開く", "/profile"],
+  ["書庫 — Blog", "→ Blog を開く", "/posts"],
+  ["機械室 — Server", "→ 構成を見る", "/work"],
+  ["郵便受け — Contact", "→ Contact を開く", "/contact"],
+])("平面図の %s は、%s と添えて %s へのリンクになる", (title, hint, path) => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  expect(plan().getByRole("link", { name: /書斎 — Profile/ })).toHaveAttribute("href", "/profile");
-  expect(plan().getByRole("link", { name: /書庫 — Blog/ })).toHaveAttribute("href", "/posts");
-  expect(plan().getAllByRole("link")).toHaveLength(2);
+  const room = plan().getByRole("link", { name: new RegExp(title) });
+  expect(room).toHaveAttribute("href", path);
+  expect(room).toHaveTextContent(hint);
 });
 
-test.each(["玄関 — About", "工房 — Work", "機械室 — Server", "郵便受け — Contact"])(
-  "平面図の %s は、描くだけでリンクにしない",
-  (title) => {
-    renderRoutes([{ path: "/", Component: HomePage }], "/");
+test("平面図の玄関は、描くだけでリンクにしない", () => {
+  renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-    expect(plan().getByText(title)).toBeVisible();
-    expect(plan().queryByRole("link", { name: new RegExp(title) })).not.toBeInTheDocument();
-  },
-);
+  expect(plan().getByText("玄関 — About")).toBeVisible();
+  expect(plan().queryByRole("link", { name: /玄関/ })).not.toBeInTheDocument();
+  expect(plan().getAllByRole("link")).toHaveLength(linkedRooms.length);
+});
 
 test("一覧で見るを押すと、平面図の代わりに部屋の一覧を出し、平面図で見るで平面図に戻る", async () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
@@ -53,12 +65,14 @@ test("一覧で見るを押すと、平面図の代わりに部屋の一覧を�
   expect(screen.queryByRole("region", { name: "平面図" })).not.toBeInTheDocument();
   expect(screen.queryByText(/^凡例:/)).not.toBeInTheDocument();
   const rooms = within(screen.getByRole("navigation", { name: "部屋の一覧" }));
-  expect(rooms.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/profile", "/posts"]);
+  expect(rooms.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(
+    linkedRooms.map(([, , path]) => path),
+  );
 
   await userEvent.click(screen.getByRole("button", { name: "平面図で見る" }));
 
   expect(screen.getByRole("button", { name: "一覧で見る" })).toBeVisible();
-  expect(plan().getAllByRole("link")).toHaveLength(2);
+  expect(plan().getAllByRole("link")).toHaveLength(linkedRooms.length);
 });
 
 afterEach(() => {

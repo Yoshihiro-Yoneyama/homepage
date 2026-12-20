@@ -66,7 +66,7 @@ npm test        # Vitest
 | `entities` | 業務の対象 | 記事、プロフィール、管理者のセッション | リードモデルとクエリ |
 | `shared` | 業務を知らない土台 | API の呼び出し、Problem Details の読み取り、ボタン、デザインのトークン | lib |
 
-- **使う層は、必要になってから追加します**：使わない層は作りません。`widgets` にはヘッダーとページの枠を、`features` には記事の新規作成と編集の 2 画面で使う入力フォーム（`features/post-form`）を置きます。ヘッダーはサイトの名前と部屋（Home、Profile、Blog）のナビというこのサイト固有の内容を持つので、業務を知らない `shared` には置きません。管理画面のヘッダー（`widgets/admin-layout`）は、ログアウトの操作も持ちます。`app` は組み立てだけを担う層なので、画面の部品は置きません（Steiger の `no-ui-in-app` で検査されます）
+- **使う層は、必要になってから追加します**：使わない層は作りません。`widgets` にはヘッダーとページの枠を、`features` には記事の新規作成と編集の 2 画面で使う入力フォーム（`features/post-form`）を置きます。ヘッダーはサイトの名前と部屋（Home、Work、Profile、Blog、Contact）のナビというこのサイト固有の内容を持つので、業務を知らない `shared` には置きません。管理画面のヘッダー（`widgets/admin-layout`）は、ログアウトの操作も持ちます。`app` は組み立てだけを担う層なので、画面の部品は置きません（Steiger の `no-ui-in-app` で検査されます）
 - **1 か所でしか使わない部品は、使う側に置きます**：Steiger の `insignificant-slice` は、1 か所からしか使われないスライスを、使う側にまとめるよう求めます。そのため、ログインのフォームはログイン画面（`pages/admin-login`）に、ログアウトのボタンは管理画面のヘッダーに置いています。2 か所以上で使うようになったら、`features` に移します
 - **迷ったら `pages` に置きます**：2 つ以上の画面で使うようになったら、そのときに下の層へ移します。最初から完璧に分けようとしません
 - **スライスは入口（`index.ts`）からだけ使います**：`entities/post` の外からは、`entities/post/index.ts` が公開したものだけを使います
@@ -77,7 +77,7 @@ src/
   app/
     routes/        ルートのファイル。薄く保ち、pages の画面を呼ぶだけ
     root.tsx       ルーター、TanStack Query、テーマ
-  pages/           home、post-list、post-detail、profile、not-found、admin-login、admin-post-list、admin-post-new、admin-post-edit、admin-profile
+  pages/           home、work、post-list、post-detail、profile、contact、not-found、admin-login、admin-post-list、admin-post-new、admin-post-edit、admin-profile
   widgets/         site-layout（公開ページの枠）、admin-layout（管理画面の枠とログアウト）
   features/        post-form（記事の入力フォーム、入力の規則）
   entities/        post（一覧と 1 件の読み込み、タグ）、admin-post（管理用の読み込み、状態、反映待ちの表示）、profile、session（ログインの確認）
@@ -106,16 +106,21 @@ src/
 | `/posts` | 記事の一覧（`?tag=` でタグの絞り込み） | 画面の中で `useInfiniteQuery`。「もっと見る」で `nextCursor` を渡す |
 | `/posts/:slug` | 記事の詳細 | `clientLoader` で `queryClient.ensureQueryData` |
 | `/profile` | 自己紹介 | `clientLoader` で `queryClient.ensureQueryData` |
+| `/work` | 工房（このサイトの構成） | ― |
+| `/contact` | 郵便受け（連絡先） | `clientLoader` で `queryClient.ensureQueryData`（自己紹介を読む） |
 | それ以外 | ページが見つかりません | ― |
 
 - **すべての画面を `routes/site.tsx` の枠に入れます**：ヘッダーと `<main>` を持ち、`ErrorBoundary` もここに置きます。エラーのときもヘッダーが残り、ほかのページへ移れます
 - **ナビとパンくずは、部屋の表から作ります**：サイトを家の間取りに見立て、公開ページを部屋に分けます。部屋の URL と名前は `widgets/site-layout/model/sections.ts` の 1 か所にまとめ、ルートのファイルは `handle` で、どの部屋のページかを宣言します（`export const handle = { section: "library" } satisfies SiteHandle`）。枠は `useMatches()` のいちばん深い宣言から、ナビで今いる部屋と、パンくず（`1F PLAN › 書庫 — Blog › 記事のタイトル`）を決めます。記事の詳細は、読み込んだ記事のタイトルを `handle.crumb` でパンくずの最後に足します。部屋を増やすときは、表に 1 行足し、ルートに `handle` を書くだけです。どの部屋にも当たらない URL では、パンくずは `1F PLAN` だけにします
-- **ホームは 1 階の平面図です**：部屋の名札、本文、位置は `pages/home/model/planRooms.ts` の表に 1 部屋 1 行で書きます。位置は図面（SVG の `viewBox`、1200 × 760）の座標で書き、画面では % に直して図面の上に重ねます。壁の芯から 14 ずつ内側に置くので、座標は図面の壁と同じ数で読めます。ページのある部屋（書斎、書庫）は `section` を持ち、名前と行き先と「→ Profile を開く」を部屋の表（`sections.ts`）から作ります。ページのまだない部屋と玄関は、描くだけでリンクにしません。図面は読み上げから隠し（`aria-hidden`）、部屋の文字とリンクだけを読ませます。幅が 760px 以下（`compactScreen`）では図面を隠し、同じ表から作ったリンクの一覧を出します。広い画面でも「一覧で見る」で一覧に切り替えられます（画面の中の `useState` だけで持ち、覚えません。狭い画面では一覧しか出ないので、このボタンも出しません）
+- **ホームは 1 階の平面図です**：部屋の名札、本文、位置は `pages/home/model/planRooms.ts` の表に 1 部屋 1 行で書きます。位置は図面（SVG の `viewBox`、1200 × 760）の座標で書き、画面では % に直して図面の上に重ねます。壁の芯から 14 ずつ内側に置くので、座標は図面の壁と同じ数で読めます。ページのある部屋（工房、書斎、書庫、機械室、郵便受け）は `section` を持ち、名前と行き先と「→ Profile を開く」を部屋の表（`sections.ts`）から作ります。部屋が自分の `title` や `hint` を持てば、そちらを使います。機械室は工房と同じ `/work` へ行きますが、名札は「機械室 — Server」、添え書きは「→ 構成を見る」のままです。玄関は、描くだけでリンクにしません。図面は読み上げから隠し（`aria-hidden`）、部屋の文字とリンクだけを読ませます。幅が 760px 以下（`compactScreen`）では図面を隠し、同じ表から作ったリンクの一覧を出します（工房と機械室は、どちらも `/work` への行になります）。広い画面でも「一覧で見る」で一覧に切り替えられます（画面の中の `useState` だけで持ち、覚えません。狭い画面では一覧しか出ないので、このボタンも出しません）
 - **見つからない記事は 404 として扱います**：`POST_NOT_FOUND` を受けたら `clientLoader` が `data(null, { status: 404 })` を投げ、枠の `ErrorBoundary` が「ページが見つかりません」を表示します。ほかの失敗では「見つからない」とは言わず、表示できなかったことだけを伝えます
 - **自己紹介がまだないことは、エラーにしません**：`PROFILE_NOT_FOUND` なら「自己紹介はまだありません」と表示します。そのときも、書斎の図面と技術スタックは出します
 - **書斎の技術スタックは、画面の中の表です**：API に技術スタックの項目がないので、分野と使う技術を `pages/profile/model/techStack.ts` に 1 行ずつ書きます。名前、自己紹介、経歴、リンクは API から読みます。経歴は CAREER の線に黄の四角を置いた年表、技術スタックは MATERIALS の表にし、広い画面では左右に並べ、狭い画面では縦に積みます
 - **一覧は画面の中で読み込みます**：「もっと見る」で読み足した分は、`clientLoader` の戻り値ではなく TanStack Query のキャッシュに積むためです
-- **部屋のページは図面の 1 枚として描きます**：書庫、記事、書斎は、`widgets/site-layout` の `Sheet` の枠に入れます。枠の上の帯に、左に戻るリンク（書庫と書斎は 1F PLAN、記事は書庫）、右に図面の番号（`SHEET A-103 — LIBRARY / 図面リスト` など）を置き、その下の見出しがページの `<h1>` です。あとで作る部屋のページも、同じ枠を使います
+- **部屋のページは図面の 1 枚として描きます**：工房、書庫、記事、書斎、郵便受けは、`widgets/site-layout` の `Sheet` の枠に入れます。枠の上の帯に、左に戻るリンク（記事は書庫、ほかは 1F PLAN）、右に図面の番号（`SHEET A-103 — LIBRARY / 図面リスト` など）を置き、その下の見出しがページの `<h1>` です。部屋のページは、どれも同じ枠を使います
+- **工房は、このサイトの構成を建物の平面図にしたページです**：サイトの平面図、5 つの DETAIL、最後に GitHub のリポジトリへのリンク（URL は `shared/config` の `SOURCE_REPOSITORY_URL`）を並べます。DETAIL と重なるので、WHAT、WHERE、HOW の帯は置きません。平面図の SVG（`viewBox` 1000 × 425）は 1 枚の絵（`role="img"`）として読ませます。コンテナの数は書きません（compose のサービスは増減するため）。「自宅の」「1 台」とは書かず、公開の守り方（Cloudflare Tunnel と Access）を DETAIL 04 で、backend を 1 台ずつ入れ替える更新（`scripts/rolling-update.sh`）を DETAIL 05 で伝えます
+- **工房の黄色の番号は、家具が表す仕組みを出します**：番号の位置と家具と意味は `pages/work/model/sitePlan.ts` の表に、図面の座標で書きます。説明は、マウスを重ねたとき（`(hover: hover)` の画面だけ、CSS で）、Tab で移ったとき、押したときに出ます。押すたびに開閉し、番号の外を押すか Escape で閉じます。開いているのは 1 つだけで、ボタンの `aria-expanded` が開いた状態を表し、CSS もこれで説明を出します。読み上げでは、ボタンの名前（`1 受付の机、traefik: 行き先を振り分ける`）が説明を含むので、見た目の説明は `aria-hidden` にします。説明は図面の広い側へ開き、図面の端の手前で折り返すので、狭い画面でも横にはみ出しません
+- **郵便受けは、自己紹介のリンクを連絡先として並べます**：backend に問い合わせを受け取る API がないので、フォームは置きません。一行の案内のあとに、自己紹介のリンクのうち `https://` のものを、別のタブで開くリンクとして並べます。自己紹介がない（`PROFILE_NOT_FOUND`）か、出せるリンクがなければ、「連絡先はまだありません」と表示します
 - **書庫のタグの絞り込みは、読み込んだ記事のタグから作ります**：backend にタグの一覧の API がないので、読み込んだ記事に付いたタグを、最初に出た順に 1 つずつ並べます（`pages/post-list/model/tagChips.ts`）。先頭は「すべて」です。どれも `?tag=` を付けた `/posts` へのリンクで、今のタグには `aria-current="page"` を付けます。絞り込んでいるときに並ぶのは、その記事たちに付いたタグだけです。絞り込んだタグの記事が 1 件もなくても、そのタグは選んだ状態で出します。件数は出しません（全体の件数を返す API がないため）
 - **書庫の 1 行目は記事の slug です**：通し番号の代わりに slug を出します。行全体が記事へのリンクで、リンクの名前は記事のタイトルです（タイトルのリンクの `::after` を行に広げています）
 - **`meta` の `loaderData` は undefined のことがあります**：SPA モードでは、最初の `clientLoader` が終わる前にも `meta` が呼ばれます。生成された型は undefined を含まないので、`meta` の中で undefined を確認します（直さないと、記事の URL を直接開いたときに画面が落ちます）
@@ -178,7 +183,7 @@ src/
 ## セキュリティ
 
 - **Markdown は必ずサニタイズします**：サニタイズの方法は「Markdown の表示」の節にあります。`dangerouslySetInnerHTML` は使いません
-- **リンクの URL**：プロフィールのリンクは backend が `https://` だけに絞っています。画面でも `https://` で始まるものだけを表示し、外へのリンクには `rel="noopener noreferrer"` を付けます
+- **リンクの URL**：プロフィールのリンクは backend が `https://` だけに絞っています。画面でも `https://` で始まるものだけを表示し（書斎と郵便受けで同じ `entities/profile` の `httpsLinksOf` を使います）、外へのリンクには `rel="noopener noreferrer"` を付けます
 - **CSP**：nginx が付けます。shiki の色分けが `style-src 'self'` のままで表示できる理由も、[web/README.md](../web/README.md) の「CSP」にあります
 - **セッションと CSRF**：ログインのセッションは、backend の Cookie（`HttpOnly`）で持ちます。画面の JS からは読めません。CSRF トークンは、ログインと `GET /api/admin/session` の応答で受け取り、メモリにだけ持ちます。`localStorage` には、トークンもデータも保存しません
 - **開発のときの Cookie**：セッションの Cookie には `Secure` を付けています。`http://localhost` は、Chrome と Firefox では安全な接続として扱われるので、Cookie が送られます。Safari では送られないことがあるので、開発には Chrome か Firefox を使います

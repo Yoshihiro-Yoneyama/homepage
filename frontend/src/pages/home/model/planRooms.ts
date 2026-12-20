@@ -2,12 +2,13 @@ import { roomTitle, type SectionId, sectionOf } from "@/widgets/site-layout";
 
 type Box = { readonly left: number; readonly top: number; readonly width: number; readonly height: number };
 
+// A room with a section links to it. Its title and hint come from the section unless the room names its own.
 type RoomSpec = {
   readonly plate: string;
   readonly lead?: string;
   readonly body: readonly string[];
   readonly box: Box;
-} & ({ readonly section: SectionId } | { readonly title: string });
+} & ({ readonly section: SectionId; readonly title?: string; readonly hint?: string } | { readonly title: string });
 
 export type PlanRoom = {
   readonly plate: string;
@@ -28,7 +29,8 @@ const specs: readonly RoomSpec[] = [
   },
   {
     plate: "02 WORKSHOP",
-    title: "工房 — Work",
+    section: "workshop",
+    hint: "→ 構成を見る",
     lead: "このサイト",
     body: ["Spring Boot · React · Raspberry Pi 5"],
     box: { left: 374, top: 94, width: 432, height: 352 },
@@ -47,13 +49,15 @@ const specs: readonly RoomSpec[] = [
   },
   {
     plate: "05 MACHINE",
+    section: "workshop",
     title: "機械室 — Server",
-    body: ["Raspberry Pi 5", "docker compose"],
+    hint: "→ 構成を見る",
+    body: ["Raspberry Pi 5"],
     box: { left: 614, top: 474, width: 192, height: 192 },
   },
   {
     plate: "06 POST",
-    title: "郵便受け — Contact",
+    section: "contact",
     body: ["お仕事のご相談"],
     box: { left: 834, top: 394, width: 272, height: 272 },
   },
@@ -63,9 +67,13 @@ export const planRooms: readonly PlanRoom[] = specs.map((spec) => {
   if (!("section" in spec)) {
     return spec;
   }
-  const { section: id, ...room } = spec;
+  const { section: id, title, hint, ...room } = spec;
   const section = sectionOf(id);
-  return { ...room, title: roomTitle(section), link: { path: section.path, hint: `→ ${section.label} を開く` } };
+  return {
+    ...room,
+    title: title ?? roomTitle(section),
+    link: { path: section.path, hint: hint ?? `→ ${section.label} を開く` },
+  };
 });
 
 export const listedRooms = planRooms.flatMap(({ plate, title, link }) =>
