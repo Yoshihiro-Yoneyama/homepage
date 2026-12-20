@@ -52,7 +52,7 @@ const specs: readonly RoomSpec[] = [
     section: "workshop",
     title: "機械室 — Server",
     hint: "→ 構成を見る",
-    body: ["Raspberry Pi 5", "docker compose"],
+    body: ["Raspberry Pi 5"],
     box: { left: 614, top: 474, width: 192, height: 192 },
   },
   {
