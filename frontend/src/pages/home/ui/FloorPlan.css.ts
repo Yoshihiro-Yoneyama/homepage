@@ -21,8 +21,15 @@ const drawWall = keyframes({ from: { strokeDashoffset: 1600 }, to: { strokeDasho
 
 const blink = keyframes({ "50%": { opacity: 0.2 } });
 
+// The page column (60rem) is too narrow for the plan's room text, so the plan breaks out of it
+// up to its own 1200px, keeping the same side gutter as the page (SiteLayout's main).
+const gutter = "clamp(16px, 5vw, 56px)";
+const figureWidth = `min(${planSize.width}px, 100vw - 2 * ${gutter})`;
+
 export const figure = style({
-  margin: 0,
+  width: figureWidth,
+  marginBlock: 0,
+  marginInline: `calc((100% - ${figureWidth}) / 2)`,
   "@media": { [compactScreen]: { display: "none" } },
 });
 
