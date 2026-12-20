@@ -23,7 +23,7 @@ const specs: readonly RoomSpec[] = [
     plate: "01 ENTRANCE",
     title: "玄関 — About",
     lead: "Yoshihiro Yoneyama",
-    body: ["backend engineer", "Rennes, France", "日本の企業の開発をフランスから"],
+    body: ["backend engineer", "Rennes, France"],
     box: { left: 94, top: 94, width: 252, height: 352 },
   },
   {
