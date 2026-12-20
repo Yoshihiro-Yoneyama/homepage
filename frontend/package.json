@@ -8,7 +8,7 @@
     "generate:api": "tools/openapi/node_modules/.bin/openapi-typescript ../api/openapi.json --output src/shared/api/schema.d.ts",
     "dev": "npm run generate:api && react-router dev",
     "typecheck": "react-router typegen && tsc -b",
-    "check": "npm run generate:api && biome check . && npm run typecheck && steiger ./src",
+    "check": "npm run generate:api && biome check . && npm run typecheck && steiger ./src && node scripts/check-conventions.ts",
     "format": "biome check --write .",
     "test": "npm run generate:api && vitest run",
     "build": "npm run check && react-router build",
@@ -35,6 +35,7 @@
     "valibot": "^1.6.0"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.15",
     "@biomejs/biome": "^2.6.10",
     "@feature-sliced/steiger-plugin": "^0.8.2",
     "@react-router/dev": "^8.5.4",

@@ -42,7 +42,7 @@ npm run dev
 ## 検査とテスト
 
 ```shell
-npm run check   # Biome、TypeScript、Steiger
+npm run check   # Biome、TypeScript、Steiger、コードの書き方（scripts/check-conventions.ts）
 npm test        # Vitest
 ```
 
@@ -221,7 +221,7 @@ src/
 
 backend と同じ考え方で書きます。
 
-- **コメントは書きません**：リポジトリ全体の決まりに従います（[直下の README](../README.md) の「リポジトリ全体の決まり」）。意図は名前、型、テストの名前で表し、設計の理由は、この README に書きます
+- **コメントは書きません**：リポジトリ全体の決まりに従います（[直下の README](../README.md) の「リポジトリ全体の決まり」）。意図は名前、型、テストの名前で表し、設計の理由は、この README に書きます。`npm run check` の最後に `scripts/check-conventions.ts` が `src` のコメントを数え、1 つでもあれば止めます（生成した API の型は除きます）。文字列や正規表現の中の `//` を数えないよう、Babel の構文解析でコメントを取り出します
 - **イミュータブル**：オブジェクトと配列は書き換えず、新しいものを作ります。型には `readonly` を付けます
 - **null と型**：TypeScript の `strict` に加え、`noUncheckedIndexedAccess`（配列や辞書から取り出した値を、undefined かもしれないとして扱う）を有効にします。`any` は使いません
 - **部品は、引数（props）が同じなら同じ表示にします**：日時の取得や乱数は、部品の中で直接読みません
