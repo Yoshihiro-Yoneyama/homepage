@@ -1,7 +1,7 @@
 import { globalStyle } from "@vanilla-extract/css";
 import { vars } from "@/shared/theme";
 
-globalStyle(":root", { colorScheme: "dark" });
+globalStyle(":root", { colorScheme: "dark", scrollbarGutter: "stable" });
 
 globalStyle("*, *::before, *::after", { boxSizing: "border-box" });
 
