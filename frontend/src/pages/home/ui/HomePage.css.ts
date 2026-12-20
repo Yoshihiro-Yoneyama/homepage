@@ -40,3 +40,27 @@ export const primaryLink = style({
   backgroundColor: vars.color.heading,
   textDecoration: "none",
 });
+
+export const roomList = style({
+  margin: 0,
+  padding: 0,
+  listStyle: "none",
+  borderTop: `1px solid ${vars.color.line}`,
+});
+
+export const room = style({
+  display: "grid",
+  gridTemplateColumns: "7rem 1fr",
+  alignItems: "baseline",
+  paddingBlock: "14px",
+  borderBottom: `1px solid ${vars.color.line}`,
+  color: vars.color.text,
+  textDecoration: "none",
+  ":hover": { backgroundColor: `color-mix(in srgb, ${vars.color.raised} 60%, transparent)` },
+});
+
+export const plate = style({
+  fontFamily: vars.font.code,
+  fontSize: "0.75rem",
+  color: vars.color.accent,
+});

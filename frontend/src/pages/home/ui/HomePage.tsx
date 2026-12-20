@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { rooms } from "../model/rooms";
 import * as styles from "./HomePage.css";
 
 export function HomePage() {
@@ -11,6 +12,17 @@ export function HomePage() {
           最新の記事を読む
         </Link>
       </section>
+      <nav aria-label="部屋の一覧">
+        <ul className={styles.roomList}>
+          {rooms.map((room) => (
+            <li key={room.path}>
+              <Link className={styles.room} to={room.path}>
+                <span className={styles.plate}>{room.plate}</span> <span>{room.title}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </>
   );
 }

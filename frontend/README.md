@@ -102,7 +102,7 @@ src/
 
 | URL | 画面 | データの読み込み |
 |---|---|---|
-| `/` | ホーム | ― |
+| `/` | ホーム（部屋の一覧） | ― |
 | `/posts` | 記事の一覧（`?tag=` でタグの絞り込み） | 画面の中で `useInfiniteQuery`。「もっと見る」で `nextCursor` を渡す |
 | `/posts/:slug` | 記事の詳細 | `clientLoader` で `queryClient.ensureQueryData` |
 | `/profile` | 自己紹介 | `clientLoader` で `queryClient.ensureQueryData` |

@@ -1,5 +1,5 @@
 import type { UIMatch } from "react-router";
-import { type Section, type SectionId, sectionOf, sections } from "./sections";
+import { roomTitle, type Section, type SectionId, sectionOf, sections } from "./sections";
 
 export type SiteHandle = {
   readonly section: SectionId;
@@ -39,7 +39,7 @@ export function siteLocationOf(matches: readonly UIMatch[]): SiteLocation {
 }
 
 function crumbLabel(section: Section): string {
-  return section.id === "home" ? section.room : `${section.room} — ${section.label}`;
+  return section.id === "home" ? section.room : roomTitle(section);
 }
 
 function isSiteHandle(handle: unknown): handle is SiteHandle {

@@ -13,6 +13,10 @@ export const sections = [
   { id: "library", path: "/posts", label: "Blog", room: "書庫" },
 ] as const satisfies readonly Section[];
 
+export function roomTitle(section: Section): string {
+  return `${section.room} — ${section.label}`;
+}
+
 export function sectionOf(id: SectionId): Section {
   const section = sections.find((candidate) => candidate.id === id);
   if (section === undefined) {
