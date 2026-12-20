@@ -1,23 +1,30 @@
 import { Link, useSearchParams } from "react-router";
-import { type PublishedPostSummary, TagList, usePublishedPosts } from "@/entities/post";
+import { type PublishedPostSummary, usePublishedPosts } from "@/entities/post";
 import { formatDate } from "@/shared/lib";
+import { Sheet } from "@/widgets/site-layout";
+import { type TagChip, tagChipsOf } from "../model/tagChips";
 import * as styles from "./PostListPage.css";
 
 export function PostListPage() {
   const [searchParams] = useSearchParams();
   const tag = searchParams.get("tag") ?? undefined;
   const posts = usePublishedPosts(tag);
+  const loaded = posts.data?.pages.flatMap((page) => page.posts) ?? [];
 
   return (
-    <>
-      {tag === undefined ? <h1 className={styles.visuallyHidden}>記事の一覧</h1> : <TagFilter tag={tag} />}
+    <Sheet
+      label="SHEET A-103 — LIBRARY / 図面リスト"
+      back={{ to: "/", label: "1F PLAN に戻る" }}
+      title="書庫 — 記事の一覧"
+    >
+      <TagChips chips={tagChipsOf(loaded, tag)} />
       {posts.isPending ? (
         <p className={styles.status}>読み込んでいます</p>
       ) : posts.isError ? (
         <p role="alert">記事を読み込めませんでした。時間をおいて、もう一度開いてください。</p>
       ) : (
         <>
-          <PostLog posts={posts.data.pages.flatMap((page) => page.posts)} />
+          <PostTable posts={loaded} />
           {posts.isFetchNextPageError && <p role="alert">続きを読み込めませんでした。もう一度押してください。</p>}
           {posts.hasNextPage && (
             <button
@@ -31,44 +38,56 @@ export function PostListPage() {
           )}
         </>
       )}
-    </>
+    </Sheet>
   );
 }
 
-function TagFilter({ tag }: { readonly tag: string }) {
+function TagChips({ chips }: { readonly chips: readonly TagChip[] }) {
   return (
-    <div className={styles.filter}>
-      <h1 className={styles.filterHeading}>
-        タグ <span className={styles.filterTag}>#{tag}</span> の記事
-      </h1>
-      <Link className={styles.filterClear} to="/posts">
-        すべての記事を見る
-      </Link>
-    </div>
+    <nav aria-label="タグで絞り込む">
+      <ul className={styles.chips}>
+        {chips.map((chip) => (
+          <li key={chip.label}>
+            <Link
+              className={chip.current ? styles.chipCurrent : styles.chip}
+              to={chip.tag === undefined ? "/posts" : `/posts?${new URLSearchParams({ tag: chip.tag })}`}
+              aria-current={chip.current ? "page" : undefined}
+            >
+              {chip.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
-function PostLog({ posts }: { readonly posts: readonly PublishedPostSummary[] }) {
+function PostTable({ posts }: { readonly posts: readonly PublishedPostSummary[] }) {
   if (posts.length === 0) {
     return <p className={styles.status}>まだ記事はありません</p>;
   }
   return (
-    <ol className={styles.log} aria-label="記事">
-      {posts.map((post) => (
-        <li key={post.slug} className={styles.entry}>
-          <time className={styles.date} dateTime={post.firstPublishedAt}>
-            {formatDate(post.firstPublishedAt)}
-          </time>
-          <div className={styles.body}>
+    <div>
+      <div className={styles.columns} aria-hidden="true">
+        <span>SLUG</span>
+        <span>TITLE</span>
+        <span>DATE</span>
+        <span>TAG</span>
+      </div>
+      <ol className={styles.rows} aria-label="記事">
+        {posts.map((post) => (
+          <li key={post.slug} className={styles.row}>
+            <span className={styles.slug}>{post.slug}</span>
             <Link className={styles.title} to={`/posts/${encodeURIComponent(post.slug)}`}>
               {post.title}
             </Link>
-            <div className={styles.tags}>
-              <TagList tags={post.tags} />
-            </div>
-          </div>
-        </li>
-      ))}
-    </ol>
+            <time className={styles.date} dateTime={post.firstPublishedAt}>
+              {formatDate(post.firstPublishedAt)}
+            </time>
+            <span className={styles.tags}>{post.tags.map((tag) => `#${tag}`).join(" ")}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
