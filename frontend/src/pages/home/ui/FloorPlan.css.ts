@@ -41,6 +41,13 @@ export const plan = style({
   containerType: "inline-size",
 });
 
+// Set only when motion is allowed (FloorPlan checks motionAllowed before zooming), so it needs no media gate.
+export const zooming = style({
+  transform: "scale(2.6)",
+  opacity: 0,
+  transition: "transform 0.45s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.45s ease",
+});
+
 export const legend = style({
   maxWidth: `${planSize.width}px`,
   margin: "12px auto 0",
