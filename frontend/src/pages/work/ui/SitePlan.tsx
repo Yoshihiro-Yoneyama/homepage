@@ -1,4 +1,5 @@
 import { type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, useEffect, useRef, useState } from "react";
+import { percentOf, pointPlacement } from "@/shared/lib";
 import { type Marker, markerName, markers, sitePlanSize } from "../model/sitePlan";
 import * as styles from "./SitePlan.css";
 import { SitePlanDrawing } from "./SitePlanDrawing";
@@ -41,7 +42,7 @@ export function SitePlan() {
         <SitePlanDrawing />
         <ul ref={markerList} className={styles.markerOverlay}>
           {markers.map((marker) => (
-            <li key={marker.number} className={styles.markerItem} style={position(marker)}>
+            <li key={marker.number} className={styles.markerItem} style={pointPlacement(marker, sitePlanSize)}>
               <button
                 type="button"
                 className={styles.marker}
@@ -70,16 +71,7 @@ function tipId(marker: Marker): string {
   return `site-plan-marker-${marker.number}`;
 }
 
-function percentOf(marker: Marker) {
-  return { x: (marker.x / sitePlanSize.width) * 100, y: (marker.y / sitePlanSize.height) * 100 };
-}
-
-function position(marker: Marker): CSSProperties {
-  const { x, y } = percentOf(marker);
-  return { left: `${x}%`, top: `${y}%` };
-}
-
 function tipTowardWiderSide(marker: Marker): CSSProperties {
-  const { x } = percentOf(marker);
+  const { x } = percentOf(marker, sitePlanSize);
   return x < 50 ? { left: 0, maxWidth: `calc(${100 - x}cqw - 4px)` } : { right: 0, maxWidth: `calc(${x}cqw - 4px)` };
 }

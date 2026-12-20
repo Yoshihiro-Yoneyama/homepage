@@ -1,5 +1,6 @@
-import { type CSSProperties, type MouseEvent, useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { boxCentre, boxPlacement } from "@/shared/lib";
 import { motionAllowed } from "@/shared/theme";
 import { type PlanRoom, planRooms } from "../model/planRooms";
 import { planSize } from "../model/planSize";
@@ -27,7 +28,7 @@ export function FloorPlan() {
       return;
     }
     event.preventDefault();
-    setZoom((current) => current ?? { path, transformOrigin: centreOf(room.box) });
+    setZoom((current) => current ?? { path, transformOrigin: boxCentre(room.box, planSize) });
   }
 
   return (
@@ -66,7 +67,7 @@ function RoomBox({
   );
   if (room.link === undefined) {
     return (
-      <div className={styles.room} style={placement(room.box)}>
+      <div className={styles.room} style={boxPlacement(room.box, planSize)}>
         {content}
       </div>
     );
@@ -76,7 +77,7 @@ function RoomBox({
     <Link
       className={`${styles.room} ${styles.linkedRoom}`}
       to={path}
-      style={placement(room.box)}
+      style={boxPlacement(room.box, planSize)}
       onClick={(event) => onEnter(event, room, path)}
     >
       {content}
@@ -86,21 +87,4 @@ function RoomBox({
 
 function isPlainPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean {
   return event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
-}
-
-function percent(value: number, whole: number): string {
-  return `${(value / whole) * 100}%`;
-}
-
-function placement(box: PlanRoom["box"]): CSSProperties {
-  return {
-    left: percent(box.left, planSize.width),
-    top: percent(box.top, planSize.height),
-    width: percent(box.width, planSize.width),
-    height: percent(box.height, planSize.height),
-  };
-}
-
-function centreOf(box: PlanRoom["box"]): string {
-  return `${percent(box.left + box.width / 2, planSize.width)} ${percent(box.top + box.height / 2, planSize.height)}`;
 }
