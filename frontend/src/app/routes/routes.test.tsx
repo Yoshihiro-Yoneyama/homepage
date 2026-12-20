@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { createRoutesStub } from "react-router";
 import { afterEach, expect, test } from "vitest";
-import { queryClient } from "@/shared/api";
+import { type components, queryClient } from "@/shared/api";
 import { apiServer } from "@/shared/testing";
 import * as contact from "./contact";
 import * as home from "./home";
@@ -32,7 +32,7 @@ function renderSite(url: string) {
         },
         { path: "/profile", Component: profile.default, loader: profile.clientLoader, handle: profile.handle },
         { path: "/work", Component: work.default, handle: work.handle },
-        { path: "/contact", Component: contact.default, handle: contact.handle },
+        { path: "/contact", Component: contact.default, loader: contact.clientLoader, handle: contact.handle },
         { path: "*", Component: notFound.default },
       ],
     },
@@ -112,6 +112,53 @@ test("自己紹介がまだなければ、エラーにせずにそう表示す�
   renderSite("/profile");
 
   expect(await screen.findByText("自己紹介はまだありません")).toBeVisible();
+});
+
+test("郵便受けには、自己紹介のリンクのうち https のものだけを、別のタブで開く連絡先として並べる", async () => {
+  apiServer.use(
+    http.get("*/api/profile", () =>
+      HttpResponse.json({
+        name: "練習 太郎",
+        bio: "",
+        links: [
+          { label: "GitHub", url: "https://github.com/example" },
+          { label: "古いサイト", url: "http://example.com" },
+          { label: "LinkedIn", url: "https://www.linkedin.com/in/example" },
+        ],
+        career: [],
+        updatedAt: "2026-12-01T00:00:00Z",
+      } satisfies components["schemas"]["ProfileResponse"]),
+    ),
+  );
+
+  renderSite("/contact");
+
+  expect(await screen.findByText("お仕事のご相談は、下の連絡先からどうぞ。")).toBeVisible();
+  const links = within(screen.getByRole("list", { name: "連絡先" })).getAllByRole("link");
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["GitHub ↗", "https://github.com/example"],
+    ["LinkedIn ↗", "https://www.linkedin.com/in/example"],
+  ]);
+  for (const link of links) {
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  expect(screen.queryByRole("link", { name: /古いサイト/ })).not.toBeInTheDocument();
+  expect(screen.queryByText("連絡先はまだありません")).not.toBeInTheDocument();
+});
+
+test("自己紹介がまだなければ、郵便受けは連絡先がまだないと表示する", async () => {
+  apiServer.use(
+    http.get("*/api/profile", () =>
+      HttpResponse.json({ title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" }, { status: 404 }),
+    ),
+  );
+
+  renderSite("/contact");
+
+  expect(await screen.findByText("連絡先はまだありません")).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1, name: "郵便受け — Contact" })).toBeVisible();
+  expect(screen.queryByRole("list", { name: "連絡先" })).not.toBeInTheDocument();
 });
 
 test("どの画面にも当たらない URL はページが見つからないと表示する", async () => {

@@ -107,7 +107,7 @@ src/
 | `/posts/:slug` | 記事の詳細 | `clientLoader` で `queryClient.ensureQueryData` |
 | `/profile` | 自己紹介 | `clientLoader` で `queryClient.ensureQueryData` |
 | `/work` | 工房（このサイトの構成） | ― |
-| `/contact` | 郵便受け（連絡先） | ― |
+| `/contact` | 郵便受け（連絡先） | `clientLoader` で `queryClient.ensureQueryData`（自己紹介を読む） |
 | それ以外 | ページが見つかりません | ― |
 
 - **すべての画面を `routes/site.tsx` の枠に入れます**：ヘッダーと `<main>` を持ち、`ErrorBoundary` もここに置きます。エラーのときもヘッダーが残り、ほかのページへ移れます
@@ -120,6 +120,7 @@ src/
 - **部屋のページは図面の 1 枚として描きます**：工房、書庫、記事、書斎、郵便受けは、`widgets/site-layout` の `Sheet` の枠に入れます。枠の上の帯に、左に戻るリンク（記事は書庫、ほかは 1F PLAN）、右に図面の番号（`SHEET A-103 — LIBRARY / 図面リスト` など）を置き、その下の見出しがページの `<h1>` です。部屋のページは、どれも同じ枠を使います
 - **工房は、このサイトの構成を建物の平面図にしたページです**：WHAT、WHERE、HOW の帯と GitHub のリポジトリへのリンク（URL は `shared/config` の `SOURCE_REPOSITORY_URL`）、サイトの平面図、3 つの DETAIL を並べます。平面図の SVG（`viewBox` 1000 × 425）は 1 枚の絵（`role="img"`）として読ませます。HOW にはコンテナの数を書きません（compose のサービスは増減するため）
 - **工房の黄色の番号は、家具が表す仕組みを出します**：番号の位置と家具と意味は `pages/work/model/sitePlan.ts` の表に、図面の座標で書きます。説明は、マウスを重ねたとき（`(hover: hover)` の画面だけ、CSS で）、Tab で移ったとき、押したときに出ます。押すたびに開閉し、番号の外を押すか Escape で閉じます。開いているのは 1 つだけで、ボタンの `aria-expanded` が開いた状態を表し、CSS もこれで説明を出します。読み上げでは、ボタンの名前（`1 受付の机、traefik: 行き先を振り分ける`）が説明を含むので、見た目の説明は `aria-hidden` にします。説明は図面の広い側へ開き、図面の端の手前で折り返すので、狭い画面でも横にはみ出しません
+- **郵便受けは、自己紹介のリンクを連絡先として並べます**：backend に問い合わせを受け取る API がないので、フォームは置きません。一行の案内のあとに、自己紹介のリンクのうち `https://` のものを、別のタブで開くリンクとして並べます。自己紹介がない（`PROFILE_NOT_FOUND`）か、出せるリンクがなければ、「連絡先はまだありません」と表示します
 - **書庫のタグの絞り込みは、読み込んだ記事のタグから作ります**：backend にタグの一覧の API がないので、読み込んだ記事に付いたタグを、最初に出た順に 1 つずつ並べます（`pages/post-list/model/tagChips.ts`）。先頭は「すべて」です。どれも `?tag=` を付けた `/posts` へのリンクで、今のタグには `aria-current="page"` を付けます。絞り込んでいるときに並ぶのは、その記事たちに付いたタグだけです。絞り込んだタグの記事が 1 件もなくても、そのタグは選んだ状態で出します。件数は出しません（全体の件数を返す API がないため）
 - **書庫の 1 行目は記事の slug です**：通し番号の代わりに slug を出します。行全体が記事へのリンクで、リンクの名前は記事のタイトルです（タイトルのリンクの `::after` を行に広げています）
 - **`meta` の `loaderData` は undefined のことがあります**：SPA モードでは、最初の `clientLoader` が終わる前にも `meta` が呼ばれます。生成された型は undefined を含まないので、`meta` の中で undefined を確認します（直さないと、記事の URL を直接開いたときに画面が落ちます）
@@ -182,7 +183,7 @@ src/
 ## セキュリティ
 
 - **Markdown は必ずサニタイズします**：サニタイズの方法は「Markdown の表示」の節にあります。`dangerouslySetInnerHTML` は使いません
-- **リンクの URL**：プロフィールのリンクは backend が `https://` だけに絞っています。画面でも `https://` で始まるものだけを表示し、外へのリンクには `rel="noopener noreferrer"` を付けます
+- **リンクの URL**：プロフィールのリンクは backend が `https://` だけに絞っています。画面でも `https://` で始まるものだけを表示し（書斎と郵便受けで同じ `entities/profile` の `httpsLinksOf` を使います）、外へのリンクには `rel="noopener noreferrer"` を付けます
 - **CSP**：nginx が付けます。shiki の色分けが `style-src 'self'` のままで表示できる理由も、[web/README.md](../web/README.md) の「CSP」にあります
 - **セッションと CSRF**：ログインのセッションは、backend の Cookie（`HttpOnly`）で持ちます。画面の JS からは読めません。CSRF トークンは、ログインと `GET /api/admin/session` の応答で受け取り、メモリにだけ持ちます。`localStorage` には、トークンもデータも保存しません
 - **開発のときの Cookie**：セッションの Cookie には `Secure` を付けています。`http://localhost` は、Chrome と Firefox では安全な接続として扱われるので、Cookie が送られます。Safari では送られないことがあるので、開発には Chrome か Firefox を使います
