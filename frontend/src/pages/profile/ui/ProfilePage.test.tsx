@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
 import type { Profile } from "@/entities/profile";
 import { ProfilePage } from "./ProfilePage";
@@ -17,26 +18,59 @@ const profile: Profile = {
   updatedAt: "2026-12-01T00:00:00Z",
 };
 
-test("名前、自己紹介、リンク、経歴を表示する", async () => {
-  render(<ProfilePage profile={profile} />);
+function renderProfile(value: Profile | null) {
+  render(
+    <MemoryRouter>
+      <ProfilePage profile={value} />
+    </MemoryRouter>,
+  );
+}
 
-  expect(screen.getByRole("heading", { level: 1, name: "練習 太郎" })).toBeVisible();
+test("書斎の図面に、名前、自己紹介、リンク、経歴を表示する", async () => {
+  renderProfile(profile);
+
+  expect(screen.getByRole("heading", { level: 1, name: "書斎 — 経歴と技術スタック" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "1F PLAN に戻る" })).toHaveAttribute("href", "/");
+  expect(screen.getByText("練習 太郎")).toBeVisible();
   expect(await screen.findByText("練習用の自己紹介です。")).toBeVisible();
   const github = screen.getByRole("link", { name: "GitHub" });
   expect(github).toHaveAttribute("href", "https://github.com/example");
   expect(github).toHaveAttribute("rel", "noopener noreferrer");
   expect(screen.getByText("練習株式会社").closest("li")).toHaveTextContent("2020-04 〜 現在");
   expect(screen.getByText("見本合同会社").closest("li")).toHaveTextContent("2018-04 〜 2020-03");
+  const career = within(screen.getByRole("region", { name: "CAREER" })).getAllByRole("listitem");
+  expect(career.map((entry) => entry.textContent)).toEqual([
+    "2020-04 〜 現在練習株式会社バックエンドエンジニア",
+    "2018-04 〜 2020-03見本合同会社エンジニア保守",
+  ]);
+});
+
+test("技術スタックを、分野と使う技術の表にする", () => {
+  renderProfile(profile);
+
+  const stack = screen.getByRole("region", { name: "MATERIALS — 技術スタック" });
+  const rows = within(stack)
+    .getAllByRole("term")
+    .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+  expect(rows).toEqual([
+    ["BACKEND", "Java, Kotlin, Spring Boot"],
+    ["FRONTEND", "TypeScript, React"],
+    ["DATA", "PostgreSQL, Flyway, jOOQ"],
+    ["INFRA", "Docker, nginx, traefik, Raspberry Pi"],
+    ["DESIGN", "DDD, CQRS, UI/UX"],
+  ]);
 });
 
 test("https 以外のリンクは表示しない", () => {
-  render(<ProfilePage profile={profile} />);
+  renderProfile(profile);
 
   expect(screen.queryByRole("link", { name: "古いサイト" })).not.toBeInTheDocument();
 });
 
 test("自己紹介がまだなければそう表示する", () => {
-  render(<ProfilePage profile={null} />);
+  renderProfile(null);
 
+  expect(screen.getByRole("heading", { level: 1, name: "書斎 — 経歴と技術スタック" })).toBeVisible();
   expect(screen.getByText("自己紹介はまだありません")).toBeVisible();
+  expect(screen.queryByRole("region", { name: "CAREER" })).not.toBeInTheDocument();
 });

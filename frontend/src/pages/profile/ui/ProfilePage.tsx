@@ -1,29 +1,66 @@
 import type { Profile } from "@/entities/profile";
 import { Markdown } from "@/shared/ui";
+import { Sheet } from "@/widgets/site-layout";
+import { techStack } from "../model/techStack";
 import * as styles from "./ProfilePage.css";
 
 type CareerEntry = Profile["career"][number];
 
 export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
-  if (profile === null) {
-    return (
-      <div className={styles.profile}>
-        <h1 className={styles.name}>Profile</h1>
-        <p className={styles.status}>自己紹介はまだありません</p>
-      </div>
-    );
-  }
-  const links = profile.links.filter((link) => link.url.startsWith("https://"));
+  const links = profile?.links.filter((link) => link.url.startsWith("https://")) ?? [];
+  const career = profile?.career ?? [];
   return (
-    <div className={styles.profile}>
-      <h1 className={styles.name}>{profile.name}</h1>
-      <Markdown source={profile.bio} />
-      {links.length > 0 && (
-        <section aria-labelledby="profile-links">
-          <h2 id="profile-links" className={styles.heading}>
-            リンク
+    <Sheet
+      label="SHEET A-102 — STUDY / 経歴と技術"
+      back={{ to: "/", label: "1F PLAN に戻る" }}
+      title="書斎 — 経歴と技術スタック"
+    >
+      {profile === null ? (
+        <p className={styles.status}>自己紹介はまだありません</p>
+      ) : (
+        <div className={styles.summary}>
+          <p className={styles.name}>{profile.name}</p>
+          <Markdown source={profile.bio} />
+        </div>
+      )}
+      <div className={styles.columns}>
+        {career.length > 0 && (
+          <section className={styles.column} aria-labelledby="profile-career">
+            <h2 id="profile-career" className={styles.heading}>
+              CAREER
+            </h2>
+            <ol className={styles.career}>
+              {career.map((entry) => (
+                <li key={`${entry.start}-${entry.organization}`} className={styles.careerEntry}>
+                  <Period entry={entry} />
+                  <p className={styles.organization}>{entry.organization}</p>
+                  <p className={styles.note}>{entry.role}</p>
+                  {entry.description !== "" && <p className={styles.description}>{entry.description}</p>}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        <section className={styles.column} aria-labelledby="profile-stack">
+          <h2 id="profile-stack" className={styles.heading}>
+            MATERIALS — 技術スタック
           </h2>
-          <ul className={styles.links}>
+          <dl className={styles.stack}>
+            {techStack.map((row) => (
+              <div key={row.label} className={styles.stackRow}>
+                <dt className={styles.stackLabel}>{row.label}</dt>
+                <dd className={styles.stackValue}>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
+      {links.length > 0 && (
+        <section className={styles.links} aria-labelledby="profile-links">
+          <h2 id="profile-links" className={styles.heading}>
+            LINKS — リンク
+          </h2>
+          <ul className={styles.linkList}>
             {links.map((link) => (
               <li key={link.url}>
                 <a className={styles.link} href={link.url} target="_blank" rel="noopener noreferrer">
@@ -34,24 +71,7 @@ export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
           </ul>
         </section>
       )}
-      {profile.career.length > 0 && (
-        <section aria-labelledby="profile-career">
-          <h2 id="profile-career" className={styles.heading}>
-            経歴
-          </h2>
-          <ol className={styles.career}>
-            {profile.career.map((entry) => (
-              <li key={`${entry.start}-${entry.organization}`} className={styles.careerEntry}>
-                <Period entry={entry} />
-                <p className={styles.organization}>{entry.organization}</p>
-                <p className={styles.role}>{entry.role}</p>
-                {entry.description !== "" && <p className={styles.description}>{entry.description}</p>}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-    </div>
+    </Sheet>
   );
 }
 
