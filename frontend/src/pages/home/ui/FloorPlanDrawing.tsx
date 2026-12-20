@@ -97,8 +97,8 @@ export function FloorPlanDrawing() {
         <circle cx="290" cy="596" r="11" />
         <circle cx="390" cy="596" r="11" />
         <circle className={styles.lamp} cx="340" cy="628" r="5" />
-        <rect x="92" y="596" width="30" height="74" rx="6" />
-        <path d="M104 604V662" />
+        <rect x="100" y="630" width="74" height="30" rx="6" />
+        <path d="M108 642H166" />
         <rect x="676" y="612" width="68" height="56" />
         <path d="M676 626H744M676 640H744M676 654H744" />
         <rect x="752" y="636" width="24" height="32" />
