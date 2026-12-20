@@ -124,7 +124,7 @@ test("図面の下に、4 つの DETAIL を見出しと一行の説明で並べ�
   const titles = screen.getAllByRole("heading", { level: 2 });
   expect(titles.map((title) => [title.previousElementSibling?.textContent, title.textContent])).toEqual([
     ["DETAIL 01", "イベントソーシングと CQRS"],
-    ["DETAIL 02", "ラズパイ 1 台で動かす"],
+    ["DETAIL 02", "Raspberry Pi で動かす"],
     ["DETAIL 03", "管理画面から書く"],
     ["DETAIL 04", "入口を開けずに公開する"],
   ]);

@@ -12,7 +12,7 @@ export const details = [
   },
   {
     label: "DETAIL 02",
-    title: "ラズパイ 1 台で動かす",
+    title: "Raspberry Pi で動かす",
     body: "Raspberry Pi 5 で、Docker Compose のコンテナをまとめて動かします",
   },
   { label: "DETAIL 03", title: "管理画面から書く", body: "ログインした管理画面で、記事と自己紹介を書いて公開します" },
