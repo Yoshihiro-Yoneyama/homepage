@@ -125,7 +125,8 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
 
   await test.step("タグで絞り込める", async () => {
     await page.getByRole("link", { name: "#playwright" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("タグ #playwright の記事");
+    const filter = page.getByRole("navigation", { name: "タグで絞り込む" });
+    await expect(filter.getByRole("link", { name: "#playwright" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("link", { name: title })).toBeVisible();
   });
 

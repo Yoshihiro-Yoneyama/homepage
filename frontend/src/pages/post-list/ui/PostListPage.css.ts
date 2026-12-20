@@ -1,121 +1,117 @@
-import { globalStyle, style } from "@vanilla-extract/css";
+import { style } from "@vanilla-extract/css";
 import { narrowScreen, vars } from "@/shared/theme";
 
-const dateColumn = "7.5rem";
-const columnGap = "28px";
-const rail = `2px solid color-mix(in srgb, ${vars.color.accent} 55%, transparent)`;
+const columnTemplate = "minmax(0, 9rem) minmax(0, 1fr) 6.5rem minmax(0, 7rem)";
 
-export const visuallyHidden = style({
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  overflow: "hidden",
-  clip: "rect(0 0 0 0)",
-  whiteSpace: "nowrap",
+const chipBase = style({
+  display: "inline-flex",
+  alignItems: "center",
+  minHeight: "36px",
+  padding: "0 14px",
+  border: `1px solid ${vars.color.line}`,
+  fontFamily: vars.font.code,
+  fontSize: "0.8125rem",
+  color: vars.color.accent,
+  textDecoration: "none",
+  ":hover": { borderColor: vars.color.accent },
 });
 
-export const filter = style({
+export const chips = style({
   display: "flex",
   flexWrap: "wrap",
-  alignItems: "baseline",
-  gap: "8px 20px",
-  margin: "8px 0 32px",
+  gap: "8px",
+  margin: "-8px 0 24px",
+  padding: 0,
+  listStyle: "none",
 });
 
-export const filterHeading = style({
-  margin: 0,
-  fontSize: "1.125rem",
-  fontWeight: 700,
-});
+export const chip = style([chipBase]);
 
-export const filterTag = style({
+export const chipCurrent = style([
+  chipBase,
+  { borderColor: vars.color.accent, backgroundColor: vars.color.accent, color: vars.color.background },
+]);
+
+export const columns = style({
+  display: "grid",
+  gridTemplateColumns: columnTemplate,
+  gap: "12px",
+  padding: "10px 0",
+  borderBottom: `1px solid ${vars.color.text}`,
   fontFamily: vars.font.code,
-  color: vars.color.accent,
+  fontSize: "0.6875rem",
+  letterSpacing: "0.14em",
+  color: vars.color.muted,
+  "@media": { [narrowScreen]: { display: "none" } },
 });
 
-export const filterClear = style({
-  fontSize: "0.875rem",
-  color: vars.color.accent,
-});
-
-export const log = style({
+export const rows = style({
   listStyle: "none",
   margin: 0,
   padding: 0,
+  "@media": { [narrowScreen]: { borderTop: `1px solid ${vars.color.text}` } },
 });
 
-export const entry = style({
-  display: "grid",
-  gridTemplateColumns: `${dateColumn} minmax(0, 1fr)`,
-  columnGap,
-  "@media": { [narrowScreen]: { gridTemplateColumns: "minmax(0, 1fr)" } },
-});
-
-export const date = style({
-  fontFamily: vars.font.code,
-  fontVariantNumeric: "tabular-nums",
-  fontSize: "0.8125rem",
-  color: vars.color.muted,
-  paddingTop: "5px",
-  textAlign: "right",
-  "@media": { [narrowScreen]: { textAlign: "left", padding: "0 0 4px 28px", borderLeft: rail } },
-});
-
-export const body = style({
+export const row = style({
   position: "relative",
-  padding: "0 0 34px 28px",
-  borderLeft: rail,
-  "::before": {
-    content: '""',
-    position: "absolute",
-    left: "-7px",
-    top: "9px",
-    width: "12px",
-    height: "12px",
-    borderRadius: "50%",
-    backgroundColor: vars.color.background,
-    border: `2px solid ${vars.color.accent}`,
+  display: "grid",
+  gridTemplateColumns: columnTemplate,
+  gridTemplateAreas: '"slug title date tags"',
+  alignItems: "baseline",
+  gap: "12px",
+  padding: "18px 0",
+  borderBottom: `1px solid ${vars.color.line}`,
+  ":hover": { backgroundColor: `color-mix(in srgb, ${vars.color.accent} 8%, transparent)` },
+  "@media": {
+    [narrowScreen]: {
+      gridTemplateColumns: "auto minmax(0, 1fr)",
+      gridTemplateAreas: '"slug slug" "title title" "date tags"',
+      gap: "6px 16px",
+    },
   },
 });
 
-globalStyle(`${entry}:first-child ${body}::before`, {
-  backgroundColor: vars.color.heading,
-  borderColor: vars.color.heading,
-});
+const code = { fontFamily: vars.font.code, overflowWrap: "anywhere" } as const;
 
-globalStyle(`${entry}:last-child ${body}`, { paddingBottom: "8px" });
+export const slug = style({ ...code, gridArea: "slug", fontSize: "0.75rem", color: vars.color.accent });
 
+// The title link's ::after covers the whole row, so the row is one link named by the post's title.
 export const title = style({
-  display: "inline",
-  fontSize: "1.1875rem",
-  fontWeight: 700,
+  gridArea: "title",
+  fontSize: "1.125rem",
   lineHeight: 1.6,
   color: vars.color.text,
   textDecoration: "none",
   textWrap: "balance",
   wordBreak: "auto-phrase",
-  ":hover": {
-    textDecoration: "underline",
-    textDecorationColor: vars.color.accent,
-    textUnderlineOffset: "5px",
+  "::after": { content: '""', position: "absolute", inset: 0 },
+  selectors: {
+    "&:focus-visible": { outline: "none" },
+    "&:focus-visible::after": { outline: `3px solid ${vars.color.heading}`, outlineOffset: "-3px" },
   },
 });
 
-export const tags = style({ marginTop: "8px" });
+export const date = style({
+  ...code,
+  gridArea: "date",
+  fontSize: "0.8125rem",
+  fontVariantNumeric: "tabular-nums",
+  color: vars.color.muted,
+});
+
+export const tags = style({ ...code, gridArea: "tags", fontSize: "0.8125rem", color: vars.color.accent });
 
 export const more = style({
-  margin: `28px 0 0 calc(${dateColumn} + ${columnGap})`,
+  marginTop: "28px",
   fontFamily: vars.font.body,
   fontSize: "0.9375rem",
   fontWeight: 700,
   color: vars.color.background,
   backgroundColor: vars.color.accent,
   border: 0,
-  borderRadius: "6px",
   padding: "10px 22px",
   cursor: "pointer",
   ":disabled": { opacity: 0.6, cursor: "progress" },
-  "@media": { [narrowScreen]: { marginLeft: 0 } },
 });
 
 export const status = style({ color: vars.color.muted });
