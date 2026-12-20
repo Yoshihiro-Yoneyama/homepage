@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router";
 import { type PublishedPostSummary, usePublishedPosts } from "@/entities/post";
 import { formatDate } from "@/shared/lib";
+import { visuallyHidden } from "@/shared/ui";
 import { roomHeading, Sheet, sectionOf } from "@/widgets/site-layout";
 import { type TagChip, tagChipsOf } from "../model/tagChips";
 import * as styles from "./PostListPage.css";
@@ -75,14 +76,21 @@ function PostTable({ posts }: { readonly posts: readonly PublishedPostSummary[] 
       <ol className={styles.rows} aria-label="記事">
         {posts.map((post) => (
           <li key={post.slug} className={styles.row}>
-            <span className={styles.slug}>{post.slug}</span>
+            <span className={styles.slug}>
+              <span className={visuallyHidden}>slug：</span>
+              {post.slug}
+            </span>
             <Link className={styles.title} to={`${library.path}/${encodeURIComponent(post.slug)}`}>
               {post.title}
             </Link>
-            <time className={styles.date} dateTime={post.firstPublishedAt}>
-              {formatDate(post.firstPublishedAt)}
-            </time>
-            <span className={styles.tags}>{post.tags.map((tag) => `#${tag}`).join(" ")}</span>
+            <span className={styles.date}>
+              <span className={visuallyHidden}>公開日：</span>
+              <time dateTime={post.firstPublishedAt}>{formatDate(post.firstPublishedAt)}</time>
+            </span>
+            <span className={styles.tags}>
+              {post.tags.length > 0 && <span className={visuallyHidden}>タグ：</span>}
+              {post.tags.map((tag) => `#${tag}`).join(" ")}
+            </span>
           </li>
         ))}
       </ol>

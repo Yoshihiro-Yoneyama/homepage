@@ -26,9 +26,9 @@ test("書庫の図面に、公開中の記事を slug、公開日、タグと一
   const link = await screen.findByRole("link", { name: "はじめての記事" });
   expect(link).toHaveAttribute("href", "/posts/first-post");
   const row = within(screen.getByRole("list", { name: "記事" })).getByRole("listitem");
-  expect(row).toHaveTextContent("first-post");
-  expect(row).toHaveTextContent("2026-12-01");
-  expect(row).toHaveTextContent("#java");
+  expect(row).toHaveTextContent("slug：first-post");
+  expect(row).toHaveTextContent("公開日：2026-12-01");
+  expect(row).toHaveTextContent("タグ：#java");
   expect(screen.queryByRole("button", { name: "もっと見る" })).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 1, name: "書庫 — 記事の一覧" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "1F PLAN に戻る" })).toHaveAttribute("href", "/");

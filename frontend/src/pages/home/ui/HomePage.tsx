@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { visuallyHidden } from "@/shared/ui";
 import { sectionOf } from "@/widgets/site-layout";
 import { listedRooms } from "../model/planRooms";
 import { FloorPlan } from "./FloorPlan";
@@ -9,7 +10,7 @@ export function HomePage() {
   const [listView, setListView] = useState(false);
   return (
     <>
-      <h1 className={styles.visuallyHidden}>ホーム</h1>
+      <h1 className={visuallyHidden}>ホーム</h1>
       <section className={styles.intro} aria-label="紹介">
         <p className={styles.tagline}>Backend engineer · Java / Spring Boot / React · Rennes, FR</p>
         <div className={styles.actions}>
