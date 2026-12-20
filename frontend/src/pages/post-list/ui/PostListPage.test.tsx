@@ -13,8 +13,8 @@ function summary(slug: string, title: string, tags: string[] = []): PublishedPos
   return { slug, title, tags, firstPublishedAt: "2026-11-30T15:00:00Z", updatedAt: "2026-12-01T00:00:00Z" };
 }
 
-function renderPostList(url = "/") {
-  renderRoutes([{ path: "/", Component: PostListPage }], url);
+function renderPostList(url = "/posts") {
+  renderRoutes([{ path: "/posts", Component: PostListPage }], url);
 }
 
 test("公開中の記事を、公開日と一緒に一覧にする", async () => {
@@ -26,7 +26,7 @@ test("公開中の記事を、公開日と一緒に一覧にする", async () =>
   const link = await screen.findByRole("link", { name: "はじめての記事" });
   expect(link).toHaveAttribute("href", "/posts/first-post");
   expect(screen.getByText("2026-12-01")).toBeVisible();
-  expect(screen.getByRole("link", { name: "#java" })).toHaveAttribute("href", "/?tag=java");
+  expect(screen.getByRole("link", { name: "#java" })).toHaveAttribute("href", "/posts?tag=java");
   expect(screen.queryByRole("button", { name: "もっと見る" })).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 1, name: "記事の一覧" })).toBeInTheDocument();
 });
@@ -60,11 +60,11 @@ test("URL のタグで絞り込んで読み込む", async () => {
     }),
   );
 
-  renderPostList("/?tag=java");
+  renderPostList("/posts?tag=java");
 
   expect(await screen.findByRole("link", { name: "Java の記事" })).toBeVisible();
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("タグ #java の記事");
-  expect(screen.getByRole("link", { name: "すべての記事を見る" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: "すべての記事を見る" })).toHaveAttribute("href", "/posts");
 });
 
 test("記事がなければそう表示する", async () => {

@@ -8,7 +8,7 @@ export function PostDetailPage({ post }: { readonly post: PublishedPost }) {
   const updated = formatDate(post.updatedAt) > formatDate(post.firstPublishedAt);
   return (
     <article className={styles.article}>
-      <Link className={styles.back} to="/">
+      <Link className={styles.back} to="/posts">
         ← 記事の一覧
       </Link>
       <h1 className={styles.title}>{post.title}</h1>

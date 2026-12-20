@@ -41,7 +41,7 @@ function TagFilter({ tag }: { readonly tag: string }) {
       <h1 className={styles.filterHeading}>
         タグ <span className={styles.filterTag}>#{tag}</span> の記事
       </h1>
-      <Link className={styles.filterClear} to="/">
+      <Link className={styles.filterClear} to="/posts">
         すべての記事を見る
       </Link>
     </div>

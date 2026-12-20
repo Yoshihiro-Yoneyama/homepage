@@ -77,7 +77,7 @@ src/
   app/
     routes/        ルートのファイル。薄く保ち、pages の画面を呼ぶだけ
     root.tsx       ルーター、TanStack Query、テーマ
-  pages/           post-list、post-detail、profile、not-found、admin-login、admin-post-list、admin-post-new、admin-post-edit、admin-profile
+  pages/           home、post-list、post-detail、profile、not-found、admin-login、admin-post-list、admin-post-new、admin-post-edit、admin-profile
   widgets/         site-layout（公開ページの枠）、admin-layout（管理画面の枠とログアウト）
   features/        post-form（記事の入力フォーム、入力の規則）
   entities/        post（一覧と 1 件の読み込み、タグ）、admin-post（管理用の読み込み、状態、反映待ちの表示）、profile、session（ログインの確認）
@@ -102,7 +102,8 @@ src/
 
 | URL | 画面 | データの読み込み |
 |---|---|---|
-| `/` | 記事の一覧（`?tag=` でタグの絞り込み） | 画面の中で `useInfiniteQuery`。「もっと見る」で `nextCursor` を渡す |
+| `/` | ホーム | ― |
+| `/posts` | 記事の一覧（`?tag=` でタグの絞り込み） | 画面の中で `useInfiniteQuery`。「もっと見る」で `nextCursor` を渡す |
 | `/posts/:slug` | 記事の詳細 | `clientLoader` で `queryClient.ensureQueryData` |
 | `/profile` | 自己紹介 | `clientLoader` で `queryClient.ensureQueryData` |
 | それ以外 | ページが見つかりません | ― |
