@@ -1,2 +1,2 @@
-export { narrowScreen } from "./media";
+export { compactScreen, narrowScreen } from "./media";
 export { vars } from "./theme.css";

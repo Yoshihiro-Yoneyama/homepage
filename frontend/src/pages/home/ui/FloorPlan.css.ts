@@ -1,0 +1,106 @@
+import { globalStyle, style } from "@vanilla-extract/css";
+import { compactScreen, vars } from "@/shared/theme";
+import { planSize } from "../model/planSize";
+
+const planColor = {
+  axis: "#4c4c8c",
+  furniture: "#6b6ca8",
+  wall: "#e8e9f5",
+  roomText: "#c9cae6",
+} as const;
+
+// Room text grows and shrinks with the drawing, so it stays inside the walls at every width.
+// The sizes below are the ones it has when the plan is 1000px wide.
+const textReferenceWidth = 1000;
+
+function planText(px: number): string {
+  return `${(px * 100) / textReferenceWidth}cqw`;
+}
+
+export const plan = style({
+  position: "relative",
+  maxWidth: `${planSize.width}px`,
+  marginInline: "auto",
+  aspectRatio: `${planSize.width} / ${planSize.height}`,
+  containerType: "inline-size",
+  "@media": { [compactScreen]: { display: "none" } },
+});
+
+export const drawing = style({
+  position: "absolute",
+  inset: 0,
+  display: "block",
+  width: "100%",
+  height: "100%",
+  fontFamily: vars.font.code,
+});
+
+export const axis = style({ stroke: planColor.axis, strokeDasharray: "12 4 2 4" });
+
+export const annotation = style({ stroke: vars.color.muted });
+
+globalStyle(`${annotation} text`, { fill: vars.color.muted, stroke: "none", fontSize: "12px", textAnchor: "middle" });
+
+export const rug = style({ stroke: planColor.axis, strokeDasharray: "4 4" });
+
+export const tatakiDot = style({ fill: planColor.furniture });
+
+export const step = style({ stroke: vars.color.muted, strokeWidth: 2 });
+
+export const furniture = style({ stroke: planColor.furniture });
+
+export const lamp = style({ stroke: vars.color.heading });
+
+export const led = style({ fill: vars.color.accent });
+
+export const window = style({ stroke: vars.color.accent });
+
+export const door = style({ stroke: vars.color.heading, strokeWidth: 2 });
+
+export const doorSwing = style({ strokeWidth: 1, strokeDasharray: "3 3" });
+
+const wall = style({ stroke: planColor.wall, strokeLinecap: "square" });
+
+export const outerWall = style([wall, { strokeWidth: 10 }]);
+
+export const innerWall = style([wall, { strokeWidth: 6 }]);
+
+export const room = style({
+  position: "absolute",
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "flex-start",
+  gap: planText(6),
+  padding: `${planText(14)} ${planText(16)}`,
+  fontFamily: vars.font.code,
+  fontSize: planText(13),
+  lineHeight: 1.6,
+  color: vars.color.muted,
+  textDecoration: "none",
+});
+
+export const linkedRoom = style({
+  ":hover": { backgroundColor: `color-mix(in srgb, ${vars.color.accent} 10%, transparent)` },
+  ":focus-visible": { outlineOffset: "-3px" },
+});
+
+export const plate = style({ fontSize: planText(11), letterSpacing: "0.14em", color: vars.color.accent });
+
+export const title = style({
+  fontFamily: vars.font.body,
+  fontSize: planText(15),
+  fontWeight: 700,
+  color: vars.color.heading,
+});
+
+export const lead = style({ fontSize: planText(20), fontWeight: 700, color: vars.color.text });
+
+export const body = style({ color: planColor.roomText });
+
+export const hint = style({
+  color: vars.color.accent,
+  opacity: 0.75,
+  selectors: {
+    [`${linkedRoom}:hover &, ${linkedRoom}:focus-visible &`]: { opacity: 1, textDecoration: "underline" },
+  },
+});

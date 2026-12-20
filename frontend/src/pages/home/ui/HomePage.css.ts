@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { vars } from "@/shared/theme";
+import { compactScreen, vars } from "@/shared/theme";
 
 export const visuallyHidden = style({
   position: "absolute",
@@ -63,4 +63,9 @@ export const plate = style({
   fontFamily: vars.font.code,
   fontSize: "0.75rem",
   color: vars.color.accent,
+});
+
+export const compactOnly = style({
+  display: "none",
+  "@media": { [compactScreen]: { display: "block" } },
 });
