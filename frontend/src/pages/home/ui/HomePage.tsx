@@ -24,7 +24,7 @@ export function HomePage() {
       <nav className={listView ? undefined : styles.compactOnly} aria-label="部屋の一覧">
         <ul className={styles.roomList}>
           {listedRooms.map((room) => (
-            <li key={room.path}>
+            <li key={room.plate}>
               <Link className={styles.room} to={room.path}>
                 <span className={styles.plate}>{room.plate}</span> <span>{room.title}</span>
               </Link>

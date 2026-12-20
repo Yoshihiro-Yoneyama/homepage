@@ -12,9 +12,11 @@ export default [
   ]),
   layout("routes/site.tsx", [
     index("routes/home.tsx"),
+    route("work", "routes/work.tsx"),
     route("posts", "routes/posts.tsx"),
     route("posts/:slug", "routes/post.tsx"),
     route("profile", "routes/profile.tsx"),
+    route("contact", "routes/contact.tsx"),
     route("*", "routes/not-found.tsx"),
   ]),
 ] satisfies RouteConfig;

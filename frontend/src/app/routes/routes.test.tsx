@@ -5,12 +5,14 @@ import { createRoutesStub } from "react-router";
 import { afterEach, expect, test } from "vitest";
 import { queryClient } from "@/shared/api";
 import { apiServer } from "@/shared/testing";
+import * as contact from "./contact";
 import * as home from "./home";
 import * as notFound from "./not-found";
 import * as post from "./post";
 import * as posts from "./posts";
 import * as profile from "./profile";
 import * as site from "./site";
+import * as work from "./work";
 
 afterEach(() => queryClient.clear());
 
@@ -29,6 +31,8 @@ function renderSite(url: string) {
           loader: (args) => post.clientLoader(args as Parameters<typeof post.clientLoader>[0]),
         },
         { path: "/profile", Component: profile.default, loader: profile.clientLoader, handle: profile.handle },
+        { path: "/work", Component: work.default, handle: work.handle },
+        { path: "/contact", Component: contact.default, handle: contact.handle },
         { path: "*", Component: notFound.default },
       ],
     },
@@ -120,6 +124,8 @@ test.each([
   ["/posts", "Blog 書庫"],
   ["/posts/first-post", "Blog 書庫"],
   ["/profile", "Profile 書斎"],
+  ["/work", "Work 工房"],
+  ["/contact", "Contact 郵便受け"],
   ["/", "Home 1F PLAN"],
 ])("%s では、ナビの %s を今いる場所として示す", async (url, tab) => {
   serveFirstPost();
@@ -148,6 +154,40 @@ test("記事では、パンくずに 1F PLAN、書庫、記事のタイトルを
   expect(breadcrumb.getByRole("link", { name: "書庫 — Blog" })).toHaveAttribute("href", "/posts");
   expect(breadcrumb.getAllByRole("link")).toHaveLength(2);
   expect(breadcrumb.getByText("はじめての記事")).toHaveAttribute("aria-current", "page");
+});
+
+test("ナビには、Home、Work、Profile、Blog、Contact の順に部屋を並べる", async () => {
+  renderSite("/no/such/page");
+
+  await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" });
+  const tabs = within(screen.getByRole("navigation", { name: "サイト" })).getAllByRole("link");
+  expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("href")])).toEqual([
+    ["Home 1F PLAN", "/"],
+    ["Work 工房", "/work"],
+    ["Profile 書斎", "/profile"],
+    ["Blog 書庫", "/posts"],
+    ["Contact 郵便受け", "/contact"],
+  ]);
+});
+
+test.each([
+  ["/work", "工房 — このサイトの構成", "工房 — Work"],
+  ["/contact", "郵便受け — Contact", "郵便受け — Contact"],
+])("%s では、パンくずに 1F PLAN と部屋の名前を並べる", async (url, heading, room) => {
+  apiServer.use(
+    http.get("*/api/profile", () =>
+      HttpResponse.json({ title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" }, { status: 404 }),
+    ),
+  );
+
+  renderSite(url);
+
+  expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeVisible();
+  expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN", room]);
+  expect(within(screen.getByRole("navigation", { name: "現在地" })).getByText(room)).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
 test("ホームでは、パンくずは今いる 1F PLAN だけになる", async () => {
