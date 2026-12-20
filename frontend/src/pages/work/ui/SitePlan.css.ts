@@ -1,5 +1,5 @@
 import { globalStyle, keyframes, style } from "@vanilla-extract/css";
-import { motionAllowed, vars } from "@/shared/theme";
+import { compactScreen, motionAllowed, vars } from "@/shared/theme";
 import { sitePlanSize } from "../model/sitePlan";
 
 // Colours used only by the drawing, as in the home page's floor plan.
@@ -11,7 +11,20 @@ const drawingColor = {
 
 const drawWall = keyframes({ from: { strokeDashoffset: 1600 }, to: { strokeDashoffset: 0 } });
 
-export const figure = style({ margin: 0 });
+// Below this width the drawing's own text (11 to 16 units in a 1000-unit drawing) gets too small to read,
+// so on narrow screens the drawing keeps this width and the figure scrolls sideways instead.
+const narrowestReadableWidth = "880px";
+
+export const figure = style({
+  margin: 0,
+  "@media": {
+    [compactScreen]: {
+      overflowX: "auto",
+      // A scroller clips vertically too, so leave room for the tips of the markers near the top edge.
+      paddingTop: "24px",
+    },
+  },
+});
 
 export const plan = style({
   position: "relative",
@@ -19,6 +32,7 @@ export const plan = style({
   marginInline: "auto",
   aspectRatio: `${sitePlanSize.width} / ${sitePlanSize.height}`,
   containerType: "inline-size",
+  "@media": { [compactScreen]: { minWidth: narrowestReadableWidth } },
 });
 
 export const drawing = style({
