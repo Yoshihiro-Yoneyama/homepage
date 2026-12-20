@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { vars } from "@/shared/theme";
+import { compactScreen, vars } from "@/shared/theme";
 
 export const visuallyHidden = style({
   position: "absolute",
@@ -29,17 +29,33 @@ export const tagline = style({
   color: vars.color.muted,
 });
 
-export const primaryLink = style({
+export const actions = style({ display: "flex", flexWrap: "wrap", gap: "8px" });
+
+const action = style({
   display: "inline-flex",
   alignItems: "center",
   minHeight: "44px",
   padding: "0 18px",
   borderRadius: "6px",
+  font: "inherit",
   fontWeight: 700,
-  color: vars.color.background,
-  backgroundColor: vars.color.heading,
-  textDecoration: "none",
 });
+
+export const primaryLink = style([
+  action,
+  { color: vars.color.background, backgroundColor: vars.color.heading, textDecoration: "none" },
+]);
+
+export const viewToggle = style([
+  action,
+  {
+    border: `1px solid ${vars.color.accent}`,
+    color: vars.color.accent,
+    backgroundColor: "transparent",
+    cursor: "pointer",
+    "@media": { [compactScreen]: { display: "none" } },
+  },
+]);
 
 export const roomList = style({
   margin: 0,
@@ -63,4 +79,9 @@ export const plate = style({
   fontFamily: vars.font.code,
   fontSize: "0.75rem",
   color: vars.color.accent,
+});
+
+export const compactOnly = style({
+  display: "none",
+  "@media": { [compactScreen]: { display: "block" } },
 });
