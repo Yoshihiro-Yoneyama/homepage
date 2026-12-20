@@ -9,6 +9,7 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import { queryClient } from "@/shared/api";
 import { SITE_NAME } from "@/shared/config";
 import type { Route } from "./+types/root";
+import { fallback } from "./styles/fallback.css";
 import "./styles/global.css";
 
 export function meta(_: Route.MetaArgs) {
@@ -43,7 +44,7 @@ export default function App() {
 }
 
 export function HydrateFallback() {
-  return <p>読み込んでいます</p>;
+  return <p className={fallback}>読み込んでいます</p>;
 }
 
 export function ErrorBoundary(_: Route.ErrorBoundaryProps) {
