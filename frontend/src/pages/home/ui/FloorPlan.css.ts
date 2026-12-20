@@ -1,6 +1,7 @@
 import { globalStyle, keyframes, style } from "@vanilla-extract/css";
 import { compactScreen, motionAllowed, vars } from "@/shared/theme";
 import { planSize } from "../model/planSize";
+import { zoomTransitionMs } from "../model/zoom";
 
 const planWidthForTextSizes = 1000;
 
@@ -33,7 +34,7 @@ export const plan = style({
 export const zooming = style({
   transform: "scale(2.6)",
   opacity: 0,
-  transition: "transform 0.45s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.45s ease",
+  transition: `transform ${zoomTransitionMs}ms cubic-bezier(0.7, 0, 0.2, 1), opacity ${zoomTransitionMs}ms ease`,
 });
 
 export const legend = style({

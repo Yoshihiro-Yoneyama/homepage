@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { renderRoutes } from "@/shared/testing";
+import { navigateBeforeZoomEndsMs } from "../model/zoom";
 import { HomePage } from "./HomePage";
 
 test("最新の記事を読むから記事の一覧へ移れる", () => {
@@ -128,7 +129,7 @@ test("動きを許す設定では、平面図の部屋を押すと図面がそ�
   expect(screen.queryByRole("heading", { name: "Blog のページ" })).not.toBeInTheDocument();
 
   fireEvent.click(plan().getByRole("link", { name: /書斎 — Profile/ }));
-  await act(() => vi.advanceTimersByTimeAsync(420));
+  await act(() => vi.advanceTimersByTimeAsync(navigateBeforeZoomEndsMs));
 
   expect(screen.getByRole("heading", { name: "Blog のページ" })).toBeVisible();
 });
@@ -141,7 +142,7 @@ test.each([{ ctrlKey: true }, { metaKey: true }])(
     renderHomeWithRooms();
 
     fireEvent.click(plan().getByRole("link", { name: /書斎 — Profile/ }), modifier);
-    await act(() => vi.advanceTimersByTimeAsync(420));
+    await act(() => vi.advanceTimersByTimeAsync(navigateBeforeZoomEndsMs));
 
     expect(screen.getByRole("region", { name: "平面図" })).not.toHaveAttribute("aria-busy");
     expect(screen.queryByRole("heading", { name: "Profile のページ" })).not.toBeInTheDocument();

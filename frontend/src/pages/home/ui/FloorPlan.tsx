@@ -4,12 +4,11 @@ import { boxCentre, boxPlacement } from "@/shared/lib";
 import { motionAllowed } from "@/shared/theme";
 import { type PlanRoom, planRooms } from "../model/planRooms";
 import { planSize } from "../model/planSize";
+import { navigateBeforeZoomEndsMs } from "../model/zoom";
 import * as styles from "./FloorPlan.css";
 import { FloorPlanDrawing } from "./FloorPlanDrawing";
 
 type Zoom = { readonly path: string; readonly transformOrigin: string } | null;
-
-const zoomMs = 420;
 
 export function FloorPlan() {
   const navigate = useNavigate();
@@ -19,7 +18,7 @@ export function FloorPlan() {
     if (zoom === null) {
       return;
     }
-    const timer = setTimeout(() => navigate(zoom.path), zoomMs);
+    const timer = setTimeout(() => navigate(zoom.path), navigateBeforeZoomEndsMs);
     return () => clearTimeout(timer);
   }, [zoom, navigate]);
 
