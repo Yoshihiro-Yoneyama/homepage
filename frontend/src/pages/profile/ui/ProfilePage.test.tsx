@@ -61,6 +61,20 @@ test("技術スタックを、分野と使う技術の表にする", () => {
   ]);
 });
 
+test("役割も説明もない経歴は、期間と組織だけを表示する", () => {
+  renderProfile({
+    ...profile,
+    career: [{ start: "2016-04", end: "2018-03", organization: "空欄研究室", role: "", description: "" }],
+  });
+
+  const entry = within(screen.getByRole("region", { name: "CAREER" })).getByRole("listitem");
+  expect(
+    within(entry)
+      .getAllByRole("paragraph")
+      .map((paragraph) => paragraph.textContent),
+  ).toEqual(["空欄研究室"]);
+});
+
 test("https 以外のリンクは表示しない", () => {
   renderProfile(profile);
 
