@@ -1,17 +1,13 @@
-import { Link } from "react-router";
 import { type PublishedPost, TagList } from "@/entities/post";
 import { formatDate } from "@/shared/lib";
 import { Markdown } from "@/shared/ui";
+import { Sheet } from "@/widgets/site-layout";
 import * as styles from "./PostDetailPage.css";
 
 export function PostDetailPage({ post }: { readonly post: PublishedPost }) {
   const updated = formatDate(post.updatedAt) > formatDate(post.firstPublishedAt);
   return (
-    <article className={styles.article}>
-      <Link className={styles.back} to="/posts">
-        ← 記事の一覧
-      </Link>
-      <h1 className={styles.title}>{post.title}</h1>
+    <Sheet label={`${post.slug} — DETAIL`} back={{ to: "/posts", label: "書庫に戻る" }} title={post.title}>
       <div className={styles.meta}>
         <span>
           <time className={styles.time} dateTime={post.firstPublishedAt}>
@@ -27,9 +23,15 @@ export function PostDetailPage({ post }: { readonly post: PublishedPost }) {
             更新
           </span>
         )}
-        <TagList tags={post.tags} />
+        {post.tags.length > 0 && (
+          <div>
+            <TagList tags={post.tags} />
+          </div>
+        )}
       </div>
-      <Markdown source={post.body} />
-    </article>
+      <div className={styles.body}>
+        <Markdown source={post.body} />
+      </div>
+    </Sheet>
   );
 }

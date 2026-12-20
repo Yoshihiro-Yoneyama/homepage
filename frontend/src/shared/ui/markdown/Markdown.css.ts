@@ -15,26 +15,21 @@ export const blockedImage = style({
 });
 
 export const prose = style({
-  fontSize: "1.0625rem",
-  lineHeight: 1.95,
+  fontSize: "1rem",
+  lineHeight: 2,
   overflowWrap: "anywhere",
 });
 
-globalStyle(`${prose} p`, { margin: "0 0 1.4em" });
-globalStyle(`${prose} h2`, { fontSize: "1.375rem", lineHeight: 1.6, margin: "2.2em 0 0.8em" });
-globalStyle(`${prose} h2::before`, {
-  content: '"## "',
-  fontFamily: vars.font.code,
-  color: vars.color.accent,
-  opacity: 0.8,
+globalStyle(`${prose} > :last-child`, { marginBottom: 0 });
+globalStyle(`${prose} p`, { margin: "0 0 1.25em" });
+globalStyle(`${prose} h2`, {
+  fontSize: "1.3125rem",
+  lineHeight: 1.6,
+  margin: "2.25rem 0 0.75rem",
+  paddingBottom: "6px",
+  borderBottom: `1px solid ${vars.color.line}`,
 });
-globalStyle(`${prose} h3`, { fontSize: "1.1875rem", lineHeight: 1.6, margin: "1.8em 0 0.6em" });
-globalStyle(`${prose} h3::before`, {
-  content: '"### "',
-  fontFamily: vars.font.code,
-  color: vars.color.accent,
-  opacity: 0.8,
-});
+globalStyle(`${prose} h3`, { fontSize: "1.125rem", lineHeight: 1.6, margin: "1.75rem 0 0.5rem" });
 globalStyle(`${prose} a`, { color: vars.color.accent, textUnderlineOffset: "4px" });
 globalStyle(`${prose} :not(pre) > code`, {
   fontFamily: vars.font.code,
@@ -44,15 +39,14 @@ globalStyle(`${prose} :not(pre) > code`, {
   padding: "2px 6px",
 });
 globalStyle(`${prose} pre`, {
-  margin: "0 0 1.6em",
-  padding: vars.space.medium,
+  margin: "0 0 1.5em",
+  padding: "18px 22px",
   overflowX: "auto",
   backgroundColor: vars.color.codeBackground,
   border: `1px solid ${vars.color.line}`,
-  borderRadius: "8px",
   fontFamily: vars.font.code,
   fontSize: "0.875rem",
-  lineHeight: 1.75,
+  lineHeight: 1.7,
   tabSize: 2,
 });
 globalStyle(`${prose} pre code`, { fontFamily: "inherit" });

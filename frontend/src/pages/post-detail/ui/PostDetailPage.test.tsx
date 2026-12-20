@@ -47,3 +47,11 @@ test("公開した後の日に更新していれば更新日を表示する", ()
 
   expect(screen.getByText("2026-12-05").closest("span")).toHaveTextContent("2026-12-05 更新");
 });
+
+test("記事の図面には、書庫に戻るリンクと slug の図面番号が付く", () => {
+  renderPost(post);
+
+  expect(screen.getByRole("link", { name: "書庫に戻る" })).toHaveAttribute("href", "/posts");
+  expect(screen.getByText("first-post — DETAIL")).toBeVisible();
+  expect(screen.queryByRole("link", { name: /前の記事|次の記事/ })).not.toBeInTheDocument();
+});
