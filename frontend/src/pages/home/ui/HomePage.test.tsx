@@ -44,12 +44,12 @@ test.each(["玄関 — About", "工房 — Work", "機械室 — Server", "郵�
 test("一覧で見るを押すと、平面図の代わりに部屋の一覧を出し、平面図で見るで平面図に戻る", async () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  expect(screen.getByRole("button", { name: "一覧で見る" })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("button", { name: "一覧で見る" })).toBeVisible();
   expect(screen.getByText(/^凡例:/)).toBeVisible();
 
   await userEvent.click(screen.getByRole("button", { name: "一覧で見る" }));
 
-  expect(screen.getByRole("button", { name: "平面図で見る" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "平面図で見る" })).toBeVisible();
   expect(screen.queryByRole("region", { name: "平面図" })).not.toBeInTheDocument();
   expect(screen.queryByText(/^凡例:/)).not.toBeInTheDocument();
   const rooms = within(screen.getByRole("navigation", { name: "部屋の一覧" }));
@@ -57,6 +57,6 @@ test("一覧で見るを押すと、平面図の代わりに部屋の一覧を�
 
   await userEvent.click(screen.getByRole("button", { name: "平面図で見る" }));
 
-  expect(screen.getByRole("button", { name: "一覧で見る" })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("button", { name: "一覧で見る" })).toBeVisible();
   expect(plan().getAllByRole("link")).toHaveLength(2);
 });

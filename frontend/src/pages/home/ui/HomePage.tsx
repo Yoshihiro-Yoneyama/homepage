@@ -15,12 +15,7 @@ export function HomePage() {
           <Link className={styles.primaryLink} to="/posts">
             最新の記事を読む
           </Link>
-          <button
-            type="button"
-            className={styles.viewToggle}
-            aria-pressed={listView}
-            onClick={() => setListView((current) => !current)}
-          >
+          <button type="button" className={styles.viewToggle} onClick={() => setListView((current) => !current)}>
             {listView ? "平面図で見る" : "一覧で見る"}
           </button>
         </div>
