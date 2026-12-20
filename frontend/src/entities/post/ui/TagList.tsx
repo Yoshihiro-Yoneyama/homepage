@@ -9,7 +9,7 @@ export function TagList({ tags }: { readonly tags: readonly string[] }) {
     <ul className={styles.list} aria-label="タグ">
       {tags.map((tag) => (
         <li key={tag}>
-          <Link className={styles.link} to={{ pathname: "/", search: `?${new URLSearchParams({ tag })}` }}>
+          <Link className={styles.link} to={{ pathname: "/posts", search: `?${new URLSearchParams({ tag })}` }}>
             #{tag}
           </Link>
         </li>

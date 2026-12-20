@@ -11,7 +11,8 @@ export default [
     ]),
   ]),
   layout("routes/site.tsx", [
-    index("routes/posts.tsx"),
+    index("routes/home.tsx"),
+    route("posts", "routes/posts.tsx"),
     route("posts/:slug", "routes/post.tsx"),
     route("profile", "routes/profile.tsx"),
     route("*", "routes/not-found.tsx"),

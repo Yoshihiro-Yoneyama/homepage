@@ -66,7 +66,7 @@ npm test        # Vitest
 | `entities` | 業務の対象 | 記事、プロフィール、管理者のセッション | リードモデルとクエリ |
 | `shared` | 業務を知らない土台 | API の呼び出し、Problem Details の読み取り、ボタン、デザインのトークン | lib |
 
-- **使う層は、必要になってから追加します**：使わない層は作りません。`widgets` にはヘッダーとページの枠を、`features` には記事の新規作成と編集の 2 画面で使う入力フォーム（`features/post-form`）を置きます。ヘッダーはサイトの名前と「記事」「自己紹介」のナビというこのサイト固有の内容を持つので、業務を知らない `shared` には置きません。管理画面のヘッダー（`widgets/admin-layout`）は、ログアウトの操作も持ちます。`app` は組み立てだけを担う層なので、画面の部品は置きません（Steiger の `no-ui-in-app` で検査されます）
+- **使う層は、必要になってから追加します**：使わない層は作りません。`widgets` にはヘッダーとページの枠を、`features` には記事の新規作成と編集の 2 画面で使う入力フォーム（`features/post-form`）を置きます。ヘッダーはサイトの名前と部屋（Home、Profile、Blog）のナビというこのサイト固有の内容を持つので、業務を知らない `shared` には置きません。管理画面のヘッダー（`widgets/admin-layout`）は、ログアウトの操作も持ちます。`app` は組み立てだけを担う層なので、画面の部品は置きません（Steiger の `no-ui-in-app` で検査されます）
 - **1 か所でしか使わない部品は、使う側に置きます**：Steiger の `insignificant-slice` は、1 か所からしか使われないスライスを、使う側にまとめるよう求めます。そのため、ログインのフォームはログイン画面（`pages/admin-login`）に、ログアウトのボタンは管理画面のヘッダーに置いています。2 か所以上で使うようになったら、`features` に移します
 - **迷ったら `pages` に置きます**：2 つ以上の画面で使うようになったら、そのときに下の層へ移します。最初から完璧に分けようとしません
 - **スライスは入口（`index.ts`）からだけ使います**：`entities/post` の外からは、`entities/post/index.ts` が公開したものだけを使います
@@ -77,7 +77,7 @@ src/
   app/
     routes/        ルートのファイル。薄く保ち、pages の画面を呼ぶだけ
     root.tsx       ルーター、TanStack Query、テーマ
-  pages/           post-list、post-detail、profile、not-found、admin-login、admin-post-list、admin-post-new、admin-post-edit、admin-profile
+  pages/           home、post-list、post-detail、profile、not-found、admin-login、admin-post-list、admin-post-new、admin-post-edit、admin-profile
   widgets/         site-layout（公開ページの枠）、admin-layout（管理画面の枠とログアウト）
   features/        post-form（記事の入力フォーム、入力の規則）
   entities/        post（一覧と 1 件の読み込み、タグ）、admin-post（管理用の読み込み、状態、反映待ちの表示）、profile、session（ログインの確認）
@@ -102,12 +102,14 @@ src/
 
 | URL | 画面 | データの読み込み |
 |---|---|---|
-| `/` | 記事の一覧（`?tag=` でタグの絞り込み） | 画面の中で `useInfiniteQuery`。「もっと見る」で `nextCursor` を渡す |
+| `/` | ホーム（部屋の一覧） | ― |
+| `/posts` | 記事の一覧（`?tag=` でタグの絞り込み） | 画面の中で `useInfiniteQuery`。「もっと見る」で `nextCursor` を渡す |
 | `/posts/:slug` | 記事の詳細 | `clientLoader` で `queryClient.ensureQueryData` |
 | `/profile` | 自己紹介 | `clientLoader` で `queryClient.ensureQueryData` |
 | それ以外 | ページが見つかりません | ― |
 
 - **すべての画面を `routes/site.tsx` の枠に入れます**：ヘッダーと `<main>` を持ち、`ErrorBoundary` もここに置きます。エラーのときもヘッダーが残り、ほかのページへ移れます
+- **ナビとパンくずは、部屋の表から作ります**：サイトを家の間取りに見立て、公開ページを部屋に分けます。部屋の URL と名前は `widgets/site-layout/model/sections.ts` の 1 か所にまとめ、ルートのファイルは `handle` で、どの部屋のページかを宣言します（`export const handle = { section: "library" } satisfies SiteHandle`）。枠は `useMatches()` のいちばん深い宣言から、ナビで今いる部屋と、パンくず（`1F PLAN › 書庫 — Blog › 記事のタイトル`）を決めます。記事の詳細は、読み込んだ記事のタイトルを `handle.crumb` でパンくずの最後に足します。部屋を増やすときは、表に 1 行足し、ルートに `handle` を書くだけです。どの部屋にも当たらない URL では、パンくずは `1F PLAN` だけにします
 - **見つからない記事は 404 として扱います**：`POST_NOT_FOUND` を受けたら `clientLoader` が `data(null, { status: 404 })` を投げ、枠の `ErrorBoundary` が「ページが見つかりません」を表示します。ほかの失敗では「見つからない」とは言わず、表示できなかったことだけを伝えます
 - **自己紹介がまだないことは、エラーにしません**：`PROFILE_NOT_FOUND` なら「自己紹介はまだありません」と表示します
 - **一覧は画面の中で読み込みます**：「もっと見る」で読み足した分は、`clientLoader` の戻り値ではなく TanStack Query のキャッシュに積むためです
@@ -183,6 +185,7 @@ src/
 いつも紺の背景で、明るい配色は作りません。文字は白、記事のタイトルとフォーカスの枠は黄、リンクとタグはミントです。色の値はトークン（`shared/theme/theme.css.ts`）にまとめます。
 
 - 紺の上のコントラスト比は、白が 12.8、黄が 8.7、ミントが 8.9 です
+- 公開ページの背景は、図面の方眼紙のような 20px の格子です（色は `grid` のトークン）。格子は公開ページの枠（`SiteLayout`）にだけ付け、管理画面は無地のままにします
 - 文字は、日本語と本文が Noto Sans JP、サイトの名前、日付、タグ、コードが JetBrains Mono です
 - 記事の本文は、中央に置いた幅 48em の列に、左揃えで並べます
 - 記事の一覧は、左に公開日、右に線でつないだタイトルを並べる、ログのような形です。幅が 560px 以下では日付をタイトルの上に置きます

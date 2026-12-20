@@ -18,7 +18,7 @@ export function NotFoundPage() {
         <h1 className={styles.heading}>ページが見つかりません</h1>
         <p className={styles.text}>このページは、削除されたか、URL が変わった可能性があります。</p>
         <Link className={styles.link} to="/">
-          記事の一覧へ戻る
+          ホームへ戻る
         </Link>
       </div>
     </div>

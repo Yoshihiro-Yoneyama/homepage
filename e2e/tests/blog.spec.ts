@@ -107,7 +107,7 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
   });
 
   await test.step("読者の一覧と記事に表示される", async () => {
-    await page.goto("/");
+    await page.goto("/posts");
     await reloadUntil(page, () => expect(page.getByRole("link", { name: title })).toBeVisible({ timeout: 1000 }));
     await page.getByRole("link", { name: title }).click();
     await expect(page).toHaveURL(`/posts/${slug}`);
@@ -132,7 +132,7 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
   await test.step("スマホの幅でも横にはみ出さず、入力欄を触っても拡大されない", async () => {
     const viewport = page.viewportSize();
     await page.setViewportSize({ width: 375, height: 812 });
-    for (const path of ["/", `/posts/${slug}`, "/profile", "/admin"]) {
+    for (const path of ["/", "/posts", `/posts/${slug}`, "/profile", "/admin"]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       await expectNoHorizontalScroll(page);
