@@ -2,12 +2,6 @@ import { globalStyle, keyframes, style } from "@vanilla-extract/css";
 import { compactScreen, hoverCapable, motionAllowed, vars } from "@/shared/theme";
 import { sitePlanSize } from "../model/sitePlan";
 
-const drawingColor = {
-  axis: "#4c4c8c",
-  furniture: "#6b6ca8",
-  wall: "#e8e9f5",
-} as const;
-
 const drawWall = keyframes({ from: { strokeDashoffset: 1600 }, to: { strokeDashoffset: 0 } });
 
 const narrowestReadableWidth = "880px";
@@ -40,13 +34,13 @@ export const drawing = style({
   fontFamily: vars.font.code,
 });
 
-export const axis = style({ stroke: drawingColor.axis, strokeDasharray: "12 4 2 4" });
+export const axis = style({ stroke: vars.color.drawing.axis, strokeDasharray: "12 4 2 4" });
 
 export const annotation = style({ stroke: vars.color.muted });
 
 globalStyle(`${annotation} text`, { fill: vars.color.muted, stroke: "none", fontSize: "11px", textAnchor: "middle" });
 
-export const furniture = style({ stroke: drawingColor.furniture });
+export const furniture = style({ stroke: vars.color.drawing.furniture });
 
 export const window = style({ stroke: vars.color.accent });
 
@@ -55,7 +49,7 @@ export const door = style({ stroke: vars.color.heading, strokeWidth: 2 });
 export const doorSwing = style({ strokeWidth: 1, strokeDasharray: "3 3" });
 
 const wall = style({
-  stroke: drawingColor.wall,
+  stroke: vars.color.drawing.wall,
   strokeLinecap: "square",
   "@media": {
     [motionAllowed]: { strokeDasharray: 1600, animation: `${drawWall} 2.6s cubic-bezier(0.6, 0, 0.2, 1)` },
