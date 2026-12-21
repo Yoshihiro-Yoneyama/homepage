@@ -21,9 +21,9 @@ test("ホームでは、パンくずは今いる 1F PLAN だけにする", () =>
 });
 
 test("部屋のページでは、1F PLAN のあとに今いる部屋を並べる", () => {
-  expect(siteLocationOf([matchOf("/work", { section: "workshop" })]).crumbs).toEqual([
+  expect(siteLocationOf([matchOf("/work", { section: "atelier" })]).crumbs).toEqual([
     { label: "1F PLAN", path: "/", current: false },
-    { label: "工房 — Work", path: "/work", current: true },
+    { label: "アトリエ — Works", path: "/work", current: true },
   ]);
 });
 

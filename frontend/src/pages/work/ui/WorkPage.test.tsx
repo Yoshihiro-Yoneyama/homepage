@@ -16,12 +16,12 @@ function explanationOf(button: HTMLElement) {
   return document.getElementById(button.getAttribute("aria-controls") ?? "");
 }
 
-test("工房の図面に、見出しと 1F PLAN への戻り道を出す", () => {
+test("アトリエの図面に、見出しと 1F PLAN への戻り道を出す", () => {
   renderWork();
 
-  expect(screen.getByRole("heading", { level: 1, name: "工房 — このサイトの構成" })).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1, name: "アトリエ — このサイトの構成" })).toBeVisible();
   expect(screen.getByRole("link", { name: "1F PLAN に戻る" })).toHaveAttribute("href", "/");
-  expect(screen.getByText("SHEET A-101 — WORKSHOP / このサイトの平面図")).toBeVisible();
+  expect(screen.getByText("SHEET A-101 — ATELIER / このサイトの平面図")).toBeVisible();
 });
 
 test("GitHub のコードを別のタブで開くリンクを出す", () => {

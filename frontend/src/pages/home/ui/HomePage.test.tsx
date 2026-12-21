@@ -13,11 +13,11 @@ test("最新の記事を読むから記事の一覧へ移れる", () => {
 });
 
 const linkedRooms = [
-  ["02 WORKSHOP", "工房 — Work", "/work"],
-  ["03 STUDY", "書斎 — Profile", "/profile"],
-  ["04 LIBRARY", "書庫 — Blog", "/posts"],
-  ["05 MACHINE", "機械室 — Server", "/work"],
-  ["06 POST", "郵便受け — Contact", "/contact"],
+  ["02 アトリエ", "Works", "/work"],
+  ["03 書斎", "Profile", "/profile"],
+  ["04 書庫", "Blog", "/posts"],
+  ["05 機械室", "Server", "/work"],
+  ["06 郵便受け", "Contact", "/contact"],
 ];
 
 test("ページのある部屋をすべて一覧にし、それぞれの部屋へ移れる", () => {
@@ -34,11 +34,11 @@ function plan() {
 }
 
 test.each([
-  ["工房 — Work", "→ 構成を見る", "/work"],
-  ["書斎 — Profile", "→ Profile を開く", "/profile"],
-  ["書庫 — Blog", "→ Blog を開く", "/posts"],
-  ["機械室 — Server", "→ 構成を見る", "/work"],
-  ["郵便受け — Contact", "→ Contact を開く", "/contact"],
+  ["アトリエ", "→ 構成を見る", "/work"],
+  ["書斎", "→ Profile を開く", "/profile"],
+  ["書庫", "→ Blog を開く", "/posts"],
+  ["機械室", "→ 構成を見る", "/work"],
+  ["郵便受け", "→ Contact を開く", "/contact"],
 ])("平面図の %s は、%s と添えて %s へのリンクになる", (title, hint, path) => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
@@ -50,7 +50,8 @@ test.each([
 test("平面図の玄関は、描くだけでリンクにしない", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  expect(plan().getByText("玄関 — About")).toBeVisible();
+  expect(plan().getByText("01 玄関")).toBeVisible();
+  expect(plan().getByText("About")).toBeVisible();
   expect(plan().queryByRole("link", { name: /玄関/ })).not.toBeInTheDocument();
   expect(plan().getAllByRole("link")).toHaveLength(linkedRooms.length);
 });
@@ -114,7 +115,7 @@ test.each([
   setUp();
   renderHomeWithRooms();
 
-  await userEvent.click(plan().getByRole("link", { name: /書斎 — Profile/ }));
+  await userEvent.click(plan().getByRole("link", { name: /書斎/ }));
 
   expect(screen.getByRole("heading", { name: "Profile のページ" })).toBeVisible();
 });
@@ -124,12 +125,12 @@ test("動きを許す設定では、平面図の部屋を押すと図面がそ�
   vi.useFakeTimers();
   renderHomeWithRooms();
 
-  fireEvent.click(plan().getByRole("link", { name: /書庫 — Blog/ }));
+  fireEvent.click(plan().getByRole("link", { name: /書庫/ }));
 
   expect(screen.getByRole("region", { name: "平面図" })).toHaveAttribute("aria-busy", "true");
   expect(screen.queryByRole("heading", { name: "Blog のページ" })).not.toBeInTheDocument();
 
-  fireEvent.click(plan().getByRole("link", { name: /書斎 — Profile/ }));
+  fireEvent.click(plan().getByRole("link", { name: /書斎/ }));
   await act(() => vi.advanceTimersByTimeAsync(navigateBeforeZoomEndsMs));
 
   expect(screen.getByRole("heading", { name: "Blog のページ" })).toBeVisible();
@@ -142,7 +143,7 @@ test.each([{ ctrlKey: true }, { metaKey: true }])(
     vi.useFakeTimers();
     renderHomeWithRooms();
 
-    fireEvent.click(plan().getByRole("link", { name: /書斎 — Profile/ }), modifier);
+    fireEvent.click(plan().getByRole("link", { name: /書斎/ }), modifier);
     await act(() => vi.advanceTimersByTimeAsync(navigateBeforeZoomEndsMs));
 
     expect(screen.getByRole("region", { name: "平面図" })).not.toHaveAttribute("aria-busy");
