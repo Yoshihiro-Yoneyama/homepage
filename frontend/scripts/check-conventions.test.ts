@@ -41,7 +41,7 @@ test("shared/theme の外の .css.ts にある色の値を、ファイルと行�
   const violations = findViolations([
     {
       path: "src/pages/a/ui/A.css.ts",
-      text: 'export const a = { color: "#4c4c8c" };\nexport const b = { fill: `rgb(1 2 3 / ${0.5})` };\n',
+      text: `export const a = { color: "#4c4c8c" };\nexport const b = { fill: \`rgb(1 2 3 / \${0.5})\` };\n`,
     },
   ]);
 
@@ -55,7 +55,7 @@ test("トークン、color-mix、透明、shared/theme の中、.css.ts でな�
   const violations = findViolations([
     {
       path: "src/pages/a/ui/A.css.ts",
-      text: 'const v = "var(--x)";\nexport const a = { background: `color-mix(in srgb, ${v} 85%, transparent)` };\n',
+      text: `const v = "var(--x)";\nexport const a = { background: \`color-mix(in srgb, \${v} 85%, transparent)\` };\n`,
     },
     { path: "src/shared/theme/theme.css.ts", text: 'export const t = { line: "#3f408a" };\n' },
     { path: "src/pages/a/ui/A.test.tsx", text: 'export const tag = "#ddd";\n' },
