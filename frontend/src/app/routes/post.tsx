@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import { type PublishedPost, publishedPostQuery } from "@/entities/post";
+import { type PublishedPost, postTitleOf, publishedPostQuery } from "@/entities/post";
 import { PostDetailPage } from "@/pages/post-detail";
 import { hasProblemCode, queryClient } from "@/shared/api";
 import { SITE_NAME } from "@/shared/config";
@@ -8,7 +8,7 @@ import type { Route } from "./+types/post";
 
 export const handle = {
   section: "library",
-  crumb: (loaderData) => (loaderData as PublishedPost | undefined)?.title,
+  crumb: postTitleOf,
 } satisfies SiteHandle;
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {

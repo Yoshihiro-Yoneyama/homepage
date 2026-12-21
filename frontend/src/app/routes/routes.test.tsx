@@ -54,7 +54,7 @@ function serveFirstPost() {
         tags: [],
         firstPublishedAt: "2026-12-01T00:00:00Z",
         updatedAt: "2026-12-01T00:00:00Z",
-      }),
+      } satisfies components["schemas"]["PublishedPostResponse"]),
     ),
   );
 }
@@ -80,7 +80,10 @@ test("記事を slug で読み込んで表示する", async () => {
 test("公開されていない記事は、ヘッダーの下にページが見つからないと表示する", async () => {
   apiServer.use(
     http.get("*/api/posts/:slug", () =>
-      HttpResponse.json({ title: "Not Found", status: 404, code: "POST_NOT_FOUND" }, { status: 404 }),
+      HttpResponse.json(
+        { title: "Not Found", status: 404, code: "POST_NOT_FOUND" } satisfies components["schemas"]["Problem"],
+        { status: 404 },
+      ),
     ),
   );
 
@@ -93,7 +96,14 @@ test("公開されていない記事は、ヘッダーの下にページが見�
 test("記事を読み込めなければ、2 回やり直したあとで、見つからないとは言わずに知らせる", async () => {
   apiServer.use(
     http.get("*/api/posts/:slug", () =>
-      HttpResponse.json({ title: "Internal Server Error", status: 500, code: "INTERNAL_ERROR" }, { status: 500 }),
+      HttpResponse.json(
+        {
+          title: "Internal Server Error",
+          status: 500,
+          code: "INTERNAL_ERROR",
+        } satisfies components["schemas"]["Problem"],
+        { status: 500 },
+      ),
     ),
   );
 
@@ -105,7 +115,10 @@ test("記事を読み込めなければ、2 回やり直したあとで、見つ
 test("自己紹介がまだなければ、エラーにせずにそう表示する", async () => {
   apiServer.use(
     http.get("*/api/profile", () =>
-      HttpResponse.json({ title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" }, { status: 404 }),
+      HttpResponse.json(
+        { title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" } satisfies components["schemas"]["Problem"],
+        { status: 404 },
+      ),
     ),
   );
 
@@ -150,7 +163,10 @@ test("郵便受けには、自己紹介のリンクのうち https のものだ�
 test("自己紹介がまだなければ、郵便受けは連絡先がまだないと表示する", async () => {
   apiServer.use(
     http.get("*/api/profile", () =>
-      HttpResponse.json({ title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" }, { status: 404 }),
+      HttpResponse.json(
+        { title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" } satisfies components["schemas"]["Problem"],
+        { status: 404 },
+      ),
     ),
   );
 
@@ -177,9 +193,14 @@ test.each([
 ])("%s では、ナビの %s を今いる場所として示す", async (url, tab) => {
   serveFirstPost();
   apiServer.use(
-    http.get("*/api/posts", () => HttpResponse.json({ posts: [], nextCursor: null })),
+    http.get("*/api/posts", () =>
+      HttpResponse.json({ posts: [], nextCursor: null } satisfies components["schemas"]["PublishedPostListResponse"]),
+    ),
     http.get("*/api/profile", () =>
-      HttpResponse.json({ title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" }, { status: 404 }),
+      HttpResponse.json(
+        { title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" } satisfies components["schemas"]["Problem"],
+        { status: 404 },
+      ),
     ),
   );
 
@@ -223,7 +244,10 @@ test.each([
 ])("%s では、パンくずに 1F PLAN と部屋の名前を並べる", async (url, heading, room) => {
   apiServer.use(
     http.get("*/api/profile", () =>
-      HttpResponse.json({ title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" }, { status: 404 }),
+      HttpResponse.json(
+        { title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" } satisfies components["schemas"]["Problem"],
+        { status: 404 },
+      ),
     ),
   );
 

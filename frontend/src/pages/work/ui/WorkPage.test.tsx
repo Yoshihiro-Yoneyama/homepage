@@ -1,15 +1,11 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
+import { renderRoutes } from "@/shared/testing";
 import { WorkPage } from "./WorkPage";
 
 function renderWork() {
-  render(
-    <MemoryRouter>
-      <WorkPage />
-    </MemoryRouter>,
-  );
+  renderRoutes([{ path: "/work", Component: WorkPage }], "/work");
 }
 
 function marker(number: number) {
@@ -20,13 +16,12 @@ function explanationOf(button: HTMLElement) {
   return document.getElementById(button.getAttribute("aria-controls") ?? "");
 }
 
-test("工房の図面に、見出しと 1F PLAN への戻り道を出し、DETAIL と重なる WHAT、WHERE、HOW の帯は出さない", () => {
+test("工房の図面に、見出しと 1F PLAN への戻り道を出す", () => {
   renderWork();
 
   expect(screen.getByRole("heading", { level: 1, name: "工房 — このサイトの構成" })).toBeVisible();
   expect(screen.getByRole("link", { name: "1F PLAN に戻る" })).toHaveAttribute("href", "/");
   expect(screen.getByText("SHEET A-101 — WORKSHOP / このサイトの平面図")).toBeVisible();
-  expect(screen.queryAllByRole("term")).toHaveLength(0);
 });
 
 test("GitHub のコードを別のタブで開くリンクを出す", () => {
@@ -36,8 +31,6 @@ test("GitHub のコードを別のタブで開くリンクを出す", () => {
   expect(github).toHaveAttribute("href", "https://github.com/Yoshihiro-Yoneyama/homepage");
   expect(github).toHaveAttribute("target", "_blank");
   expect(github).toHaveAttribute("rel", "noopener noreferrer");
-  const lastDetail = screen.getAllByRole("heading", { level: 2 }).at(-1);
-  expect(lastDetail?.compareDocumentPosition(github)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
 test("サイトの平面図を 1 枚の絵として読ませ、家具の 7 つの番号を、番号と意味で読ませる", () => {

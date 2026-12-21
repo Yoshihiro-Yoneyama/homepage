@@ -1,15 +1,11 @@
 import { httpsLinksOf, type Profile } from "@/entities/profile";
-import { Sheet } from "@/widgets/site-layout";
+import { roomHeading, Sheet } from "@/widgets/site-layout";
 import * as styles from "./ContactPage.css";
 
 export function ContactPage({ profile }: { readonly profile: Profile | null }) {
   const links = httpsLinksOf(profile);
   return (
-    <Sheet
-      label="SHEET A-104 — POST / お問い合わせ"
-      back={{ to: "/", label: "1F PLAN に戻る" }}
-      title="郵便受け — Contact"
-    >
+    <Sheet label="SHEET A-104 — POST / お問い合わせ" back="home" title={roomHeading("contact", "Contact")}>
       <div className={styles.column}>
         <p className={styles.lead}>お仕事のご相談は、下の連絡先からどうぞ。</p>
         {links.length === 0 ? (

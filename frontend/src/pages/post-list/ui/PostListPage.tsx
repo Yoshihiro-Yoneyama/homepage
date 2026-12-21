@@ -1,7 +1,8 @@
 import { Link, useSearchParams } from "react-router";
 import { type PublishedPostSummary, usePublishedPosts } from "@/entities/post";
 import { formatDate } from "@/shared/lib";
-import { Sheet } from "@/widgets/site-layout";
+import { visuallyHidden } from "@/shared/ui";
+import { roomHeading, Sheet, sectionOf } from "@/widgets/site-layout";
 import { type TagChip, tagChipsOf } from "../model/tagChips";
 import * as styles from "./PostListPage.css";
 
@@ -12,11 +13,7 @@ export function PostListPage() {
   const loaded = posts.data?.pages.flatMap((page) => page.posts) ?? [];
 
   return (
-    <Sheet
-      label="SHEET A-103 — LIBRARY / 図面リスト"
-      back={{ to: "/", label: "1F PLAN に戻る" }}
-      title="書庫 — 記事の一覧"
-    >
+    <Sheet label="SHEET A-103 — LIBRARY / 図面リスト" back="home" title={roomHeading("library", "記事の一覧")}>
       <TagChips chips={tagChipsOf(loaded, tag)} />
       {posts.isPending ? (
         <p className={styles.status}>読み込んでいます</p>
@@ -42,6 +39,8 @@ export function PostListPage() {
   );
 }
 
+const library = sectionOf("library");
+
 function TagChips({ chips }: { readonly chips: readonly TagChip[] }) {
   return (
     <nav aria-label="タグで絞り込む">
@@ -50,7 +49,7 @@ function TagChips({ chips }: { readonly chips: readonly TagChip[] }) {
           <li key={chip.label}>
             <Link
               className={chip.current ? styles.chipCurrent : styles.chip}
-              to={chip.tag === undefined ? "/posts" : `/posts?${new URLSearchParams({ tag: chip.tag })}`}
+              to={chip.tag === undefined ? library.path : `${library.path}?${new URLSearchParams({ tag: chip.tag })}`}
               aria-current={chip.current ? "page" : undefined}
             >
               {chip.label}
@@ -77,14 +76,21 @@ function PostTable({ posts }: { readonly posts: readonly PublishedPostSummary[] 
       <ol className={styles.rows} aria-label="記事">
         {posts.map((post) => (
           <li key={post.slug} className={styles.row}>
-            <span className={styles.slug}>{post.slug}</span>
-            <Link className={styles.title} to={`/posts/${encodeURIComponent(post.slug)}`}>
+            <span className={styles.slug}>
+              <span className={visuallyHidden}>slug：</span>
+              {post.slug}
+            </span>
+            <Link className={styles.title} to={`${library.path}/${encodeURIComponent(post.slug)}`}>
               {post.title}
             </Link>
-            <time className={styles.date} dateTime={post.firstPublishedAt}>
-              {formatDate(post.firstPublishedAt)}
-            </time>
-            <span className={styles.tags}>{post.tags.map((tag) => `#${tag}`).join(" ")}</span>
+            <span className={styles.date}>
+              <span className={visuallyHidden}>公開日：</span>
+              <time dateTime={post.firstPublishedAt}>{formatDate(post.firstPublishedAt)}</time>
+            </span>
+            <span className={styles.tags}>
+              {post.tags.length > 0 && <span className={visuallyHidden}>タグ：</span>}
+              {post.tags.map((tag) => `#${tag}`).join(" ")}
+            </span>
           </li>
         ))}
       </ol>

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { visuallyHidden } from "@/shared/ui";
+import { sectionOf } from "@/widgets/site-layout";
 import { listedRooms } from "../model/planRooms";
 import { FloorPlan } from "./FloorPlan";
 import * as styles from "./HomePage.css";
@@ -8,11 +10,11 @@ export function HomePage() {
   const [listView, setListView] = useState(false);
   return (
     <>
-      <h1 className={styles.visuallyHidden}>ホーム</h1>
+      <h1 className={visuallyHidden}>ホーム</h1>
       <section className={styles.intro} aria-label="紹介">
         <p className={styles.tagline}>Backend engineer · Java / Spring Boot / React · Rennes, FR</p>
         <div className={styles.actions}>
-          <Link className={styles.primaryLink} to="/posts">
+          <Link className={styles.primaryLink} to={sectionOf("library").path}>
             最新の記事を読む
           </Link>
           <button type="button" className={styles.viewToggle} onClick={() => setListView((current) => !current)}>

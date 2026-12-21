@@ -7,7 +7,7 @@ import * as styles from "./PostDetailPage.css";
 export function PostDetailPage({ post }: { readonly post: PublishedPost }) {
   const updated = formatDate(post.updatedAt) > formatDate(post.firstPublishedAt);
   return (
-    <Sheet label={`${post.slug} — DETAIL`} back={{ to: "/posts", label: "書庫に戻る" }} title={post.title}>
+    <Sheet label={`${post.slug} — DETAIL`} back="library" title={post.title}>
       <div className={styles.meta}>
         <span>
           <time className={styles.time} dateTime={post.firstPublishedAt}>
