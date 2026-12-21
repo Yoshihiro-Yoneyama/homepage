@@ -12,6 +12,7 @@ export const vars = createGlobalTheme(":root", {
     heading: "#fec93b",
     trace: "#4c4c6c",
     grid: "#2d2e6c",
+    drawing: { axis: "#4c4c8c", furniture: "#6b6ca8", wall: "#e8e9f5", roomText: "#c9cae6" },
   },
   space: { small: "0.5rem", medium: "1rem", large: "2rem", xlarge: "3.5rem" },
   font: {

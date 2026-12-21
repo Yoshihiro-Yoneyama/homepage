@@ -13,15 +13,47 @@ type Rule = {
 
 const generatedFiles = new Set(["src/shared/api/schema.d.ts"]);
 
-function commentsIn(file: SourceFile) {
-  const ast = parse(file.text, {
+function parsed(file: SourceFile) {
+  return parse(file.text, {
     sourceType: "module",
     plugins: file.path.endsWith(".tsx") ? ["typescript", "jsx"] : ["typescript"],
   });
-  return (ast.comments ?? []).map((comment) => ({
+}
+
+function commentsIn(file: SourceFile) {
+  return (parsed(file).comments ?? []).map((comment) => ({
     line: comment.loc?.start.line ?? 0,
     found: file.text.slice(comment.start ?? 0, comment.end ?? 0).split("\n")[0] ?? "",
   }));
+}
+
+type TextInCode = { readonly line: number; readonly text: string };
+
+function textsIn(node: unknown): readonly TextInCode[] {
+  if (Array.isArray(node)) {
+    return node.flatMap(textsIn);
+  }
+  if (typeof node !== "object" || node === null) {
+    return [];
+  }
+  const { type, loc, value } = node as { type?: unknown; loc?: { start: { line: number } }; value?: unknown };
+  const line = loc?.start.line ?? 0;
+  if (type === "StringLiteral" && typeof value === "string") {
+    return [{ line, text: value }];
+  }
+  if (type === "TemplateElement" && typeof value === "object" && value !== null && "raw" in value) {
+    return [{ line, text: String(value.raw) }];
+  }
+  return Object.entries(node).flatMap(([key, child]) => (key === "loc" ? [] : textsIn(child)));
+}
+
+const colourValue = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
+
+function coloursIn(file: SourceFile) {
+  return textsIn(parsed(file).program).flatMap(({ line, text }) => {
+    const found = colourValue.exec(text);
+    return found === null ? [] : [{ line, found: found[0] }];
+  });
 }
 
 const rules: readonly Rule[] = [
@@ -29,6 +61,11 @@ const rules: readonly Rule[] = [
     name: "コメントは書きません（意図は名前、型、テストで、理由は README に）",
     appliesTo: () => true,
     find: commentsIn,
+  },
+  {
+    name: "色の値は shared/theme のトークンにまとめます",
+    appliesTo: (path) => path.endsWith(".css.ts") && !path.startsWith("src/shared/theme/"),
+    find: coloursIn,
   },
 ];
 

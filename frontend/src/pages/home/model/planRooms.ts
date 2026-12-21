@@ -1,12 +1,11 @@
+import type { DrawingBox } from "@/shared/lib";
 import { roomTitle, type SectionId, sectionOf } from "@/widgets/site-layout";
-
-type Box = { readonly left: number; readonly top: number; readonly width: number; readonly height: number };
 
 type RoomSpec = {
   readonly plate: string;
   readonly lead?: string;
   readonly body: readonly string[];
-  readonly box: Box;
+  readonly box: DrawingBox;
 } & ({ readonly section: SectionId; readonly title?: string; readonly hint?: string } | { readonly title: string });
 
 export type PlanRoom = {
@@ -14,7 +13,7 @@ export type PlanRoom = {
   readonly title: string;
   readonly lead?: string;
   readonly body: readonly string[];
-  readonly box: Box;
+  readonly box: DrawingBox;
   readonly link?: { readonly path: string; readonly hint: string };
 };
 

@@ -1,13 +1,7 @@
 import { globalStyle, keyframes, style } from "@vanilla-extract/css";
 import { compactScreen, motionAllowed, vars } from "@/shared/theme";
 import { planSize } from "../model/planSize";
-
-const planColor = {
-  axis: "#4c4c8c",
-  furniture: "#6b6ca8",
-  wall: "#e8e9f5",
-  roomText: "#c9cae6",
-} as const;
+import { zoomTransitionMs } from "../model/zoom";
 
 const planWidthForTextSizes = 1000;
 
@@ -40,7 +34,7 @@ export const plan = style({
 export const zooming = style({
   transform: "scale(2.6)",
   opacity: 0,
-  transition: "transform 0.45s cubic-bezier(0.7, 0, 0.2, 1), opacity 0.45s ease",
+  transition: `transform ${zoomTransitionMs}ms cubic-bezier(0.7, 0, 0.2, 1), opacity ${zoomTransitionMs}ms ease`,
 });
 
 export const legend = style({
@@ -59,19 +53,19 @@ export const drawing = style({
   fontFamily: vars.font.code,
 });
 
-export const axis = style({ stroke: planColor.axis, strokeDasharray: "12 4 2 4" });
+export const axis = style({ stroke: vars.color.drawing.axis, strokeDasharray: "12 4 2 4" });
 
 export const annotation = style({ stroke: vars.color.muted });
 
 globalStyle(`${annotation} text`, { fill: vars.color.muted, stroke: "none", fontSize: "12px", textAnchor: "middle" });
 
-export const rug = style({ stroke: planColor.axis, strokeDasharray: "4 4" });
+export const rug = style({ stroke: vars.color.drawing.axis, strokeDasharray: "4 4" });
 
-export const tatakiDot = style({ fill: planColor.furniture });
+export const tatakiDot = style({ fill: vars.color.drawing.furniture });
 
 export const step = style({ stroke: vars.color.muted, strokeWidth: 2 });
 
-export const furniture = style({ stroke: planColor.furniture });
+export const furniture = style({ stroke: vars.color.drawing.furniture });
 
 export const lamp = style({ stroke: vars.color.heading });
 
@@ -87,7 +81,7 @@ export const door = style({ stroke: vars.color.heading, strokeWidth: 2 });
 export const doorSwing = style({ strokeWidth: 1, strokeDasharray: "3 3" });
 
 const wall = style({
-  stroke: planColor.wall,
+  stroke: vars.color.drawing.wall,
   strokeLinecap: "square",
   "@media": {
     [motionAllowed]: { strokeDasharray: 1600, animation: `${drawWall} 2.6s cubic-bezier(0.6, 0, 0.2, 1)` },
@@ -129,7 +123,7 @@ export const title = style({
 
 export const lead = style({ fontSize: scaledWithPlan(20), fontWeight: 700, color: vars.color.text });
 
-export const body = style({ color: planColor.roomText });
+export const body = style({ color: vars.color.drawing.roomText });
 
 export const hint = style({
   color: vars.color.accent,
