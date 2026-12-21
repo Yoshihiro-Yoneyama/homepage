@@ -12,8 +12,6 @@ function renderWork() {
   );
 }
 
-// The tooltip's CSS shows it only for a marker that is aria-expanded (or under a hovering mouse), and jsdom has no CSS,
-// so the tests read what the marker announces and what it points at.
 function marker(number: number) {
   return screen.getByRole("button", { name: new RegExp(`^${number} `) });
 }
@@ -85,11 +83,10 @@ test("ほかの番号を押すと、開いていた説明を閉じて、その�
   expect(marker(2)).toHaveAttribute("aria-expanded", "true");
 });
 
-test("番号の外を押すと、開いていた説明を閉じる", async () => {
+test("番号の外を押すと、フォーカスが動かない押し方（iPhone の Safari）でも開いていた説明を閉じる", async () => {
   renderWork();
 
   await userEvent.click(marker(5));
-  // Safari does not focus a pressed button, so the marker keeps no focus to lose: only the press itself can close it.
   fireEvent.pointerDown(screen.getByRole("img"));
 
   expect(marker(5)).toHaveAttribute("aria-expanded", "false");

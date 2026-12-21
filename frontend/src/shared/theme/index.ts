@@ -1,2 +1,2 @@
-export { compactScreen, motionAllowed, narrowScreen } from "./media";
+export { compactScreen, hoverCapable, motionAllowed, narrowScreen } from "./media";
 export { vars } from "./theme.css";

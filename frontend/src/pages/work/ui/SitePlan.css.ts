@@ -1,8 +1,7 @@
 import { globalStyle, keyframes, style } from "@vanilla-extract/css";
-import { compactScreen, motionAllowed, vars } from "@/shared/theme";
+import { compactScreen, hoverCapable, motionAllowed, vars } from "@/shared/theme";
 import { sitePlanSize } from "../model/sitePlan";
 
-// Colours used only by the drawing, as in the home page's floor plan.
 const drawingColor = {
   axis: "#4c4c8c",
   furniture: "#6b6ca8",
@@ -11,17 +10,16 @@ const drawingColor = {
 
 const drawWall = keyframes({ from: { strokeDashoffset: 1600 }, to: { strokeDashoffset: 0 } });
 
-// Below this width the drawing's own text (11 to 16 units in a 1000-unit drawing) gets too small to read,
-// so on narrow screens the drawing keeps this width and the figure scrolls sideways instead.
 const narrowestReadableWidth = "880px";
+
+const tipHeadroom = "24px";
 
 export const figure = style({
   margin: 0,
   "@media": {
     [compactScreen]: {
       overflowX: "auto",
-      // A scroller clips vertically too, so leave room for the tips of the markers near the top edge.
-      paddingTop: "24px",
+      paddingTop: tipHeadroom,
     },
   },
 });
@@ -80,8 +78,7 @@ export const roomNote = style({ fill: vars.color.muted, fontSize: "12px", fontFa
 
 export const arrival = style({ stroke: vars.color.heading, strokeWidth: 2 });
 
-// The list covers the drawing so markers can sit on it, but lets presses through to the drawing.
-export const markers = style({
+export const markerOverlay = style({
   position: "absolute",
   inset: 0,
   margin: 0,
@@ -132,8 +129,7 @@ export const tip = style({
     [`${marker}[aria-expanded="true"] + &`]: { display: "block" },
   },
   "@media": {
-    // Only where hovering is real: a tapped marker would otherwise keep its tip until the next tap elsewhere.
-    "(hover: hover)": { selectors: { [`${markerItem}:hover > &`]: { display: "block" } } },
+    [hoverCapable]: { selectors: { [`${markerItem}:hover > &`]: { display: "block" } } },
   },
 });
 

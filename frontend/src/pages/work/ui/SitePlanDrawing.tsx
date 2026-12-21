@@ -4,7 +4,6 @@ import * as styles from "./SitePlan.css";
 const gridX = [40, 240, 600, 960];
 const dimensionY = 404;
 
-// Where each container lives in the house: a small caps tag, the container's name and what it does.
 const rooms = [
   { x: 60, y: 70, tag: "ENTRANCE", name: "traefik", note: "入口で振り分ける" },
   { x: 330, y: 130, tag: "HALL", name: "web / nginx", note: "画面を配る" },

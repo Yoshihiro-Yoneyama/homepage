@@ -75,7 +75,6 @@ const code = { fontFamily: vars.font.code, overflowWrap: "anywhere" } as const;
 
 export const slug = style({ ...code, gridArea: "slug", fontSize: "0.75rem", color: vars.color.accent });
 
-// The title link's ::after covers the whole row, so the row is one link named by the post's title.
 export const title = style({
   gridArea: "title",
   fontSize: "1.125rem",

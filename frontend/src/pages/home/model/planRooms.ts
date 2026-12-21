@@ -2,7 +2,6 @@ import { roomTitle, type SectionId, sectionOf } from "@/widgets/site-layout";
 
 type Box = { readonly left: number; readonly top: number; readonly width: number; readonly height: number };
 
-// A room with a section links to it. Its title and hint come from the section unless the room names its own.
 type RoomSpec = {
   readonly plate: string;
   readonly lead?: string;
