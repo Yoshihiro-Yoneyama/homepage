@@ -149,6 +149,21 @@ export function FloorPlanDrawing() {
         <path d="M820 380H920 M990 380H1120" />
         <path d="M600 460V560 M600 630V680" />
       </g>
+
+      <g className={styles.incoming}>
+        <path d="M764 668V700H826" />
+        <path d="M759 677L764 668L769 677" />
+        <text x={832} y={704}>
+          Cloudflare
+        </text>
+      </g>
+      <g className={styles.outgoing}>
+        <path className={styles.dashed} d="M710 668V716H826" />
+        <path d="M820 712L827 716L820 720" />
+        <text x={832} y={720}>
+          R2 backup
+        </text>
+      </g>
     </svg>
   );
 }

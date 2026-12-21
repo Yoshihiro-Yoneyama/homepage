@@ -33,10 +33,10 @@ function plan() {
 }
 
 test.each([
-  ["アトリエ", "→ 構成を見る", "/work"],
-  ["書斎", "→ Profile を開く", "/profile"],
-  ["書庫", "→ Blog を開く", "/posts"],
-  ["郵便受け", "→ Contact を開く", "/contact"],
+  ["アトリエ", "→ このサイトの構成", "/work"],
+  ["書斎", "→ 経歴と技術スタック", "/profile"],
+  ["書庫", "→ 記事の一覧", "/posts"],
+  ["郵便受け", "→ お仕事のご相談", "/contact"],
 ])("平面図の %s は、%s と添えて %s へのリンクになる", (title, hint, path) => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
@@ -57,26 +57,19 @@ test.each([
   expect(plan().getAllByRole("link")).toHaveLength(linkedRooms.length);
 });
 
-test("一覧で見るを押すと、平面図の代わりに部屋の一覧を出し、平面図で見るで平面図に戻る", async () => {
+test("機械室は、入口から奥へ流れる順に設備を並べる", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  expect(screen.getByRole("button", { name: "一覧で見る" })).toBeVisible();
-  expect(screen.getByText(/^凡例:/)).toBeVisible();
-
-  await userEvent.click(screen.getByRole("button", { name: "一覧で見る" }));
-
-  expect(screen.getByRole("button", { name: "平面図で見る" })).toBeVisible();
-  expect(screen.queryByRole("region", { name: "平面図" })).not.toBeInTheDocument();
-  expect(screen.queryByText(/^凡例:/)).not.toBeInTheDocument();
-  const rooms = within(screen.getByRole("navigation", { name: "部屋の一覧" }));
-  expect(rooms.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(
-    linkedRooms.map(([, , path]) => path),
+  expect(plan().getByText(/cloudflared → traefik/)).toHaveTextContent(
+    "cloudflared → traefiknginx · backend ×2postgres · Grafana",
   );
+});
 
-  await userEvent.click(screen.getByRole("button", { name: "平面図で見る" }));
+test("平面図と部屋の一覧を切り替えるボタンは出さない", () => {
+  renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  expect(screen.getByRole("button", { name: "一覧で見る" })).toBeVisible();
-  expect(plan().getAllByRole("link")).toHaveLength(linkedRooms.length);
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  expect(screen.getByText(/^凡例:/)).toBeVisible();
 });
 
 afterEach(() => {

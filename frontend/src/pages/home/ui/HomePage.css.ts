@@ -37,17 +37,6 @@ export const primaryLink = style([
   { color: vars.color.background, backgroundColor: vars.color.heading, textDecoration: "none" },
 ]);
 
-export const viewToggle = style([
-  action,
-  {
-    border: `1px solid ${vars.color.accent}`,
-    color: vars.color.accent,
-    backgroundColor: "transparent",
-    cursor: "pointer",
-    "@media": { [compactScreen]: { display: "none" } },
-  },
-]);
-
 export const roomList = style({
   margin: 0,
   padding: 0,
