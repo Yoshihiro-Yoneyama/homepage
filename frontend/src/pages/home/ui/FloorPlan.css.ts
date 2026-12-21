@@ -76,6 +76,16 @@ export const led = style({
 
 export const window = style({ stroke: vars.color.accent });
 
+export const incoming = style({ stroke: vars.color.accent, strokeWidth: 1.5 });
+
+globalStyle(`${incoming} text`, { fill: vars.color.accent, stroke: "none", fontSize: "12px" });
+
+export const outgoing = style({ stroke: vars.color.muted });
+
+globalStyle(`${outgoing} text`, { fill: vars.color.muted, stroke: "none", fontSize: "12px" });
+
+export const dashed = style({ strokeDasharray: "4 3" });
+
 export const door = style({ stroke: vars.color.heading, strokeWidth: 2 });
 
 export const doorSwing = style({ strokeWidth: 1, strokeDasharray: "3 3" });
@@ -123,7 +133,7 @@ export const title = style({
 
 export const lead = style({ fontSize: scaledWithPlan(20), fontWeight: 700, color: vars.color.text });
 
-export const body = style({ color: vars.color.drawing.roomText });
+export const body = style({ color: vars.color.drawing.roomText, whiteSpace: "nowrap" });
 
 export const hint = style({
   color: vars.color.accent,

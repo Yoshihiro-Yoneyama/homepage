@@ -7,7 +7,7 @@ type RoomSpec = {
   readonly body: readonly string[];
   readonly box: DrawingBox;
 } & (
-  | { readonly section: SectionId; readonly title?: string; readonly hint?: string }
+  | { readonly section: SectionId; readonly title?: string; readonly hint: string }
   | { readonly room: string; readonly title: string }
 );
 
@@ -32,34 +32,36 @@ const specs: readonly RoomSpec[] = [
   {
     number: "02",
     section: "atelier",
-    hint: "→ 構成を見る",
-    lead: "このサイト",
-    body: ["Spring Boot · React · Raspberry Pi 5"],
+    hint: "→ このサイトの構成",
+    body: ["Spring Boot · React · Raspberry Pi 5", "イベントソーシング · CQRS · 無停止デプロイ"],
     box: { left: 374, top: 94, width: 432, height: 352 },
   },
   {
     number: "03",
     section: "study",
-    body: ["経歴と技術スタック"],
+    hint: "→ 経歴と技術スタック",
+    body: [],
     box: { left: 834, top: 94, width: 272, height: 272 },
   },
   {
     number: "04",
     section: "library",
-    body: ["記事の一覧"],
+    hint: "→ 記事の一覧",
+    body: ["技術関連の記事"],
     box: { left: 94, top: 474, width: 492, height: 192 },
   },
   {
     number: "05",
     room: "機械室",
     title: "Server",
-    body: [],
+    body: ["cloudflared → traefik", "nginx · backend ×2", "postgres · Grafana"],
     box: { left: 614, top: 474, width: 192, height: 192 },
   },
   {
     number: "06",
     section: "contact",
-    body: ["お仕事のご相談"],
+    hint: "→ お仕事のご相談",
+    body: [],
     box: { left: 834, top: 394, width: 272, height: 272 },
   },
 ];
@@ -75,7 +77,7 @@ export const planRooms: readonly PlanRoom[] = specs.map((spec) => {
     ...rest,
     plate: `${number} ${section.room}`,
     title: title ?? section.label,
-    link: { path: section.path, hint: hint ?? `→ ${section.label} を開く` },
+    link: { path: section.path, hint },
   };
 });
 
