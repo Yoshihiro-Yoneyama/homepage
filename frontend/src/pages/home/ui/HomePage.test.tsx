@@ -16,7 +16,6 @@ const linkedRooms = [
   ["02 アトリエ", "Works", "/work"],
   ["03 書斎", "Profile", "/profile"],
   ["04 書庫", "Blog", "/posts"],
-  ["05 機械室", "Server", "/work"],
   ["06 郵便受け", "Contact", "/contact"],
 ];
 
@@ -37,7 +36,6 @@ test.each([
   ["アトリエ", "→ 構成を見る", "/work"],
   ["書斎", "→ Profile を開く", "/profile"],
   ["書庫", "→ Blog を開く", "/posts"],
-  ["機械室", "→ 構成を見る", "/work"],
   ["郵便受け", "→ Contact を開く", "/contact"],
 ])("平面図の %s は、%s と添えて %s へのリンクになる", (title, hint, path) => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
@@ -47,12 +45,15 @@ test.each([
   expect(room).toHaveTextContent(hint);
 });
 
-test("平面図の玄関は、描くだけでリンクにしない", () => {
+test.each([
+  ["01 玄関", "About"],
+  ["05 機械室", "Server"],
+])("平面図の %s は、%s と描くだけでリンクにしない", (plate, title) => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  expect(plan().getByText("01 玄関")).toBeVisible();
-  expect(plan().getByText("About")).toBeVisible();
-  expect(plan().queryByRole("link", { name: /玄関/ })).not.toBeInTheDocument();
+  expect(plan().getByText(plate)).toBeVisible();
+  expect(plan().getByText(title)).toBeVisible();
+  expect(plan().queryByRole("link", { name: new RegExp(plate) })).not.toBeInTheDocument();
   expect(plan().getAllByRole("link")).toHaveLength(linkedRooms.length);
 });
 

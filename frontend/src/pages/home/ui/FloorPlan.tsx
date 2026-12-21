@@ -58,9 +58,11 @@ function RoomBox({
       <span className={styles.plate}>{room.plate}</span>
       <span className={styles.title}>{room.title}</span>
       {room.lead !== undefined && <span className={styles.lead}>{room.lead}</span>}
-      <span className={styles.body}>
-        {room.body.flatMap((line, index) => (index === 0 ? [line] : [<br key={line} />, line]))}
-      </span>
+      {room.body.length > 0 && (
+        <span className={styles.body}>
+          {room.body.flatMap((line, index) => (index === 0 ? [line] : [<br key={line} />, line]))}
+        </span>
+      )}
       {room.link !== undefined && <span className={styles.hint}>{room.link.hint}</span>}
     </>
   );

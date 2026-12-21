@@ -7,7 +7,7 @@ type RoomSpec = {
   readonly body: readonly string[];
   readonly box: DrawingBox;
 } & (
-  | { readonly section: SectionId; readonly room?: string; readonly title?: string; readonly hint?: string }
+  | { readonly section: SectionId; readonly title?: string; readonly hint?: string }
   | { readonly room: string; readonly title: string }
 );
 
@@ -51,11 +51,9 @@ const specs: readonly RoomSpec[] = [
   },
   {
     number: "05",
-    section: "atelier",
     room: "機械室",
     title: "Server",
-    hint: "→ 構成を見る",
-    body: ["Raspberry Pi 5"],
+    body: [],
     box: { left: 614, top: 474, width: 192, height: 192 },
   },
   {
@@ -71,11 +69,11 @@ export const planRooms: readonly PlanRoom[] = specs.map((spec) => {
     const { number, room, ...rest } = spec;
     return { ...rest, plate: `${number} ${room}` };
   }
-  const { number, section: id, room, title, hint, ...rest } = spec;
+  const { number, section: id, title, hint, ...rest } = spec;
   const section = sectionOf(id);
   return {
     ...rest,
-    plate: `${number} ${room ?? section.room}`,
+    plate: `${number} ${section.room}`,
     title: title ?? section.label,
     link: { path: section.path, hint: hint ?? `→ ${section.label} を開く` },
   };
