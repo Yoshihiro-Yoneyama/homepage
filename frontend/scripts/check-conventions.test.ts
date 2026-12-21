@@ -20,7 +20,7 @@ test("文字列、テンプレート、正規表現、JSX の文字の中の // 
       path: "src/c.tsx",
       text: [
         'const url = "https://example.com/*";',
-        "const path = `//${url}`;",
+        `const path = \`//\${url}\`;`,
         "const slashes = /\\/\\//;",
         "export const C = () => <a href={url}>http://example.com // {path}</a>;",
         "export { slashes };",
