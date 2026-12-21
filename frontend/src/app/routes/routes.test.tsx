@@ -187,7 +187,7 @@ test.each([
   ["/posts", "Blog 書庫"],
   ["/posts/first-post", "Blog 書庫"],
   ["/profile", "Profile 書斎"],
-  ["/work", "Work 工房"],
+  ["/work", "Works アトリエ"],
   ["/contact", "Contact 郵便受け"],
   ["/", "Home 1F PLAN"],
 ])("%s では、ナビの %s を今いる場所として示す", async (url, tab) => {
@@ -224,14 +224,14 @@ test("記事では、パンくずに 1F PLAN、書庫、記事のタイトルを
   expect(breadcrumb.getByText("はじめての記事")).toHaveAttribute("aria-current", "page");
 });
 
-test("ナビには、Home、Work、Profile、Blog、Contact の順に部屋を並べる", async () => {
+test("ナビには、Home、Works、Profile、Blog、Contact の順に部屋を並べる", async () => {
   renderSite("/no/such/page");
 
   await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" });
   const tabs = within(screen.getByRole("navigation", { name: "サイト" })).getAllByRole("link");
   expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("href")])).toEqual([
     ["Home 1F PLAN", "/"],
-    ["Work 工房", "/work"],
+    ["Works アトリエ", "/work"],
     ["Profile 書斎", "/profile"],
     ["Blog 書庫", "/posts"],
     ["Contact 郵便受け", "/contact"],
@@ -239,7 +239,7 @@ test("ナビには、Home、Work、Profile、Blog、Contact の順に部屋を�
 });
 
 test.each([
-  ["/work", "工房 — このサイトの構成", "工房 — Work"],
+  ["/work", "アトリエ — このサイトの構成", "アトリエ — Works"],
   ["/contact", "郵便受け — Contact", "郵便受け — Contact"],
 ])("%s では、パンくずに 1F PLAN と部屋の名前を並べる", async (url, heading, room) => {
   apiServer.use(
