@@ -43,6 +43,14 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(scrollWidth, page.url()).toBeLessThanOrEqual(clientWidth);
 }
 
+async function expectSiteNavOnOneLine(page: Page) {
+  const tops = await page
+    .getByRole("navigation", { name: "サイト" })
+    .getByRole("link")
+    .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().top));
+  expect(new Set(tops).size, page.url()).toBe(1);
+}
+
 async function reloadUntil(page: Page, check: () => Promise<void>) {
   await expect(async () => {
     await page.reload();
@@ -130,14 +138,18 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     await expect(page.getByRole("link", { name: title })).toBeVisible();
   });
 
-  await test.step("スマホの幅でも横にはみ出さず、入力欄を触っても拡大されない", async () => {
+  await test.step("スマホの幅でも横にはみ出さず、ナビは 1 行に収まり、入力欄を触っても拡大されない", async () => {
     const viewport = page.viewportSize();
     await page.setViewportSize({ width: 375, height: 812 });
-    for (const path of ["/", "/posts", `/posts/${slug}`, "/profile", "/admin"]) {
+    for (const path of ["/", "/posts", `/posts/${slug}`, "/profile", "/work", "/contact"]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       await expectNoHorizontalScroll(page);
+      await expectSiteNavOnOneLine(page);
     }
+    await page.goto("/admin");
+    await page.waitForLoadState("networkidle");
+    await expectNoHorizontalScroll(page);
     await page.goto("/admin/posts/new");
     await expectNoHorizontalScroll(page);
     const fontSizes = await page

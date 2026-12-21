@@ -34,7 +34,7 @@ export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
                 <li key={`${entry.start}-${entry.organization}`} className={styles.careerEntry}>
                   <Period entry={entry} />
                   <p className={styles.organization}>{entry.organization}</p>
-                  <p className={styles.note}>{entry.role}</p>
+                  {entry.role !== "" && <p className={styles.note}>{entry.role}</p>}
                   {entry.description !== "" && <p className={styles.description}>{entry.description}</p>}
                 </li>
               ))}

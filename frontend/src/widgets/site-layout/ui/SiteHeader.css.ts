@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { vars } from "@/shared/theme";
+import { narrowScreen, vars } from "@/shared/theme";
 
 export const header = style({
   borderBottom: `1px solid ${vars.color.line}`,
@@ -50,4 +50,5 @@ export const tab = style({
 export const room = style({
   fontSize: "0.75rem",
   color: vars.color.muted,
+  "@media": { [narrowScreen]: { display: "none" } },
 });

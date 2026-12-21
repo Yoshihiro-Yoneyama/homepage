@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { vars } from "@/shared/theme";
+import { narrowScreen, vars } from "@/shared/theme";
 
 const frameLine = `1px solid ${vars.color.accent}`;
 
@@ -18,6 +18,7 @@ export const bar = style({
   fontFamily: vars.font.code,
   fontSize: "0.75rem",
   letterSpacing: "0.1em",
+  "@media": { [narrowScreen]: { flexDirection: "column", alignItems: "stretch" } },
 });
 
 export const back = style({
@@ -29,6 +30,7 @@ export const back = style({
   color: vars.color.heading,
   textDecoration: "none",
   ":hover": { textDecoration: "underline", textUnderlineOffset: "4px" },
+  "@media": { [narrowScreen]: { borderRight: "none", borderBottom: frameLine } },
 });
 
 export const label = style({
