@@ -99,16 +99,16 @@ export function FloorPlanDrawing() {
         <circle className={styles.lamp} cx="340" cy="628" r="5" />
         <rect x="100" y="630" width="74" height="30" rx="6" />
         <path d="M108 642H166" />
-        <rect x="676" y="612" width="68" height="56" />
-        <path d="M676 626H744M676 640H744M676 654H744" />
-        <rect x="752" y="636" width="24" height="32" />
+        <rect x="676" y="628" width="68" height="40" />
+        <path d="M676 641H744M676 654H744" />
+        <rect x="752" y="644" width="24" height="24" />
         <rect x="1076" y="612" width="30" height="44" />
         <path d="M1080 630H1102" />
         <rect x="1062" y="500" width="44" height="80" />
         <circle cx="1040" cy="540" r="12" />
         <circle className={styles.lamp} cx="1084" cy="560" r="5" />
       </g>
-      <circle className={styles.led} cx="736" cy="619" r="3" />
+      <circle className={styles.led} cx="736" cy="635" r="3" />
 
       <g className={styles.window}>
         <path d="M160 75H280M160 80H280M160 85H280" />

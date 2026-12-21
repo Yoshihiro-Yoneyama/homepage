@@ -135,6 +135,8 @@ export const lead = style({ fontSize: scaledWithPlan(20), fontWeight: 700, color
 
 export const body = style({ color: vars.color.drawing.roomText, whiteSpace: "nowrap" });
 
+export const equipment = style([body, { fontSize: scaledWithPlan(11) }]);
+
 export const hint = style({
   color: vars.color.accent,
   opacity: 0.75,
