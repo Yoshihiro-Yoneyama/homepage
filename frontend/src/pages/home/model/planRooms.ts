@@ -5,6 +5,7 @@ type RoomSpec = {
   readonly number: string;
   readonly lead?: string;
   readonly body: readonly string[];
+  readonly equipment?: readonly string[];
   readonly box: DrawingBox;
 } & (
   | { readonly section: SectionId; readonly title?: string; readonly hint: string }
@@ -16,6 +17,7 @@ export type PlanRoom = {
   readonly title: string;
   readonly lead?: string;
   readonly body: readonly string[];
+  readonly equipment?: readonly string[];
   readonly box: DrawingBox;
   readonly link?: { readonly path: string; readonly hint: string };
 };
@@ -54,7 +56,8 @@ const specs: readonly RoomSpec[] = [
     number: "05",
     room: "機械室",
     title: "Server",
-    body: ["cloudflared → traefik", "nginx · backend ×2", "postgres · Grafana"],
+    body: [],
+    equipment: ["cloudflared → traefik", "nginx · backend ×2", "postgres · Grafana"],
     box: { left: 614, top: 474, width: 192, height: 192 },
   },
   {
