@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { narrowScreen, vars } from "@/shared/theme";
+import { vars } from "@/shared/theme";
 
 export const header = style({
   borderBottom: `1px solid ${vars.color.line}`,
@@ -37,7 +37,6 @@ export const nav = style({
 export const tab = style({
   display: "inline-flex",
   alignItems: "center",
-  gap: "6px",
   minHeight: "44px",
   color: vars.color.muted,
   textDecoration: "none",
@@ -45,10 +44,4 @@ export const tab = style({
   selectors: {
     '&[aria-current="page"]': { color: vars.color.text, borderBottomColor: vars.color.heading },
   },
-});
-
-export const room = style({
-  fontSize: "0.75rem",
-  color: vars.color.muted,
-  "@media": { [narrowScreen]: { display: "none" } },
 });
