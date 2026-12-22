@@ -18,7 +18,7 @@ export function SiteHeader({ currentSection }: { readonly currentSection: Sectio
               to={section.path}
               aria-current={section.id === currentSection ? "page" : undefined}
             >
-              {section.label} <span className={styles.room}>{section.room}</span>
+              {section.label}
             </Link>
           ))}
         </nav>

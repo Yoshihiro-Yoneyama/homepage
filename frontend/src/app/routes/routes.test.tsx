@@ -184,12 +184,12 @@ test("どの画面にも当たらない URL はページが見つからないと
 });
 
 test.each([
-  ["/posts", "Blog 書庫"],
-  ["/posts/first-post", "Blog 書庫"],
-  ["/profile", "Profile 書斎"],
-  ["/work", "Works アトリエ"],
-  ["/contact", "Contact 郵便受け"],
-  ["/", "Home 1F PLAN"],
+  ["/posts", "Blog"],
+  ["/posts/first-post", "Blog"],
+  ["/profile", "Profile"],
+  ["/work", "Works"],
+  ["/contact", "Contact"],
+  ["/", "Home"],
 ])("%s では、ナビの %s を今いる場所として示す", async (url, tab) => {
   serveFirstPost();
   apiServer.use(
@@ -230,11 +230,11 @@ test("ナビには、Home、Works、Profile、Blog、Contact の順に部屋を�
   await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" });
   const tabs = within(screen.getByRole("navigation", { name: "サイト" })).getAllByRole("link");
   expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("href")])).toEqual([
-    ["Home 1F PLAN", "/"],
-    ["Works アトリエ", "/work"],
-    ["Profile 書斎", "/profile"],
-    ["Blog 書庫", "/posts"],
-    ["Contact 郵便受け", "/contact"],
+    ["Home", "/"],
+    ["Works", "/work"],
+    ["Profile", "/profile"],
+    ["Blog", "/posts"],
+    ["Contact", "/contact"],
   ]);
 });
 
