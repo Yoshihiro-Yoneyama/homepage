@@ -12,7 +12,7 @@ export function HomePage() {
       <h1 className={visuallyHidden}>ホーム</h1>
       <SheetFrame
         label="SHEET A-100 — 1F PLAN / S=1:100"
-        lead={<p className={styles.tagline}>Backend engineer · Java / Spring Boot / React · Rennes, FR</p>}
+        lead={<p className={styles.tagline}>Software Engineer · Java / Spring Boot / React · Rennes, FR</p>}
       >
         <FloorPlan />
         <nav className={styles.compactOnly} aria-label="部屋の一覧">

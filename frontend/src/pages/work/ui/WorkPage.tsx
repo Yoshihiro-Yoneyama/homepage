@@ -23,7 +23,7 @@ export function WorkPage() {
       </div>
       <p className={styles.source}>
         <a className={styles.sourceLink} href={SOURCE_REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
-          GitHub でコードを見る <span aria-hidden="true">↗</span>
+          GitHub でコードを見る<span aria-hidden="true">↗</span>
         </a>
       </p>
     </Sheet>

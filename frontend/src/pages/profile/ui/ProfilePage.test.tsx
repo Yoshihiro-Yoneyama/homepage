@@ -58,6 +58,7 @@ test("技術スタックを、分野と使う技術の表にする", () => {
     ["DATA", "PostgreSQL, Flyway, jOOQ"],
     ["INFRA", "Docker, nginx, traefik, Raspberry Pi"],
     ["DESIGN", "DDD, CQRS, UI/UX"],
+    ["AI", "Claude"],
   ]);
 });
 
