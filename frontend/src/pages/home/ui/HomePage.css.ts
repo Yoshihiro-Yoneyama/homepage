@@ -1,41 +1,14 @@
 import { style } from "@vanilla-extract/css";
 import { compactScreen, vars } from "@/shared/theme";
 
-export const intro = style({
-  display: "flex",
-  flexWrap: "wrap",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: "12px 24px",
-  margin: "8px 0 32px",
-  padding: "16px 20px",
-  border: `1px solid ${vars.color.line}`,
-  backgroundColor: `color-mix(in srgb, ${vars.color.codeBackground} 60%, transparent)`,
-});
-
 export const tagline = style({
   margin: 0,
+  padding: "12px 20px",
   fontFamily: vars.font.code,
-  fontSize: "0.875rem",
-  color: vars.color.muted,
+  fontSize: "0.8125rem",
+  letterSpacing: "0.04em",
+  color: vars.color.text,
 });
-
-export const actions = style({ display: "flex", flexWrap: "wrap", gap: "8px" });
-
-const action = style({
-  display: "inline-flex",
-  alignItems: "center",
-  minHeight: "44px",
-  padding: "0 18px",
-  borderRadius: "6px",
-  font: "inherit",
-  fontWeight: 700,
-});
-
-export const primaryLink = style([
-  action,
-  { color: vars.color.background, backgroundColor: vars.color.heading, textDecoration: "none" },
-]);
 
 export const roomList = style({
   margin: 0,
@@ -63,5 +36,6 @@ export const plate = style({
 
 export const compactOnly = style({
   display: "none",
+  padding: "20px clamp(20px, 4vw, 48px) 0",
   "@media": { [compactScreen]: { display: "block" } },
 });
