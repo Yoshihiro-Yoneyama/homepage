@@ -8,6 +8,7 @@ export const source = style({ margin: "32px 0 0" });
 export const sourceLink = style({
   display: "inline-flex",
   alignItems: "center",
+  gap: "0.5em",
   minHeight: "44px",
   padding: "0 18px",
   backgroundColor: vars.color.heading,

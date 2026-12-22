@@ -35,7 +35,7 @@ export function Sheet({ label, back, title, children }: SheetProps) {
       label={label}
       lead={
         <Link className={styles.back} to={backTo.path}>
-          <span aria-hidden="true">← </span>
+          <span aria-hidden="true">←</span>
           {backLinkLabel(backTo)}
         </Link>
       }

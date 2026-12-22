@@ -24,7 +24,7 @@ export function LatestPosts() {
           最新の記事
         </h2>
         <Link className={styles.all} to={library.path}>
-          <span aria-hidden="true">→ </span>
+          <span aria-hidden="true">→</span>
           記事の一覧
         </Link>
       </div>

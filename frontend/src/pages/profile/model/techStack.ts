@@ -9,4 +9,5 @@ export const techStack: readonly StackRow[] = [
   { label: "DATA", value: "PostgreSQL, Flyway, jOOQ" },
   { label: "INFRA", value: "Docker, nginx, traefik, Raspberry Pi" },
   { label: "DESIGN", value: "DDD, CQRS, UI/UX" },
+  { label: "AI", value: "Claude" },
 ];

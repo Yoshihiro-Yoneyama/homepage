@@ -32,6 +32,7 @@ export const lead = style({
 export const back = style({
   display: "inline-flex",
   alignItems: "center",
+  gap: "0.5em",
   alignSelf: "stretch",
   padding: "0 20px",
   color: vars.color.heading,

@@ -24,7 +24,7 @@ beforeEach(() => servePosts({ posts: [], nextCursor: null }));
 test("図面の帯に、肩書きと図面の番号を出す", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  expect(screen.getByText("Backend engineer · Java / Spring Boot / React · Rennes, FR")).toBeVisible();
+  expect(screen.getByText("Software Engineer · Java / Spring Boot / React · Rennes, FR")).toBeVisible();
   expect(screen.getByText("SHEET A-100 — 1F PLAN / S=1:100")).toBeVisible();
   expect(screen.queryByRole("link", { name: "最新の記事を読む" })).not.toBeInTheDocument();
 });

@@ -28,7 +28,7 @@ const specs: readonly RoomSpec[] = [
     room: "玄関",
     title: "About",
     lead: "Yoshihiro Yoneyama",
-    body: ["backend engineer", "Rennes, France"],
+    body: ["software engineer", "Rennes, France"],
     box: { left: 94, top: 94, width: 252, height: 352 },
   },
   {

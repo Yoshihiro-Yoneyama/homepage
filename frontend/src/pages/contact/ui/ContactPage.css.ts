@@ -26,6 +26,7 @@ export const links = style({
 export const link = style({
   display: "inline-flex",
   alignItems: "center",
+  gap: "0.5em",
   minHeight: "44px",
   color: vars.color.accent,
   textUnderlineOffset: "4px",

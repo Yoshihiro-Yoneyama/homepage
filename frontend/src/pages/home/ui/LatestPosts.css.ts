@@ -43,6 +43,7 @@ export const plate = style({
 export const all = style({
   display: "inline-flex",
   alignItems: "center",
+  gap: "0.5em",
   minHeight: "44px",
   fontFamily: vars.font.code,
   fontSize: "0.8125rem",
