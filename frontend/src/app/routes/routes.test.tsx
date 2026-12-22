@@ -262,9 +262,10 @@ test.each([
 });
 
 test("ホームでは、パンくずは今いる 1F PLAN だけになる", async () => {
+  apiServer.use(http.get("*/api/posts", () => HttpResponse.json({ posts: [], nextCursor: null })));
   renderSite("/");
 
-  expect(await screen.findByRole("link", { name: "最新の記事を読む" })).toBeVisible();
+  expect(await screen.findByText("まだ記事はありません")).toBeVisible();
   expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN"]);
   expect(within(screen.getByRole("navigation", { name: "現在地" })).queryByRole("link")).not.toBeInTheDocument();
 });

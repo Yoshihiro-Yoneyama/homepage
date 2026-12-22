@@ -3,6 +3,24 @@ import { Link } from "react-router";
 import { backLinkLabel, type SectionId, sectionOf } from "../model/sections";
 import * as styles from "./Sheet.css";
 
+export type SheetFrameProps = {
+  readonly lead: ReactNode;
+  readonly label: string;
+  readonly children: ReactNode;
+};
+
+export function SheetFrame({ lead, label, children }: SheetFrameProps) {
+  return (
+    <div className={styles.sheet}>
+      <div className={styles.bar}>
+        <div className={styles.lead}>{lead}</div>
+        <span className={styles.label}>{label}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export type SheetProps = {
   readonly label: string;
   readonly back: SectionId;
@@ -13,18 +31,19 @@ export type SheetProps = {
 export function Sheet({ label, back, title, children }: SheetProps) {
   const backTo = sectionOf(back);
   return (
-    <div className={styles.sheet}>
-      <div className={styles.bar}>
+    <SheetFrame
+      label={label}
+      lead={
         <Link className={styles.back} to={backTo.path}>
           <span aria-hidden="true">← </span>
           {backLinkLabel(backTo)}
         </Link>
-        <span className={styles.label}>{label}</span>
-      </div>
+      }
+    >
       <div className={styles.body}>
         <h1 className={styles.title}>{title}</h1>
         {children}
       </div>
-    </div>
+    </SheetFrame>
   );
 }

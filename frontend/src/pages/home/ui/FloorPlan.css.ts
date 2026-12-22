@@ -13,13 +13,9 @@ const drawWall = keyframes({ from: { strokeDashoffset: 1600 }, to: { strokeDasho
 
 const blink = keyframes({ "50%": { opacity: 0.2 } });
 
-const gutter = "clamp(16px, 5vw, 56px)";
-const figureWidth = `min(${planSize.width}px, 100vw - 2 * ${gutter})`;
-
 export const figure = style({
-  width: figureWidth,
-  marginBlock: 0,
-  marginInline: `calc((100% - ${figureWidth}) / 2)`,
+  margin: 0,
+  paddingTop: "16px",
   "@media": { [compactScreen]: { display: "none" } },
 });
 
@@ -38,8 +34,8 @@ export const zooming = style({
 });
 
 export const legend = style({
-  maxWidth: `${planSize.width}px`,
-  margin: "12px auto 0",
+  margin: "12px 0 0",
+  paddingInline: "clamp(20px, 4vw, 48px)",
   fontSize: "0.75rem",
   color: vars.color.muted,
 });

@@ -21,16 +21,22 @@ export const bar = style({
   "@media": { [narrowScreen]: { flexDirection: "column", alignItems: "stretch" } },
 });
 
+export const lead = style({
+  display: "flex",
+  alignItems: "center",
+  minHeight: "44px",
+  borderRight: frameLine,
+  "@media": { [narrowScreen]: { borderRight: "none", borderBottom: frameLine } },
+});
+
 export const back = style({
   display: "inline-flex",
   alignItems: "center",
-  minHeight: "44px",
+  alignSelf: "stretch",
   padding: "0 20px",
-  borderRight: frameLine,
   color: vars.color.heading,
   textDecoration: "none",
   ":hover": { textDecoration: "underline", textUnderlineOffset: "4px" },
-  "@media": { [narrowScreen]: { borderRight: "none", borderBottom: frameLine } },
 });
 
 export const label = style({

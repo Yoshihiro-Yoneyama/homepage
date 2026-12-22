@@ -6,7 +6,7 @@ export const header = style({
   flexWrap: "wrap",
   alignItems: "center",
   gap: "12px 28px",
-  maxWidth: vars.width.page,
+  maxWidth: vars.width.admin,
   marginInline: "auto",
   padding: "24px clamp(16px, 5vw, 56px)",
   borderBottom: `1px solid ${vars.color.line}`,
@@ -44,7 +44,7 @@ export const navLink = style({
 });
 
 export const main = style({
-  maxWidth: vars.width.page,
+  maxWidth: vars.width.admin,
   marginInline: "auto",
   padding: "32px clamp(16px, 5vw, 56px) 64px",
 });

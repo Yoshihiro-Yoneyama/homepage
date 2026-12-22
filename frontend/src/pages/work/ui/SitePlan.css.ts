@@ -20,8 +20,6 @@ export const figure = style({
 
 export const plan = style({
   position: "relative",
-  maxWidth: `${sitePlanSize.width}px`,
-  marginInline: "auto",
   aspectRatio: `${sitePlanSize.width} / ${sitePlanSize.height}`,
   containerType: "inline-size",
   "@media": { [compactScreen]: { minWidth: narrowestReadableWidth } },

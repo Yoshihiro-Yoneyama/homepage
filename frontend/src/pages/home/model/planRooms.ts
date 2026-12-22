@@ -87,3 +87,12 @@ export const planRooms: readonly PlanRoom[] = specs.map((spec) => {
 export const listedRooms = planRooms.flatMap(({ plate, title, link }) =>
   link === undefined ? [] : [{ plate, title, path: link.path }],
 );
+
+export function plateOf(id: SectionId): string {
+  const { path } = sectionOf(id);
+  const room = planRooms.find((candidate) => candidate.link?.path === path);
+  if (room === undefined) {
+    throw new Error(`No room on the plan for section: ${id}`);
+  }
+  return room.plate;
+}

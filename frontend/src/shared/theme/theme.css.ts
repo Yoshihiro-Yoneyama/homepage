@@ -19,5 +19,5 @@ export const vars = createGlobalTheme(":root", {
     body: '"Noto Sans JP", system-ui, -apple-system, "Hiragino Sans", sans-serif',
     code: '"JetBrains Mono", "Noto Sans JP", ui-monospace, "SFMono-Regular", Menlo, monospace',
   },
-  width: { page: "60rem", article: "48em" },
+  width: { page: "82rem", admin: "60rem", article: "48em" },
 });
