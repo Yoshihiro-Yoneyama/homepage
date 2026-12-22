@@ -145,19 +145,47 @@ else
 fi
 unset -f docker
 
+repo="$(mktemp -d)"
+commit_in_repo() {
+  git -C "$repo" -c user.name=deploy-test -c user.email=deploy-test@example.invalid commit --quiet --allow-empty -m "$1"
+  git -C "$repo" rev-parse HEAD
+}
+git -C "$repo" init --quiet
+first="$(commit_in_repo first)"
+second="$(commit_in_repo second)"
+
+without_record="$(cd "$repo" && deployed_commit)"
+git -C "$repo" update-ref "$DEPLOYED_REF" "$first"
+with_record="$(cd "$repo" && deployed_commit)"
+if [[ "$without_record" == "$second" && "$with_record" == "$first" ]]; then
+  echo "ok   入れ替えを終えたコミットの記録があればそこから、なければ今のコミットから数える"
+else
+  echo "FAIL 数え始めるコミット: 記録なし [$without_record]、記録あり [$with_record]" >&2
+  failures=$((failures + 1))
+fi
+
 check_env() { :; }
 drifted_services() { :; }
 show_plan() { :; }
 run_plan() { :; }
 remove_unused_images() { echo removed; }
 wait_until_healthy() { exit 1; }
-after_failure="$(apply_changes HEAD)" || true
+after_failure="$(cd "$repo" && apply_changes "$first")" || true
+recorded_after_failure="$(git -C "$repo" rev-parse "$DEPLOYED_REF")"
 wait_until_healthy() { :; }
-after_success="$(apply_changes HEAD)"
+after_success="$(cd "$repo" && apply_changes "$first")"
+recorded_after_success="$(git -C "$repo" rev-parse "$DEPLOYED_REF")"
+rm -rf "$repo"
 if [[ -z "$after_failure" && "$after_success" == removed ]]; then
   echo "ok   古いイメージを消すのは、すべてのサービスが動いたあとだけ（失敗したときは調べられるように残す）"
 else
   echo "FAIL 古いイメージを消す時機: 失敗のとき [$after_failure]、成功のとき [$after_success]" >&2
+  failures=$((failures + 1))
+fi
+if [[ "$recorded_after_failure" == "$first" && "$recorded_after_success" == "$second" ]]; then
+  echo "ok   入れ替えを終えたコミットを記録するのは、すべてのサービスが動いたあとだけ（途中で止まったら、次は同じ差から当て直す）"
+else
+  echo "FAIL 記録したコミット: 失敗のあと [$recorded_after_failure]、成功のあと [$recorded_after_success]" >&2
   failures=$((failures + 1))
 fi
 

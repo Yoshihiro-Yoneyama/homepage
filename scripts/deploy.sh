@@ -14,6 +14,7 @@ UNTOUCHED_SERVICES=(db migrate backend-a backend-b)
 ONE_OFF_SERVICES=(migrate)
 HEALTH_TIMEOUT_SECONDS="${HEALTH_TIMEOUT_SECONDS:-180}"
 ENV_FILE="${DEPLOY_ENV_FILE:-.env}"
+DEPLOYED_REF="${DEPLOYED_REF:-refs/deploy/deployed}"
 
 plan_actions() {
   local changed drifted="${1:-}"
@@ -121,6 +122,14 @@ check_env() {
   fi
 }
 
+deployed_commit() {
+  git rev-parse --verify --quiet "$DEPLOYED_REF^{commit}" || git rev-parse HEAD
+}
+
+remember_deployed() {
+  git update-ref "$DEPLOYED_REF" HEAD
+}
+
 require_clean_worktree() {
   if ! git diff --quiet || ! git diff --cached --quiet; then
     echo "Git で管理しているファイルに、手で変えたところがあります。git status で確かめ、元に戻してから実行してください" >&2
@@ -192,6 +201,7 @@ apply_changes() {
   show_plan "$changed" "$drifted"
   run_plan "$changed" "$drifted"
   wait_until_healthy
+  remember_deployed
   remove_unused_images
 }
 
@@ -200,7 +210,7 @@ main() {
     --dry-run)
       require_clean_worktree
       git fetch --quiet
-      show_plan "$(git diff --name-only HEAD "@{upstream}")" "$(drifted_services)"
+      show_plan "$(git diff --name-only "$(deployed_commit)" "@{upstream}")" "$(drifted_services)"
       ;;
     --apply)
       apply_changes "${2:?--apply には、変更を数え始めるコミットを渡してください}"
@@ -208,7 +218,7 @@ main() {
     "")
       require_clean_worktree
       local before
-      before="$(git rev-parse HEAD)"
+      before="$(deployed_commit)"
       git pull --ff-only
       exec scripts/deploy.sh --apply "$before"
       ;;
