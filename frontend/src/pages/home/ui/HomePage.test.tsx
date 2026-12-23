@@ -24,7 +24,7 @@ beforeEach(() => servePosts({ posts: [], nextCursor: null }));
 test("図面の帯に、肩書きと図面の番号を出す", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  expect(screen.getByText("Software Engineer · Java / Spring Boot / React · Rennes, FR")).toBeVisible();
+  expect(screen.getByText("Software Engineer · Rennes, FR")).toBeVisible();
   expect(screen.getByText("SHEET A-100 — 1F PLAN / S=1:100")).toBeVisible();
   expect(screen.queryByRole("link", { name: "最新の記事を読む" })).not.toBeInTheDocument();
 });
@@ -131,6 +131,14 @@ test.each([
   expect(plan().getByText(title)).toBeVisible();
   expect(plan().queryByRole("link", { name: new RegExp(plate) })).not.toBeInTheDocument();
   expect(plan().getAllByRole("link")).toHaveLength(linkedRooms.length);
+});
+
+test("玄関には、ヘッダーと重なる名前や帯と重なる肩書きを出さず、一言の紹介を出す", () => {
+  renderRoutes([{ path: "/", Component: HomePage }], "/");
+
+  expect(plan().getByText(/建築の設計から/)).toHaveTextContent("建築の設計からソフトウェアの設計へ");
+  expect(plan().queryByText("Yoshihiro Yoneyama")).not.toBeInTheDocument();
+  expect(plan().queryByText(/Rennes/)).not.toBeInTheDocument();
 });
 
 test("機械室は、入口から奥へ流れる順に設備を並べる", () => {

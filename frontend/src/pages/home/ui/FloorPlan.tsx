@@ -60,7 +60,6 @@ function RoomBox({
     <>
       <span className={styles.plate}>{room.plate}</span>
       <span className={styles.title}>{room.title}</span>
-      {room.lead !== undefined && <span className={styles.lead}>{room.lead}</span>}
       <Lines className={styles.body} lines={room.body} />
       <Lines className={styles.equipment} lines={room.equipment ?? []} />
       {room.link !== undefined && <span className={styles.hint}>{room.link.hint}</span>}

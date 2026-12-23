@@ -3,7 +3,6 @@ import { type SectionId, sectionOf } from "@/widgets/site-layout";
 
 type RoomSpec = {
   readonly number: string;
-  readonly lead?: string;
   readonly body: readonly string[];
   readonly equipment?: readonly string[];
   readonly box: DrawingBox;
@@ -15,7 +14,6 @@ type RoomSpec = {
 export type PlanRoom = {
   readonly plate: string;
   readonly title: string;
-  readonly lead?: string;
   readonly body: readonly string[];
   readonly equipment?: readonly string[];
   readonly box: DrawingBox;
@@ -27,8 +25,7 @@ const specs: readonly RoomSpec[] = [
     number: "01",
     room: "玄関",
     title: "About",
-    lead: "Yoshihiro Yoneyama",
-    body: ["software engineer", "Rennes, France"],
+    body: ["建築の設計から", "ソフトウェアの設計へ"],
     box: { left: 94, top: 94, width: 252, height: 352 },
   },
   {
