@@ -57,7 +57,6 @@ export function withNaturalSize(svg: string): string {
 export async function renderDiagram(id: string, source: string, layout: Layout): Promise<string> {
   mermaid.initialize({
     theme: "base",
-    htmlLabels: false,
     flowchart: {
       curve: "basis",
       wrappingWidth: 260,
