@@ -21,8 +21,8 @@ export function HomePage() {
               <li key={room.section}>
                 <Link className={styles.room} to={room.path}>
                   <span className={styles.plate}>{room.plate}</span>{" "}
-                  <span className={styles.roomTitle}>{room.title}</span>
-                  {room.hint !== undefined && <span className={styles.roomHint}>{room.hint}</span>}
+                  <span className={styles.roomTitle}>{room.title}</span>{" "}
+                  <span className={styles.roomHint}>{room.hint}</span>
                 </Link>
               </li>
             ))}

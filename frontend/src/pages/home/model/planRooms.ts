@@ -5,7 +5,7 @@ type RoomSpec = {
   readonly number: string;
   readonly section: SectionId;
   readonly body?: string;
-  readonly hint?: string;
+  readonly hint: string;
   readonly box: DrawingBox;
 };
 
@@ -15,7 +15,7 @@ export type PlanRoom = {
   readonly title: string;
   readonly path: string;
   readonly body?: string;
-  readonly hint?: string;
+  readonly hint: string;
   readonly box: DrawingBox;
 };
 
@@ -23,11 +23,13 @@ const specs: readonly RoomSpec[] = [
   {
     number: "01",
     section: "entrance",
+    hint: "経歴と技術スタック",
     box: { left: 94, top: 94, width: 332, height: 312 },
   },
   {
     number: "02",
     section: "atelier",
+    hint: "実績を見る",
     box: { left: 454, top: 94, width: 652, height: 312 },
   },
   {
