@@ -7,7 +7,7 @@ import * as styles from "./WorkPage.css";
 export function WorkPage() {
   return (
     <Sheet
-      label="SHEET A-101 — ATELIER / このサイトの平面図"
+      label="SHEET A-102 — ATELIER / このサイトの平面図"
       back="home"
       title={roomHeading("atelier", "このサイトの構成")}
     >

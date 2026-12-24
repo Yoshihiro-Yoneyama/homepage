@@ -10,7 +10,7 @@ export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
   const links = httpsLinksOf(profile);
   const career = profile?.career ?? [];
   return (
-    <Sheet label="SHEET A-102 — STUDY / 経歴と技術" back="home" title={roomHeading("study", "経歴と技術スタック")}>
+    <Sheet label="SHEET A-101 — ENTRANCE / プロフィール" back="home" title={roomHeading("entrance", "プロフィール")}>
       {profile === null ? (
         <p className={styles.status}>自己紹介はまだありません</p>
       ) : (
@@ -23,7 +23,7 @@ export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
         {career.length > 0 && (
           <section className={styles.column} aria-labelledby="profile-career">
             <h2 id="profile-career" className={styles.heading}>
-              CAREER
+              CAREER — 経歴
             </h2>
             <ol className={styles.career}>
               {career.map((entry) => (
@@ -39,7 +39,7 @@ export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
         )}
         <section className={styles.column} aria-labelledby="profile-stack">
           <h2 id="profile-stack" className={styles.heading}>
-            MATERIALS — 技術スタック
+            SKILLS — 技術スタック
           </h2>
           <dl className={styles.stack}>
             {techStack.map((row) => (

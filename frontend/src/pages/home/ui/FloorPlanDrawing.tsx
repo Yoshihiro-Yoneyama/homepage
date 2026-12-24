@@ -1,8 +1,8 @@
 import { planSize } from "../model/planSize";
 import * as styles from "./FloorPlan.css";
 
-const gridX = [80, 360, 820, 1120];
-const gridY = [80, 460, 680];
+const gridX = [80, 440, 780, 1120];
+const gridY = [80, 420, 680];
 const dimensionY = 730;
 
 export function FloorPlanDrawing() {
@@ -58,111 +58,92 @@ export function FloorPlanDrawing() {
         </pattern>
       </defs>
       <g className={styles.rug}>
-        <rect x="452" y="318" width="176" height="100" rx="6" />
-        <ellipse cx="340" cy="618" rx="120" ry="44" />
-        <rect x="830" y="228" width="88" height="66" rx="6" />
+        <rect x="548" y="258" width="324" height="124" rx="6" />
+        <ellipse cx="480" cy="596" rx="140" ry="50" />
       </g>
-      <rect x="85" y="330" width="95" height="125" fill="url(#tataki)" />
-      <path className={styles.step} d="M180 330V455M85 330H180" />
+      <rect x="85" y="290" width="95" height="125" fill="url(#tataki)" />
+      <path className={styles.step} d="M180 290V415M85 290H180" />
       <g className={styles.furniture}>
-        <rect x="96" y="443" width="76" height="12" />
-        <path d="M115 443V455M134 443V455M153 443V455" />
-        <rect x="334" y="382" width="20" height="66" rx="3" />
-        <path d="M344 382V448" />
-        <rect x="640" y="94" width="160" height="40" />
-        <circle cx="690" cy="152" r="13" />
-        <circle cx="760" cy="152" r="13" />
-        <rect x="796" y="190" width="14" height="90" />
-        <path d="M796 220H810M796 250H810" />
-        <circle cx="790" cy="205" r="2" />
-        <circle cx="790" cy="235" r="2" />
-        <circle cx="790" cy="265" r="2" />
-        <rect x="476" y="336" width="128" height="64" />
-        <circle cx="462" cy="368" r="10" />
-        <circle cx="618" cy="368" r="10" />
-        <circle className={styles.lamp} cx="714" cy="114" r="5" />
-        <rect x="1062" y="215" width="44" height="130" />
-        <circle cx="1038" cy="280" r="13" />
-        <circle className={styles.lamp} cx="1084" cy="236" r="5" />
-        <rect x="1000" y="94" width="104" height="18" />
-        <path d="M1000 103H1104" />
-        <rect x="838" y="240" width="46" height="44" rx="10" />
-        <path d="M838 252H884" />
-        <circle className={styles.lamp} cx="904" cy="252" r="6" />
-        <rect x="300" y="472" width="260" height="16" />
-        <path d="M300 480H560" />
-        <rect x="572" y="480" width="16" height="70" />
-        <path d="M476 488V512M494 488V512M476 496H494M476 504H494" />
-        <rect x="250" y="612" width="180" height="36" />
-        <circle cx="290" cy="596" r="11" />
-        <circle cx="390" cy="596" r="11" />
-        <circle className={styles.lamp} cx="340" cy="628" r="5" />
-        <rect x="100" y="630" width="74" height="30" rx="6" />
-        <path d="M108 642H166" />
-        <rect x="676" y="628" width="68" height="40" />
-        <path d="M676 641H744M676 654H744" />
-        <rect x="752" y="644" width="24" height="24" />
-        <rect x="1076" y="612" width="30" height="44" />
-        <path d="M1080 630H1102" />
-        <rect x="1062" y="500" width="44" height="80" />
-        <circle cx="1040" cy="540" r="12" />
+        <rect x="96" y="403" width="76" height="12" />
+        <path d="M115 403V415M134 403V415M153 403V415" />
+        <rect x="310" y="396" width="104" height="18" rx="3" />
+        <path d="M336 396V414M362 396V414M388 396V414" />
+        <rect x="404" y="108" width="30" height="120" />
+        <path d="M404 148H434M404 188H434" />
+        <circle className={styles.lamp} cx="419" cy="128" r="5" />
+        <rect x="790" y="94" width="220" height="42" />
+        <circle cx="845" cy="156" r="13" />
+        <circle cx="955" cy="156" r="13" />
+        <circle className={styles.lamp} cx="900" cy="114" r="5" />
+        <rect x="1062" y="180" width="44" height="140" />
+        <circle cx="1038" cy="250" r="13" />
+        <circle className={styles.lamp} cx="1084" cy="200" r="5" />
+        <rect x="592" y="282" width="236" height="78" />
+        <circle cx="572" cy="321" r="10" />
+        <circle cx="848" cy="321" r="10" />
+        <rect x="724" y="399" width="160" height="14" />
+        <path d="M756 399V413M788 399V413M820 399V413M852 399V413" />
+        <rect x="300" y="432" width="320" height="16" />
+        <path d="M300 440H620" />
+        <path d="M500 448V472M518 448V472M500 456H518M500 464H518" />
+        <rect x="752" y="436" width="16" height="140" />
+        <path d="M752 471H768M752 506H768M752 541H768" />
+        <rect x="384" y="586" width="192" height="36" />
+        <circle cx="430" cy="570" r="11" />
+        <circle cx="530" cy="570" r="11" />
+        <circle className={styles.lamp} cx="480" cy="604" r="5" />
+        <rect x="104" y="630" width="82" height="32" rx="6" />
+        <path d="M112 643H178" />
+        <rect x="862" y="640" width="58" height="34" />
+        <path d="M870 654H912" />
+        <rect x="1062" y="480" width="44" height="100" />
+        <circle cx="1040" cy="530" r="12" />
         <circle className={styles.lamp} cx="1084" cy="560" r="5" />
+        <rect x="1072" y="622" width="34" height="46" />
+        <path d="M1078 640H1100" />
       </g>
-      <circle className={styles.led} cx="736" cy="635" r="3" />
+      <g className={styles.drawingOnTable}>
+        <rect x="660" y="298" width="96" height="46" />
+        <path d="M684 298V344M684 320H756M722 298V344" />
+      </g>
 
       <g className={styles.window}>
-        <path d="M160 75H280M160 80H280M160 85H280" />
-        <path d="M620 75H800M620 80H800M620 85H800" />
-        <path d="M1115 220V340M1120 220V340M1125 220V340" />
-        <path d="M200 675H440M200 680H440M200 685H440" />
+        <path d="M200 75H340M200 80H340M200 85H340" />
+        <path d="M780 75H1020M780 80H1020M780 85H1020" />
+        <path d="M1115 180V320M1120 180V320M1125 180V320" />
+        <path d="M380 675H600M380 680H600M380 685H600" />
       </g>
 
       <g className={styles.door}>
-        <path d="M80 370H150" />
-        <path className={styles.doorSwing} d="M150 370A70 70 0 0 1 80 440" />
-        <path d="M360 300H430" />
-        <path className={styles.doorSwing} d="M430 300A70 70 0 0 1 360 370" />
-        <path d="M180 460V390" />
-        <path className={styles.doorSwing} d="M180 390A70 70 0 0 1 250 460" />
-        <path d="M680 460V390" />
-        <path className={styles.doorSwing} d="M680 390A70 70 0 0 1 750 460" />
-        <path d="M820 300H890" />
-        <path className={styles.doorSwing} d="M890 300A70 70 0 0 1 820 370" />
-        <path d="M820 600H890" />
-        <path className={styles.doorSwing} d="M890 600A70 70 0 0 1 820 670" />
-        <path d="M920 380V310" />
-        <path className={styles.doorSwing} d="M920 310A70 70 0 0 1 990 380" />
-        <path d="M600 560H530" />
-        <path className={styles.doorSwing} d="M530 560A70 70 0 0 0 600 630" />
+        <path d="M80 320H150" />
+        <path className={styles.doorSwing} d="M150 320A70 70 0 0 1 80 390" />
+        <path d="M440 290H510" />
+        <path className={styles.doorSwing} d="M510 290A70 70 0 0 1 440 360" />
+        <path d="M210 420V350" />
+        <path className={styles.doorSwing} d="M210 350A70 70 0 0 1 280 420" />
+        <path d="M640 420V490" />
+        <path className={styles.doorSwing} d="M640 490A70 70 0 0 0 710 420" />
+        <path d="M900 420V350" />
+        <path className={styles.doorSwing} d="M900 350A70 70 0 0 1 970 420" />
+        <path d="M780 590H850" />
+        <path className={styles.doorSwing} d="M850 590A70 70 0 0 1 780 660" />
       </g>
 
       <g className={styles.outerWall}>
-        <path d="M80 80H160 M280 80H620 M800 80H1120" />
-        <path d="M1120 80V220 M1120 340V680" />
-        <path d="M80 680H200 M440 680H1120" />
-        <path d="M80 80V370 M80 440V680" />
+        <path d="M80 80H200 M340 80H780 M1020 80H1120" />
+        <path d="M1120 80V180 M1120 320V680" />
+        <path d="M80 680H380 M600 680H862 M920 680H1120" />
+        <path d="M80 80V320 M80 390V680" />
       </g>
       <g className={styles.innerWall}>
-        <path d="M360 80V300 M360 370V460" />
-        <path d="M80 460H180 M250 460H680 M750 460H820" />
-        <path d="M820 80V300 M820 370V600 M820 670V680" />
-        <path d="M820 380H920 M990 380H1120" />
-        <path d="M600 460V560 M600 630V680" />
+        <path d="M440 80V290 M440 360V420" />
+        <path d="M80 420H210 M280 420H640 M710 420H900 M970 420H1120" />
+        <path d="M780 420V590 M780 660V680" />
       </g>
 
-      <g className={styles.incoming}>
-        <path d="M764 668V700H826" />
-        <path d="M759 677L764 668L769 677" />
-        <text x={832} y={704}>
-          Cloudflare
-        </text>
-      </g>
-      <g className={styles.outgoing}>
-        <path className={styles.dashed} d="M710 668V716H826" />
-        <path d="M820 712L827 716L820 720" />
-        <text x={832} y={720}>
-          R2 backup
-        </text>
+      <g className={styles.letter}>
+        <rect x="878" y="696" width="26" height="17" />
+        <path d="M878 697L891 706L904 697" />
       </g>
     </svg>
   );

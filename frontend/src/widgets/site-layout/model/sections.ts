@@ -1,4 +1,4 @@
-export type SectionId = "home" | "atelier" | "study" | "library" | "contact";
+export type SectionId = "home" | "entrance" | "atelier" | "library" | "contact";
 
 export type Section = {
   readonly id: SectionId;
@@ -9,8 +9,8 @@ export type Section = {
 
 export const sections = [
   { id: "home", path: "/", label: "Home", room: "1F PLAN" },
+  { id: "entrance", path: "/profile", label: "Profile", room: "玄関" },
   { id: "atelier", path: "/work", label: "Works", room: "アトリエ" },
-  { id: "study", path: "/profile", label: "Profile", room: "書斎" },
   { id: "library", path: "/posts", label: "Blog", room: "書庫" },
   { id: "contact", path: "/contact", label: "Contact", room: "郵便受け" },
 ] as const satisfies readonly Section[];

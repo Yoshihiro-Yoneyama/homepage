@@ -224,15 +224,15 @@ test("記事では、パンくずに 1F PLAN、書庫、記事のタイトルを
   expect(breadcrumb.getByText("はじめての記事")).toHaveAttribute("aria-current", "page");
 });
 
-test("ナビには、Home、Works、Profile、Blog、Contact の順に部屋を並べる", async () => {
+test("ナビには、Home、Profile、Works、Blog、Contact の順に部屋を並べる", async () => {
   renderSite("/no/such/page");
 
   await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" });
   const tabs = within(screen.getByRole("navigation", { name: "サイト" })).getAllByRole("link");
   expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("href")])).toEqual([
     ["Home", "/"],
-    ["Works", "/work"],
     ["Profile", "/profile"],
+    ["Works", "/work"],
     ["Blog", "/posts"],
     ["Contact", "/contact"],
   ]);
