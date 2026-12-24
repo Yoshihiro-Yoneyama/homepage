@@ -127,8 +127,6 @@ export const title = style({
   color: vars.color.heading,
 });
 
-export const lead = style({ fontSize: scaledWithPlan(20), fontWeight: 700, color: vars.color.text });
-
 export const body = style({ color: vars.color.drawing.roomText, whiteSpace: "nowrap" });
 
 export const equipment = style([body, { fontSize: scaledWithPlan(11) }]);
