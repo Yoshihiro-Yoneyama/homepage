@@ -63,7 +63,7 @@ function RoomBox({
       <span className={styles.plate}>{room.plate}</span>
       <span className={styles.title}>{room.title}</span>
       {room.body !== undefined && <span className={styles.body}>{room.body}</span>}
-      {room.hint !== undefined && <span className={styles.hint}>→ {room.hint}</span>}
+      <span className={styles.hint}>→ {room.hint}</span>
     </Link>
   );
 }

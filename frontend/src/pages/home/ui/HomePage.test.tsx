@@ -99,15 +99,15 @@ const rooms = [
   { plate: "04 郵便受け", title: "Contact", path: "/contact" },
 ];
 
-test("狭い画面の一覧では、4 つの部屋を番号の順に並べ、それぞれの部屋へ移れる", () => {
+test("狭い画面の一覧では、4 つの部屋を番号の順に、行き先の中身を添えて並べ、それぞれの部屋へ移れる", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
   const listed = within(screen.getByRole("navigation", { name: "部屋の一覧" })).getAllByRole("link");
   expect(listed.map((room) => [room.textContent, room.getAttribute("href")])).toEqual([
-    ["01 玄関 Profile", "/profile"],
-    ["02 アトリエ Works", "/work"],
-    ["03 書庫 Blog記事の一覧", "/posts"],
-    ["04 郵便受け Contactお仕事のご相談", "/contact"],
+    ["01 玄関 Profile 経歴と技術スタック", "/profile"],
+    ["02 アトリエ Works 実績を見る", "/work"],
+    ["03 書庫 Blog 記事の一覧", "/posts"],
+    ["04 郵便受け Contact お仕事のご相談", "/contact"],
   ]);
 });
 
@@ -127,7 +127,7 @@ test.each(rooms)("平面図の $plate は、$title と添えて $path へのリ�
   expect(room).toHaveTextContent(title);
 });
 
-test("玄関とアトリエは名前だけにし、書庫と郵便受けには中身と行き先を添える", () => {
+test("どの部屋にも矢印のリンクを出し、説明の文は書庫だけに添える", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
   expect(
@@ -135,8 +135,8 @@ test("玄関とアトリエは名前だけにし、書庫と郵便受けには�
       .getAllByRole("link")
       .map((room) => room.textContent),
   ).toEqual([
-    "01 玄関Profile",
-    "02 アトリエWorks",
+    "01 玄関Profile→ 経歴と技術スタック",
+    "02 アトリエWorks→ 実績を見る",
     "03 書庫Blog日々思っていること→ 記事の一覧",
     "04 郵便受けContact→ お仕事のご相談",
   ]);
