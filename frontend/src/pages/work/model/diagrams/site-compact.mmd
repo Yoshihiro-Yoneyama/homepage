@@ -1,0 +1,26 @@
+flowchart TB
+  browser["ブラウザ"]
+  edge["Cloudflare<br/>HTTPS、Tunnel"]
+
+  subgraph pi["Raspberry Pi 5"]
+    traefik["Traefik<br/>入口、振り分け"]
+    web["nginx<br/>画面と画像"]
+    backend["backend ×2<br/>Spring Boot"]
+    monitoring["Prometheus<br/>Grafana"]
+    db[("PostgreSQL")]
+    backup["restic<br/>毎晩送る"]
+  end
+
+  me["自分のスマホ"]
+  r2[("Cloudflare<br/>R2")]
+
+  browser --> edge
+  edge --> traefik
+  traefik --> web
+  traefik --> backend
+  backend --> db
+  db --> backup
+  backup --> r2
+  backend -.-> monitoring
+  web ~~~ monitoring
+  monitoring -.->|"異常"| me

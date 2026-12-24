@@ -239,7 +239,7 @@ test("ナビには、Home、Profile、Works、Blog、Contact の順に部屋を�
 });
 
 test.each([
-  ["/work", "アトリエ — このサイトの構成", "アトリエ — Works"],
+  ["/work", "アトリエ — 実績", "アトリエ — Works"],
   ["/contact", "郵便受け — Contact", "郵便受け — Contact"],
 ])("%s では、パンくずに 1F PLAN と部屋の名前を並べる", async (url, heading, room) => {
   apiServer.use(

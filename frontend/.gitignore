@@ -29,3 +29,6 @@ build
 
 # OpenAPI から生成する型
 src/shared/api/schema.d.ts
+
+# Mermaid（.mmd）から生成する図
+src/**/diagrams/*.svg
