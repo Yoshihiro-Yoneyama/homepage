@@ -26,10 +26,10 @@ function renderProfile(value: Profile | null) {
   );
 }
 
-test("書斎の図面に、名前、自己紹介、リンク、経歴を表示する", async () => {
+test("玄関の図面に、名前、自己紹介、リンク、経歴を表示する", async () => {
   renderProfile(profile);
 
-  expect(screen.getByRole("heading", { level: 1, name: "書斎 — 経歴と技術スタック" })).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1, name: "玄関 — プロフィール" })).toBeVisible();
   expect(screen.getByRole("link", { name: "1F PLAN に戻る" })).toHaveAttribute("href", "/");
   expect(screen.getByText("練習 太郎")).toBeVisible();
   expect(await screen.findByText("練習用の自己紹介です。")).toBeVisible();
@@ -38,7 +38,7 @@ test("書斎の図面に、名前、自己紹介、リンク、経歴を表示�
   expect(github).toHaveAttribute("rel", "noopener noreferrer");
   expect(screen.getByText("練習株式会社").closest("li")).toHaveTextContent("2020-04 〜 現在");
   expect(screen.getByText("見本合同会社").closest("li")).toHaveTextContent("2018-04 〜 2020-03");
-  const career = within(screen.getByRole("region", { name: "CAREER" })).getAllByRole("listitem");
+  const career = within(screen.getByRole("region", { name: "CAREER — 経歴" })).getAllByRole("listitem");
   expect(career.map((entry) => entry.textContent)).toEqual([
     "2020-04 〜 現在練習株式会社バックエンドエンジニア",
     "2018-04 〜 2020-03見本合同会社エンジニア保守",
@@ -48,7 +48,7 @@ test("書斎の図面に、名前、自己紹介、リンク、経歴を表示�
 test("技術スタックを、分野と使う技術の表にする", () => {
   renderProfile(profile);
 
-  const stack = screen.getByRole("region", { name: "MATERIALS — 技術スタック" });
+  const stack = screen.getByRole("region", { name: "SKILLS — 技術スタック" });
   const rows = within(stack)
     .getAllByRole("term")
     .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
@@ -68,7 +68,7 @@ test("役割も説明もない経歴は、期間と組織だけを表示する",
     career: [{ start: "2016-04", end: "2018-03", organization: "空欄研究室", role: "", description: "" }],
   });
 
-  const entry = within(screen.getByRole("region", { name: "CAREER" })).getByRole("listitem");
+  const entry = within(screen.getByRole("region", { name: "CAREER — 経歴" })).getByRole("listitem");
   expect(
     within(entry)
       .getAllByRole("paragraph")
@@ -85,7 +85,7 @@ test("https 以外のリンクは表示しない", () => {
 test("自己紹介がまだなければそう表示する", () => {
   renderProfile(null);
 
-  expect(screen.getByRole("heading", { level: 1, name: "書斎 — 経歴と技術スタック" })).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1, name: "玄関 — プロフィール" })).toBeVisible();
   expect(screen.getByText("自己紹介はまだありません")).toBeVisible();
-  expect(screen.queryByRole("region", { name: "CAREER" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "CAREER — 経歴" })).not.toBeInTheDocument();
 });

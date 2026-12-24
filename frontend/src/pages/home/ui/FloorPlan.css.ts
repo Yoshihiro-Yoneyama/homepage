@@ -11,8 +11,6 @@ function scaledWithPlan(px: number): string {
 
 const drawWall = keyframes({ from: { strokeDashoffset: 1600 }, to: { strokeDashoffset: 0 } });
 
-const blink = keyframes({ "50%": { opacity: 0.2 } });
-
 export const figure = style({
   margin: 0,
   paddingTop: "16px",
@@ -63,24 +61,13 @@ export const step = style({ stroke: vars.color.muted, strokeWidth: 2 });
 
 export const furniture = style({ stroke: vars.color.drawing.furniture });
 
+export const drawingOnTable = style({ stroke: vars.color.muted });
+
 export const lamp = style({ stroke: vars.color.heading });
 
-export const led = style({
-  fill: vars.color.accent,
-  "@media": { [motionAllowed]: { animation: `${blink} 1.2s steps(1) infinite` } },
-});
+export const letter = style({ stroke: vars.color.accent, strokeWidth: 1.5 });
 
 export const window = style({ stroke: vars.color.accent });
-
-export const incoming = style({ stroke: vars.color.accent, strokeWidth: 1.5 });
-
-globalStyle(`${incoming} text`, { fill: vars.color.accent, stroke: "none", fontSize: "12px" });
-
-export const outgoing = style({ stroke: vars.color.muted });
-
-globalStyle(`${outgoing} text`, { fill: vars.color.muted, stroke: "none", fontSize: "12px" });
-
-export const dashed = style({ strokeDasharray: "4 3" });
 
 export const door = style({ stroke: vars.color.heading, strokeWidth: 2 });
 
@@ -110,9 +97,6 @@ export const room = style({
   lineHeight: 1.6,
   color: vars.color.muted,
   textDecoration: "none",
-});
-
-export const linkedRoom = style({
   "@media": { [motionAllowed]: { transition: "background-color 0.3s ease" } },
   ":hover": { backgroundColor: `color-mix(in srgb, ${vars.color.accent} 10%, transparent)` },
   ":focus-visible": { outlineOffset: "-3px" },
@@ -129,12 +113,10 @@ export const title = style({
 
 export const body = style({ color: vars.color.drawing.roomText, whiteSpace: "nowrap" });
 
-export const equipment = style([body, { fontSize: scaledWithPlan(11) }]);
-
 export const hint = style({
   color: vars.color.accent,
   opacity: 0.75,
   selectors: {
-    [`${linkedRoom}:hover &, ${linkedRoom}:focus-visible &`]: { opacity: 1, textDecoration: "underline" },
+    [`${room}:hover &, ${room}:focus-visible &`]: { opacity: 1, textDecoration: "underline" },
   },
 });

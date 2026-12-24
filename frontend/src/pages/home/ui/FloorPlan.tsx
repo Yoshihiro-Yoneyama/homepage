@@ -22,12 +22,12 @@ export function FloorPlan() {
     return () => clearTimeout(timer);
   }, [zoom, navigate]);
 
-  function enter(event: MouseEvent<HTMLAnchorElement>, room: PlanRoom, path: string) {
+  function enter(event: MouseEvent<HTMLAnchorElement>, room: PlanRoom) {
     if (!isPlainPrimaryClick(event) || !window.matchMedia?.(motionAllowed).matches) {
       return;
     }
     event.preventDefault();
-    setZoom((current) => current ?? { path, transformOrigin: boxCentre(room.box, planSize) });
+    setZoom((current) => current ?? { path: room.path, transformOrigin: boxCentre(room.box, planSize) });
   }
 
   return (
@@ -38,13 +38,10 @@ export function FloorPlan() {
       >
         <FloorPlanDrawing />
         {planRooms.map((room) => (
-          <RoomBox key={room.plate} room={room} onEnter={enter} />
+          <RoomBox key={room.section} room={room} onEnter={enter} />
         ))}
       </div>
-      <p className={styles.legend}>
-        凡例: 四角の部屋 = ページ(押すと中に入る) / 黄色の弧 = 扉(ページ同士のつながり) / 機械室から出る線 =
-        外のサービスとのつながり
-      </p>
+      <p className={styles.legend}>凡例: 四角の部屋 = ページ(押すと中に入る) / 黄色の弧 = 扉(ページ同士のつながり)</p>
     </section>
   );
 }
@@ -54,33 +51,19 @@ function RoomBox({
   onEnter,
 }: {
   readonly room: PlanRoom;
-  readonly onEnter: (event: MouseEvent<HTMLAnchorElement>, room: PlanRoom, path: string) => void;
+  readonly onEnter: (event: MouseEvent<HTMLAnchorElement>, room: PlanRoom) => void;
 }) {
-  const content = (
-    <>
+  return (
+    <Link
+      className={styles.room}
+      to={room.path}
+      style={boxPlacement(room.box, planSize)}
+      onClick={(event) => onEnter(event, room)}
+    >
       <span className={styles.plate}>{room.plate}</span>
       <span className={styles.title}>{room.title}</span>
       <Lines className={styles.body} lines={room.body} />
-      <Lines className={styles.equipment} lines={room.equipment ?? []} />
-      {room.link !== undefined && <span className={styles.hint}>{room.link.hint}</span>}
-    </>
-  );
-  if (room.link === undefined) {
-    return (
-      <div className={styles.room} style={boxPlacement(room.box, planSize)}>
-        {content}
-      </div>
-    );
-  }
-  const { path } = room.link;
-  return (
-    <Link
-      className={`${styles.room} ${styles.linkedRoom}`}
-      to={path}
-      style={boxPlacement(room.box, planSize)}
-      onClick={(event) => onEnter(event, room, path)}
-    >
-      {content}
+      <span className={styles.hint}>→ {room.hint}</span>
     </Link>
   );
 }

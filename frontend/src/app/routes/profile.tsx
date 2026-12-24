@@ -5,7 +5,7 @@ import { SITE_NAME } from "@/shared/config";
 import type { SiteHandle } from "@/widgets/site-layout";
 import type { Route } from "./+types/profile";
 
-export const handle = { section: "study" } satisfies SiteHandle;
+export const handle = { section: "entrance" } satisfies SiteHandle;
 
 export async function clientLoader() {
   try {
