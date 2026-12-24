@@ -25,12 +25,10 @@ export function layoutOf(path: string): Layout {
 
 export function withPlainColors(svg: string): string {
   const variables = new Map(
-    (rootStyle.exec(svg)?.[2] ?? "")
-      .split(/;(?=--)/)
-      .map((declaration) => {
-        const colon = declaration.indexOf(":");
-        return [declaration.slice(0, colon), declaration.slice(colon + 1)] as const;
-      }),
+    (rootStyle.exec(svg)?.[2] ?? "").split(/;(?=--)/).map((declaration) => {
+      const colon = declaration.indexOf(":");
+      return [declaration.slice(0, colon), declaration.slice(colon + 1)] as const;
+    }),
   );
   return svg
     .replace(rootStyle, "$1")

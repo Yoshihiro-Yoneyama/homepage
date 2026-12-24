@@ -21,9 +21,7 @@ test("img で置いたときに本来の大きさが分かるよう、viewBox �
   );
 });
 
-test.each(
-  globSync("src/**/*.mmd"),
-)("%s は、CSP の style-src に触れず、決まった色だけを使う絵になる", async (path) => {
+test.each(globSync("src/**/*.mmd"))("%s は、CSP の style-src に触れず、決まった色だけを使う絵になる", async (path) => {
   const svg = await renderDiagram("diagram", readFileSync(path, "utf8"), layoutOf(path));
 
   expect(svg).toMatch(/^<svg [^>]*width="[\d.]+" height="[\d.]+"/);
