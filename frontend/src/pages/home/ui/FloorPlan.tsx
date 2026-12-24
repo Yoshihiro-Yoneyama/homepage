@@ -62,20 +62,9 @@ function RoomBox({
     >
       <span className={styles.plate}>{room.plate}</span>
       <span className={styles.title}>{room.title}</span>
-      <Lines className={styles.body} lines={room.body} />
-      <span className={styles.hint}>→ {room.hint}</span>
+      {room.body !== undefined && <span className={styles.body}>{room.body}</span>}
+      {room.hint !== undefined && <span className={styles.hint}>→ {room.hint}</span>}
     </Link>
-  );
-}
-
-function Lines({ className, lines }: { readonly className: string; readonly lines: readonly string[] }) {
-  if (lines.length === 0) {
-    return null;
-  }
-  return (
-    <span className={className}>
-      {lines.flatMap((line, index) => (index === 0 ? [line] : [<br key={line} />, line]))}
-    </span>
   );
 }
 

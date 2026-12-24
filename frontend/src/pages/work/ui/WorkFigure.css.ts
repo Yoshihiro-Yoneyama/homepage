@@ -3,9 +3,20 @@ import { compactScreen, vars } from "@/shared/theme";
 
 export const figure = style({ margin: "0 0 44px" });
 
-const image = style({ maxWidth: "100%", height: "auto", marginInline: "auto" });
+const captionRoom = "72px";
 
-export const full = style([image, { display: "block", "@media": { [compactScreen]: { display: "none" } } }]);
+const smallestReadableHeight = "480px";
+
+const image = style({ width: "auto", maxWidth: "100%", height: "auto", marginInline: "auto" });
+
+export const full = style([
+  image,
+  {
+    display: "block",
+    maxHeight: `max(${smallestReadableHeight}, calc(100svh - ${captionRoom}))`,
+    "@media": { [compactScreen]: { display: "none" } },
+  },
+]);
 
 export const compact = style([image, { display: "none", "@media": { [compactScreen]: { display: "block" } } }]);
 

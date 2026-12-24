@@ -10,15 +10,6 @@ export const tagline = style({
   color: vars.color.text,
 });
 
-export const introduction = style({
-  margin: "0 0 12px",
-  fontSize: "1.125rem",
-  lineHeight: 1.7,
-  color: vars.color.text,
-});
-
-export const introductionLine = style({ display: "block" });
-
 export const roomList = style({
   margin: 0,
   padding: 0,

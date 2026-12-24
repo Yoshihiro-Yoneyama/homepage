@@ -1,66 +1,57 @@
 flowchart TB
-  subgraph github["GitHub"]
-    repo["リポジトリ"]
-    actions["Actions<br/>検査、テスト、E2E"]
-  end
-
   browser["ブラウザ"]
   uptime["UptimeRobot<br/>5 分ごとに開き、止まったらメール"]
-
+  repo["GitHub<br/>コードを置く"]
+  actions["GitHub Actions<br/>検査、テスト、E2E"]
   edge["Cloudflare<br/>HTTPS、管理画面の前に Access"]
 
   subgraph pi["Raspberry Pi 5"]
     cloudflared["cloudflared<br/>トンネルを張る"]
+    deploy["deploy.sh<br/>git pull、ビルド、1 台ずつ入れ替え"]
     traefik["Traefik<br/>入口、振り分け、回数制限"]
-    web["web（nginx）<br/>画面と画像を配る"]
-    subgraph backend["backend（Spring Boot）"]
-      a["backend-a"]
-      b["backend-b"]
-    end
-    db[("PostgreSQL<br/>イベントストア、<br/>リードモデルほか")]
-    images[("画像")]
     migrate["migrate（Flyway）<br/>テーブルを作る、変える"]
-    deploy["deploy.sh<br/>ビルドして 1 台ずつ入れ替える"]
+    web["web（nginx）<br/>画面と画像を配る"]
+    backend["backend-a / backend-b<br/>Spring Boot、/api/ を返す"]
+    node["node-exporter<br/>Pi の状態"]
+    alloy["Alloy<br/>ログを集める"]
+    images[("画像<br/>backend が書く")]
+    db[("PostgreSQL<br/>イベントストア")]
+    prometheus["Prometheus<br/>メトリクスを集める"]
+    loki[("Loki<br/>調べるときだけ")]
     backup["cron と restic<br/>毎晩 3:30 に暗号化して送る"]
-    subgraph monitoring["監視"]
-      prometheus["Prometheus<br/>メトリクスを集める"]
-      node["node-exporter<br/>Pi の状態"]
-      grafana["Grafana<br/>見る、通知する"]
-      alloy["Alloy<br/>ログを集める"]
-      loki[("Loki<br/>調べるときだけ")]
-    end
+    grafana["Grafana<br/>見る、異常を見つける"]
   end
 
-  r2[("Cloudflare R2")]
-  hc["Healthchecks.io"]
-  ntfy["ntfy"]
+  r2[("Cloudflare R2<br/>控え")]
+  hc["Healthchecks.io<br/>控えの成功と失敗"]
+  ntfy["ntfy<br/>異常を知らせる"]
   me["自分のスマホとメール"]
 
-  browser -->|"HTTPS"| edge
-  uptime -.->|"/api/posts"| edge
-  edge -->|"トンネル"| cloudflared
-  cloudflared --> traefik
-  traefik -->|"それ以外"| web
-  traefik -->|"/api/"| backend
-  backend --> db
-  backend -->|"書き込む"| images
-  web -->|"読むだけ"| images
-  migrate --> db
+  browser --> edge
+  uptime -.-> edge
   repo --> actions
-  repo -->|"git pull"| deploy
+  repo --> deploy
+  edge --> cloudflared
+  cloudflared --> traefik
+  traefik --> web
+  traefik --> backend
+  deploy -.-> migrate
   deploy -.-> web
   deploy -.-> backend
-  deploy -.-> migrate
-  db --> backup
-  images --> backup
-  backup -->|"控えを送る"| r2
-  backup -.->|"成功と失敗"| hc
-  prometheus -.-> traefik
-  prometheus -.-> backend
-  prometheus -.-> node
+  migrate --> db
+  web --> images
+  backend --> images
+  backend --> db
+  traefik -.-> prometheus
+  backend -.-> prometheus
+  node -.-> prometheus
   alloy --> loki
-  grafana -.-> prometheus
-  grafana -.-> loki
-  grafana -.->|"異常"| ntfy
-  ntfy -.-> me
+  images --> backup
+  db --> backup
+  prometheus -.-> grafana
+  loki -.-> grafana
+  backup --> r2
+  backup -.-> hc
+  grafana -.-> ntfy
   hc -.-> me
+  ntfy -.-> me
