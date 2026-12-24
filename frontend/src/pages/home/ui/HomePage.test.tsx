@@ -92,20 +92,23 @@ function plan() {
   return within(screen.getByRole("region", { name: "平面図" }));
 }
 
-const rooms: readonly (readonly [plate: string, title: string, hint: string, path: string])[] = [
-  ["01 玄関", "Profile", "経歴と技術スタック", "/profile"],
-  ["02 アトリエ", "Works", "実績を見る", "/work"],
-  ["03 書庫", "Blog", "記事の一覧", "/posts"],
-  ["04 郵便受け", "Contact", "お仕事のご相談", "/contact"],
+const rooms = [
+  { plate: "01 玄関", title: "Profile", path: "/profile" },
+  { plate: "02 アトリエ", title: "Works", path: "/work" },
+  { plate: "03 書庫", title: "Blog", path: "/posts" },
+  { plate: "04 郵便受け", title: "Contact", path: "/contact" },
 ];
 
-test("狭い画面の一覧では、4 つの部屋を番号の順に、行き先の中身を添えて並べ、それぞれの部屋へ移れる", () => {
+test("狭い画面の一覧では、4 つの部屋を番号の順に並べ、それぞれの部屋へ移れる", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
   const listed = within(screen.getByRole("navigation", { name: "部屋の一覧" })).getAllByRole("link");
-  expect(listed.map((room) => [room.textContent, room.getAttribute("href")])).toEqual(
-    rooms.map(([plate, title, hint, path]) => [`${plate} ${title} ${hint}`, path]),
-  );
+  expect(listed.map((room) => [room.textContent, room.getAttribute("href")])).toEqual([
+    ["01 玄関 Profile", "/profile"],
+    ["02 アトリエ Works", "/work"],
+    ["03 書庫 Blog記事の一覧", "/posts"],
+    ["04 郵便受け Contactお仕事のご相談", "/contact"],
+  ]);
 });
 
 test("平面図には、4 つの部屋だけを描き、どれもリンクにする", () => {
@@ -116,28 +119,27 @@ test("平面図には、4 つの部屋だけを描き、どれもリンクにす
   expect(plan().queryByText(/機械室/)).not.toBeInTheDocument();
 });
 
-test.each(rooms)("平面図の %s は、%s と「→ %s」を添えて %s へのリンクになる", (plate, title, hint, path) => {
+test.each(rooms)("平面図の $plate は、$title と添えて $path へのリンクになる", ({ plate, title, path }) => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
   const room = plan().getByRole("link", { name: new RegExp(plate) });
   expect(room).toHaveAttribute("href", path);
   expect(room).toHaveTextContent(title);
-  expect(room).toHaveTextContent(`→ ${hint}`);
 });
 
-test("一言の紹介を、平面図の玄関と、狭い画面の一覧の上に出す", () => {
+test("玄関とアトリエは名前だけにし、書庫と郵便受けには中身と行き先を添える", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  const introduction = "建築から、ソフトウェアへ。だから、このサイトは平面図です。";
-  expect(plan().getByRole("link", { name: /玄関/ })).toHaveTextContent(introduction);
-  expect(screen.getAllByRole("paragraph").map((paragraph) => paragraph.textContent)).toContain(introduction);
-});
-
-test("玄関には、ヘッダーと重なる名前や、帯と重なる肩書きと場所を出さない", () => {
-  renderRoutes([{ path: "/", Component: HomePage }], "/");
-
-  expect(plan().queryByText("Yoshihiro Yoneyama")).not.toBeInTheDocument();
-  expect(plan().queryByText(/Rennes/)).not.toBeInTheDocument();
+  expect(
+    plan()
+      .getAllByRole("link")
+      .map((room) => room.textContent),
+  ).toEqual([
+    "01 玄関Profile",
+    "02 アトリエWorks",
+    "03 書庫Blog日々思っていること→ 記事の一覧",
+    "04 郵便受けContact→ お仕事のご相談",
+  ]);
 });
 
 test("平面図と部屋の一覧を切り替えるボタンは出さない", () => {

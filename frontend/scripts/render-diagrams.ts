@@ -9,7 +9,7 @@ type Layout = {
   readonly padding: number;
 };
 
-const wide: Layout = { fontSize: 14, nodeSpacing: 30, rankSpacing: 32, padding: 10 };
+const wide: Layout = { fontSize: 14, nodeSpacing: 24, rankSpacing: 16, padding: 6 };
 
 const compact: Layout = { fontSize: 16, nodeSpacing: 12, rankSpacing: 28, padding: 7 };
 

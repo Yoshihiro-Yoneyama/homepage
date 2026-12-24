@@ -46,7 +46,7 @@ export const works: readonly Work[] = [
     figure: {
       full: {
         src: siteDiagram,
-        alt: "このサイトの構成図。ブラウザから Cloudflare と Tunnel を通って Raspberry Pi 5 の cloudflared、Traefik に届き、画面と画像は nginx、API は 2 台の backend が返す。backend は PostgreSQL と画像の保管場所を使う。毎晩 restic が Cloudflare R2 へ控えを送り、Prometheus と Grafana が見張って異常をスマホに知らせる。GitHub から取り込み、deploy.sh がビルドして入れ替える",
+        alt: "このサイトの構成図。ブラウザから Cloudflare と Tunnel を通って Raspberry Pi 5 の cloudflared、Traefik に届き、画面と画像は nginx、API は 2 台の backend が返す。backend は PostgreSQL と画像の保管場所を使う。毎晩 restic が Cloudflare R2 へ控えを送り、成否を Healthchecks.io に伝える。Prometheus がメトリクスを、Alloy と Loki がログを集め、Grafana が異常を見つけて ntfy からスマホに知らせる。UptimeRobot が外から見張る。deploy.sh が GitHub から取り込み、ビルドして 1 台ずつ入れ替える",
       },
       compact: {
         src: siteCompactDiagram,
