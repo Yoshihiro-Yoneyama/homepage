@@ -1,16 +1,7 @@
 import { expect, test } from "vitest";
-import { boxCentre, boxPlacement, percentOf, pointPlacement } from "./drawing";
+import { boxCentre, boxPlacement } from "./drawing";
 
 const size = { width: 1200, height: 760 };
-
-test("図面の座標を、図面の幅と高さに対する % に直す", () => {
-  expect(percentOf({ x: 300, y: 190 }, size)).toEqual({ x: 25, y: 25 });
-});
-
-test("図面の端の点は 0% と 100% になる", () => {
-  expect(pointPlacement({ x: 0, y: 0 }, size)).toEqual({ left: "0%", top: "0%" });
-  expect(pointPlacement({ x: 1200, y: 760 }, size)).toEqual({ left: "100%", top: "100%" });
-});
 
 test("図面全体の箱は、図面いっぱいに置かれ、中心は真ん中になる", () => {
   const whole = { left: 0, top: 0, width: 1200, height: 760 };

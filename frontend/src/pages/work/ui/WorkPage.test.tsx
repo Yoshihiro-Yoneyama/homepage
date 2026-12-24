@@ -1,124 +1,140 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test } from "vitest";
 import { renderRoutes } from "@/shared/testing";
 import { WorkPage } from "./WorkPage";
+
+const { prototype } = HTMLDialogElement;
+const original = { showModal: prototype.showModal, close: prototype.close };
+
+beforeAll(() => {
+  Object.assign(prototype, {
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close(this: HTMLDialogElement) {
+      this.open = false;
+      this.dispatchEvent(new Event("close"));
+    },
+  });
+});
+
+afterAll(() => {
+  Object.assign(prototype, original);
+});
 
 function renderWork() {
   renderRoutes([{ path: "/work", Component: WorkPage }], "/work");
 }
 
-function marker(number: number) {
-  return screen.getByRole("button", { name: new RegExp(`^${number} `) });
-}
-
-function explanationOf(button: HTMLElement) {
-  return document.getElementById(button.getAttribute("aria-controls") ?? "");
+function thisSite() {
+  return within(screen.getByRole("region", { name: "このサイトの構成" }));
 }
 
 test("アトリエの図面に、見出しと 1F PLAN への戻り道を出す", () => {
   renderWork();
 
-  expect(screen.getByRole("heading", { level: 1, name: "アトリエ — このサイトの構成" })).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1, name: "アトリエ — 実績" })).toBeVisible();
   expect(screen.getByRole("link", { name: "1F PLAN に戻る" })).toHaveAttribute("href", "/");
-  expect(screen.getByText("SHEET A-102 — ATELIER / このサイトの平面図")).toBeVisible();
+  expect(screen.getByText("SHEET A-102 — ATELIER / 実績")).toBeVisible();
+});
+
+test("1 件目の実績として、このサイトの期間、担当、使ったものを表で並べる", () => {
+  renderWork();
+
+  expect(thisSite().getByRole("heading", { level: 2, name: "このサイトの構成" })).toBeVisible();
+  const rows = thisSite()
+    .getAllByRole("term")
+    .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+  expect(rows).toEqual([
+    ["期間", "2026-11 〜"],
+    ["担当", "設計、開発、運用(個人)"],
+    ["画面", "TypeScript, React, React Router, vanilla-extract"],
+    ["サーバー", "Java 25, Spring Boot, jOOQ"],
+    ["データ", "PostgreSQL, Flyway"],
+    ["動かす場所", "Raspberry Pi 5, Docker Compose, traefik, nginx"],
+    ["公開と控え", "Cloudflare Tunnel, Cloudflare Access, R2, restic"],
+    ["見張り", "Prometheus, Grafana, Loki"],
+    ["テスト", "Vitest, Playwright, ArchUnit, Testcontainers"],
+  ]);
 });
 
 test("GitHub のコードを別のタブで開くリンクを出す", () => {
   renderWork();
 
-  const github = screen.getByRole("link", { name: "GitHub でコードを見る" });
+  const github = thisSite().getByRole("link", { name: "GitHub でコードを見る" });
   expect(github).toHaveAttribute("href", "https://github.com/Yoshihiro-Yoneyama/homepage");
   expect(github).toHaveAttribute("target", "_blank");
   expect(github).toHaveAttribute("rel", "noopener noreferrer");
 });
 
-test("サイトの平面図を 1 枚の絵として読ませ、家具の 7 つの番号を、番号と意味で読ませる", () => {
+test("工夫したところを、見出しと説明で並べる", () => {
   renderWork();
 
-  expect(screen.getByRole("img", { name: /^このサイトの構成を建物の平面図にしたもの。/ })).toBeVisible();
-  expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
-    "1 受付の机、traefik: 行き先を振り分ける",
-    "2 カウンター、nginx: 画面を配る",
-    "3 書く机、Command: 書くのは管理者だけ",
-    "4 読む机、Query: 読むのは誰でも",
-    "5 長い書架、イベントストア: 追記していく",
-    "6 短い書架、読み取りモデル: 読む用の写し",
-    "7 画面、monitoring: 状態を見張る",
+  const details = thisSite().getAllByRole("heading", { level: 4 });
+  expect(details.map((detail) => detail.textContent)).toEqual([
+    "イベントソーシングと CQRS",
+    "Raspberry Pi で動かす",
+    "管理画面から書く",
+    "入口を開けずに公開する",
+    "止めずに入れ替える",
   ]);
-  expect(screen.getByText("黄色の番号に触れると、家具が表す仕組みが出ます")).toBeVisible();
+  expect(details[1]?.nextElementSibling).toHaveTextContent(
+    "Raspberry Pi 5 で、Docker Compose のコンテナをまとめて動かします。",
+  );
 });
 
-test("番号を押すと、その家具の説明を開き、もう一度押すと閉じる", async () => {
+test("構成図は、全部を載せた図と、狭い画面のための簡単な図を、どちらも文章の説明を付けて出す", () => {
   renderWork();
-  const first = marker(1);
 
-  expect(first).toHaveAttribute("aria-expanded", "false");
-
-  await userEvent.click(first);
-
-  expect(first).toHaveAttribute("aria-expanded", "true");
-  expect(explanationOf(first)).toHaveTextContent("受付の机 — traefik: 行き先を振り分ける");
-  expect(explanationOf(first)).toHaveAttribute("aria-hidden", "true");
-
-  await userEvent.click(first);
-
-  expect(first).toHaveAttribute("aria-expanded", "false");
+  expect(thisSite().getByAltText(/^このサイトの構成図。/)).toHaveAttribute("src", expect.stringMatching(/site\.svg$/));
+  expect(thisSite().getByAltText(/^このサイトの構成図を簡単にしたもの。/)).toHaveAttribute(
+    "src",
+    expect.stringMatching(/site-compact\.svg$/),
+  );
 });
 
-test("ほかの番号を押すと、開いていた説明を閉じて、その番号の説明だけを開く", async () => {
+async function openWholeFigure() {
   renderWork();
+  await userEvent.click(screen.getByText("監視やデプロイも入った全部の図を開く"));
+  return within(screen.getByRole("dialog", { name: "このサイトの構成" }));
+}
 
-  await userEvent.click(marker(1));
-  await userEvent.click(marker(2));
+test("全部の図を画面いっぱいに開き、閉じるボタンで元のページに戻る", async () => {
+  const dialog = await openWholeFigure();
 
-  expect(marker(1)).toHaveAttribute("aria-expanded", "false");
-  expect(marker(2)).toHaveAttribute("aria-expanded", "true");
+  expect(dialog.getByText(/^このサイトの構成図。/)).toBeInTheDocument();
+
+  await userEvent.click(dialog.getByRole("button", { name: "閉じる" }));
+
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-test("番号の外を押すと、フォーカスが動かない押し方（iPhone の Safari）でも開いていた説明を閉じる", async () => {
-  renderWork();
+test("開いた図は、押すと 3 倍に拡大し、もう一度押すと全体に戻る", async () => {
+  const dialog = await openWholeFigure();
+  const figure = dialog.getByRole("button", { name: "押した所を拡大する" });
 
-  await userEvent.click(marker(5));
-  fireEvent.pointerDown(screen.getByRole("img"));
+  expect(figure).toHaveStyle({ width: "100%" });
 
-  expect(marker(5)).toHaveAttribute("aria-expanded", "false");
+  await userEvent.click(figure);
+
+  expect(figure).toHaveAccessibleName("全体に戻す");
+  expect(figure).toHaveStyle({ width: "300%" });
+
+  await userEvent.click(figure);
+
+  expect(figure).toHaveStyle({ width: "100%" });
 });
 
-test("キーボードで番号に移ると説明を開き、次の番号へ移るとそちらに替わり、Escape で閉じる", async () => {
-  renderWork();
+test("＋ と − のボタンで、1 段ずつ拡大と縮小をする", async () => {
+  const dialog = await openWholeFigure();
+  const figure = dialog.getByRole("button", { name: "押した所を拡大する" });
 
-  act(() => screen.getByRole("link", { name: "1F PLAN に戻る" }).focus());
-  await userEvent.tab();
+  await userEvent.click(dialog.getByRole("button", { name: "拡大" }));
 
-  expect(marker(1)).toHaveFocus();
-  expect(marker(1)).toHaveAttribute("aria-expanded", "true");
+  expect(figure).toHaveStyle({ width: "200%" });
 
-  await userEvent.tab();
+  await userEvent.click(dialog.getByRole("button", { name: "縮小" }));
 
-  expect(marker(1)).toHaveAttribute("aria-expanded", "false");
-  expect(marker(2)).toHaveAttribute("aria-expanded", "true");
-
-  await userEvent.keyboard("{Escape}");
-
-  expect(marker(2)).toHaveFocus();
-  expect(marker(2)).toHaveAttribute("aria-expanded", "false");
-});
-
-test("図面の下に、5 つの DETAIL を見出しと一行の説明で並べる", () => {
-  renderWork();
-
-  const titles = screen.getAllByRole("heading", { level: 2 });
-  expect(titles.map((title) => [title.previousElementSibling?.textContent, title.textContent])).toEqual([
-    ["DETAIL 01", "イベントソーシングと CQRS"],
-    ["DETAIL 02", "Raspberry Pi で動かす"],
-    ["DETAIL 03", "管理画面から書く"],
-    ["DETAIL 04", "入口を開けずに公開する"],
-    ["DETAIL 05", "止めずに入れ替える"],
-  ]);
-  expect(
-    within(titles[1]?.parentElement ?? document.body).getByText(
-      "Raspberry Pi 5 で、Docker Compose のコンテナをまとめて動かします",
-    ),
-  ).toBeVisible();
+  expect(figure).toHaveStyle({ width: "100%" });
 });

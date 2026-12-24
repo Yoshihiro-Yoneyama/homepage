@@ -1,6 +1,6 @@
 export type DrawingSize = { readonly width: number; readonly height: number };
 
-export type DrawingPoint = { readonly x: number; readonly y: number };
+type DrawingPoint = { readonly x: number; readonly y: number };
 
 export type DrawingBox = {
   readonly left: number;
@@ -9,13 +9,8 @@ export type DrawingBox = {
   readonly height: number;
 };
 
-export function percentOf(point: DrawingPoint, size: DrawingSize): DrawingPoint {
+function percentOf(point: DrawingPoint, size: DrawingSize): DrawingPoint {
   return { x: (point.x / size.width) * 100, y: (point.y / size.height) * 100 };
-}
-
-export function pointPlacement(point: DrawingPoint, size: DrawingSize) {
-  const { x, y } = percentOf(point, size);
-  return { left: `${x}%`, top: `${y}%` };
 }
 
 export function boxPlacement(box: DrawingBox, size: DrawingSize) {

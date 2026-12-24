@@ -8,7 +8,7 @@ RUN npm ci --prefix tools/openapi
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
-# API の型は api/openapi.json から生成する。ビルドは最初に検査（Biome、TypeScript、Steiger）を流す
+# API の型は api/openapi.json から、構成図は .mmd から生成する。ビルドは最初に検査（Biome、TypeScript、Steiger）を流す
 COPY api/openapi.json /app/api/openapi.json
 COPY frontend/ ./
 RUN npm run build
