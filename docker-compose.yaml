@@ -63,7 +63,7 @@ services:
 
   cloudflared:
     logging: *logging
-    image: cloudflare/cloudflared:2026.12.0
+    image: cloudflare/cloudflared:2026.12.2
     profiles: [public]
     command: ["tunnel", "--no-autoupdate", "run"]
     environment:
