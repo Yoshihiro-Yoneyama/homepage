@@ -22,6 +22,9 @@ backend の API と、失敗したときの応答、認証の流れです。起�
 | GET | `/api/profile` | 不要 | プロフィール。まだ登録していなければ 404 | 200 |
 | GET | `/api/admin/profile` | 必要 | 編集画面用のプロフィール。`{ version, profile }`。バージョンを `ETag` でも返す | 200 |
 | PUT | `/api/admin/profile` | 必要 | プロフィールの登録と更新。初めては `If-None-Match: *`、更新は `If-Match` が必要。本文は `{ name, bio, links, career }` | 200 |
+| GET | `/api/publisher` | 不要 | 運営者情報。まだ登録していなければ 404 | 200 |
+| GET | `/api/admin/publisher` | 必要 | 編集画面用の運営者情報。`{ version, publisher }`。バージョンを `ETag` でも返す | 200 |
+| PUT | `/api/admin/publisher` | 必要 | 運営者情報の登録と更新。初めては `If-None-Match: *`、更新は `If-Match` が必要。本文は `{ name, address, phone, email, siren, vatNumber }`。TVA 番号がなければ `vatNumber` は `null` | 200 |
 | POST | `/api/admin/images` | 必要 | 画像を保存する。`multipart/form-data` の `file` に JPEG か PNG を 10MB まで。`{ url, width, height }` と、`Location` で公開する URL（`/images/{hash}.{jpg|png}`）を返す | 201 |
 
 - API のパスは `/api` で始めます。管理用の API は `/api/admin` の下に置き、まとめて認証で守ります
@@ -30,7 +33,7 @@ backend の API と、失敗したときの応答、認証の流れです。起�
 - **楽観ロックは、HTTP の条件付きリクエストで行います**：記事やプロフィールを読む API と、変更する API は、今のバージョンを `ETag` ヘッダー（例：`"3"`）で返します。変更する API には、画面が読んだときの `ETag` を `If-Match` ヘッダーで渡します。表示したあとにほかで変更されていれば、412 の `VERSION_CONFLICT` になります。古い画面のまま保存して、新しい内容を黙って上書きするのを防ぐためです。画面は、応答の `ETag` を次の操作の `If-Match` に渡します
 - **`If-Match` がなければ 428 の `PRECONDITION_REQUIRED` です**：バージョンを確認せずに上書きする操作を受け付けないためです
 - **`If-Match` は、`"1"` 以上の整数の強い ETag だけを受け付けます**：`W/"3"`（弱い ETag）、`*`、複数の ETag、引用符のない値、`"0"` は、400 の `VALIDATION_FAILED`（項目は `If-Match`）です。`"0"` を受け付けると、プロフィールの初めての登録と区別できなくなるためです
-- **プロフィールを初めて作るときは `If-None-Match: *` です**：HTTP の「まだ存在しないときだけ作る」という意味です。すでにあれば 412 です。`If-Match` と `If-None-Match` を両方渡すと、400 です
+- **プロフィールと運営者情報を初めて作るときは `If-None-Match: *` です**：HTTP の「まだ存在しないときだけ作る」という意味です。すでにあれば 412 です。`If-Match` と `If-None-Match` を両方渡すと、400 です
 - **バージョンを本文にもヘッダーにも書かない**：リクエストの本文には、バージョンを書きません。両方にあると、どちらを信じるかで迷うためです。応答の本文の `version` は、画面での表示用に残しています
 - **バージョンをクエリパラメーターや本文で渡さないので、DELETE も本文が要りません**：DELETE の本文は、プロキシなどで捨てられることがあります
 - 状態を変える操作は、`/publish` のように操作ごとのパスにします。パスが、ユースケースとイベントの名前に対応します
@@ -59,7 +62,7 @@ API の仕様書を、OpenAPI 3.1 の形で `api/openapi.json`（リポジトリ
 - **公開用の一覧に本文は含めません**：一覧で返すのは slug、タイトル、タグ、最初に公開した日時、更新日時です
 - **公開していない記事は見せません**：下書き、非公開、削除済みの記事は、公開用の API ではどれも `POST_NOT_FOUND` です。存在するかどうかも外から分からないようにするためです。ID とバージョンも返しません
 - **本文は Markdown のまま返します**：HTML に変えるのは画面です。そのとき、HTML をサニタイズして、本文に書かれたスクリプトが動かないようにします（XSS 対策）
-- **公開用の参照は、ブラウザには毎回確認させ、共有キャッシュには 1 分だけ使わせます**：`GET /api/posts`、`GET /api/posts/{slug}`、`GET /api/profile` は、`Cache-Control: max-age=0, public, s-maxage=60` を返します。ブラウザは使うたびにサーバーに確認するので、非公開にした記事が読者の画面に残りません。Cloudflare のような共有キャッシュは、同じ応答を 1 分間使い回せます。そのため、公開したあとは、公開や編集が読者に見えるまでに最大で 1 分ほどかかります（リードモデルへの反映とは別の遅れです）
+- **公開用の参照は、ブラウザには毎回確認させ、共有キャッシュには 1 分だけ使わせます**：`GET /api/posts`、`GET /api/posts/{slug}`、`GET /api/profile`、`GET /api/publisher` は、`Cache-Control: max-age=0, public, s-maxage=60` を返します。ブラウザは使うたびにサーバーに確認するので、非公開にした記事が読者の画面に残りません。Cloudflare のような共有キャッシュは、同じ応答を 1 分間使い回せます。そのため、公開したあとは、公開や編集が読者に見えるまでに最大で 1 分ほどかかります（リードモデルへの反映とは別の遅れです）
 - **同じ内容なら 304 を返します**：公開用の参照は本文のハッシュから `ETag` を作ります（`ShallowEtagHeaderFilter`）。ブラウザが `If-None-Match` で同じ値を送れば、本文を返さずに 304 にします。管理用の API の `ETag`（バージョン）とは別の仕組みで、管理用の API には付けません
 - **失敗した応答と管理用の API は、キャッシュさせません**：404 などの応答と、`/api/admin` の応答は、Spring Security の既定の `Cache-Control: no-cache, no-store, max-age=0, must-revalidate` のままです
 
@@ -145,7 +148,7 @@ sequenceDiagram
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | 受け付けない Content-Type |
 | 415 | `IMAGE_FORMAT_UNSUPPORTED` | 画像が JPEG でも PNG でもない（ファイルの先頭のバイトで判断する） |
 | 422 | `IMAGE_UNREADABLE` | JPEG や PNG の形だが、壊れていて読めない（CMYK の JPEG もここに入る） |
-| 428 | `PRECONDITION_REQUIRED` | 変更する API に `If-Match`（プロフィールでは `If-Match` か `If-None-Match`）がない |
+| 428 | `PRECONDITION_REQUIRED` | 変更する API に `If-Match`（プロフィールと運営者情報では `If-Match` か `If-None-Match`）がない |
 | 429 | `TOO_MANY_REQUESTS` | `/api/login` を同じ IP アドレスから続けて呼んだ。backend ではなく、手前の Traefik が返す（[traefik/README.md](../../traefik/README.md)） |
 | 500 | `INTERNAL_ERROR` | 予期しないエラー。詳細はログにだけ残す |
 | 503 | `READ_MODEL_LAGGING` | 管理用の 1 件の参照で、記事がまだリードモデルに反映されていない |

@@ -544,6 +544,110 @@
         "tags" : [ "admin-profile-controller" ]
       }
     },
+    "/api/admin/publisher" : {
+      "get" : {
+        "operationId" : "findPublisherWithVersion",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminPublisherResponse"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "今のバージョン。次の更新で If-Match に渡す（例：\"3\"）",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details（RFC 9457）。種類は code で表す"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "admin-publisher-controller" ]
+      },
+      "put" : {
+        "operationId" : "savePublisher",
+        "parameters" : [ {
+          "description" : "更新するときに、読んだときの ETag を渡す。初めて作るときは代わりに If-None-Match: * を渡す",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "description" : "初めて作るときに * を渡す。すでにあれば 412",
+          "in" : "header",
+          "name" : "If-None-Match",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SavePublisherRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SavePublisherResponse"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "今のバージョン。次の更新で If-Match に渡す（例：\"3\"）",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details（RFC 9457）。種類は code で表す"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "admin-publisher-controller" ]
+      }
+    },
     "/api/admin/read-models/posts" : {
       "get" : {
         "operationId" : "checkPosts",
@@ -785,6 +889,34 @@
         },
         "tags" : [ "public-profile-controller" ]
       }
+    },
+    "/api/publisher" : {
+      "get" : {
+        "operationId" : "findPublisher",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublisherResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details（RFC 9457）。種類は code で表す"
+          }
+        },
+        "tags" : [ "public-publisher-controller" ]
+      }
     }
   },
   "components" : {
@@ -916,6 +1048,19 @@
           }
         },
         "required" : [ "profile", "version" ]
+      },
+      "AdminPublisherResponse" : {
+        "type" : "object",
+        "properties" : {
+          "publisher" : {
+            "$ref" : "#/components/schemas/PublisherResponse"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "publisher", "version" ]
       },
       "CareerEntry" : {
         "type" : "object",
@@ -1206,6 +1351,34 @@
         },
         "required" : [ "firstPublishedAt", "slug", "tags", "title", "updatedAt" ]
       },
+      "PublisherResponse" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "siren" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "vatNumber" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "address", "email", "name", "phone", "siren", "updatedAt", "vatNumber" ]
+      },
       "ReadModelResponse" : {
         "type" : "object",
         "properties" : {
@@ -1241,6 +1414,40 @@
         "required" : [ "bio", "career", "links", "name" ]
       },
       "SaveProfileResponse" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "version" ]
+      },
+      "SavePublisherRequest" : {
+        "type" : "object",
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "siren" : {
+            "type" : "string"
+          },
+          "vatNumber" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "address", "email", "name", "phone", "siren", "vatNumber" ]
+      },
+      "SavePublisherResponse" : {
         "type" : "object",
         "properties" : {
           "version" : {
