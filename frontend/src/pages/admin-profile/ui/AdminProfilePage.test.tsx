@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
+import { Link } from "react-router";
 import { expect, test } from "vitest";
 import type { AdminProfile } from "@/entities/profile";
 import { apiServer, renderRoutes } from "@/shared/testing";
@@ -16,6 +17,19 @@ const saved: AdminProfile = {
     updatedAt: "2026-12-01T00:00:00Z",
   },
 };
+
+function AdminProfilePageWithLinkAway() {
+  return (
+    <>
+      <Link to="/admin">ほかの画面へ</Link>
+      <AdminProfilePage />
+    </>
+  );
+}
+
+function LinkBack() {
+  return <Link to="/admin/profile">自己紹介へ</Link>;
+}
 
 function renderProfile() {
   renderRoutes([{ path: "/admin/profile", Component: AdminProfilePage }], "/admin/profile");
@@ -102,4 +116,38 @@ test("経歴の終わりが始まりより前なら、送らずに知らせる",
   await userEvent.click(screen.getByRole("button", { name: "保存する" }));
 
   expect(await screen.findByText("終わりは始まりより前にできません")).toBeVisible();
+});
+
+test("保存したあとほかの画面から戻ると、保存した内容を読み直し、そのバージョンで送る", async () => {
+  let current = saved;
+  const ifMatches: (string | null)[] = [];
+  apiServer.use(
+    http.get("*/api/admin/profile", () => HttpResponse.json(current)),
+    http.put("*/api/admin/profile", async ({ request }) => {
+      ifMatches.push(request.headers.get("If-Match"));
+      const body = (await request.json()) as Omit<AdminProfile["profile"], "updatedAt">;
+      current = { version: current.version + 1, profile: { ...body, updatedAt: "2026-12-26T00:00:00Z" } };
+      return HttpResponse.json({ version: current.version });
+    }),
+  );
+  renderRoutes(
+    [
+      { path: "/admin/profile", Component: AdminProfilePageWithLinkAway },
+      { path: "/admin", Component: LinkBack },
+    ],
+    "/admin/profile",
+  );
+
+  const name = await screen.findByLabelText("名前");
+  await userEvent.clear(name);
+  await userEvent.type(name, "練習 花子");
+  await userEvent.click(screen.getByRole("button", { name: "保存する" }));
+  await screen.findByText("保存しました。");
+  await userEvent.click(screen.getByRole("link", { name: "ほかの画面へ" }));
+  await userEvent.click(await screen.findByRole("link", { name: "自己紹介へ" }));
+
+  expect(await screen.findByDisplayValue("練習 花子")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "保存する" }));
+  await screen.findByText("保存しました。");
+  expect(ifMatches).toEqual(['"2"', '"3"']);
 });

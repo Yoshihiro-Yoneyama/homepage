@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
+import { Link } from "react-router";
 import { expect, test } from "vitest";
 import { apiServer, renderRoutes } from "@/shared/testing";
 import type { AdminPublisher } from "../api/adminPublisher";
@@ -18,6 +19,19 @@ const saved: AdminPublisher = {
     updatedAt: "2026-12-26T00:00:00Z",
   },
 };
+
+function AdminPublisherPageWithLinkAway() {
+  return (
+    <>
+      <Link to="/admin">ほかの画面へ</Link>
+      <AdminPublisherPage />
+    </>
+  );
+}
+
+function LinkBack() {
+  return <Link to="/admin/publisher">運営者情報へ</Link>;
+}
 
 function renderPublisher() {
   renderRoutes([{ path: "/admin/publisher", Component: AdminPublisherPage }], "/admin/publisher");
@@ -101,4 +115,38 @@ test("ほかの画面で変わっていたら、読み込み直すボタンを�
   await userEvent.click(await screen.findByRole("button", { name: "保存する" }));
 
   expect(await screen.findByRole("button", { name: "最新の内容を読み込み直す" })).toBeVisible();
+});
+
+test("保存したあとほかの画面から戻ると、保存した内容を読み直し、そのバージョンで送る", async () => {
+  let current = saved;
+  const ifMatches: (string | null)[] = [];
+  apiServer.use(
+    http.get("*/api/admin/publisher", () => HttpResponse.json(current)),
+    http.put("*/api/admin/publisher", async ({ request }) => {
+      ifMatches.push(request.headers.get("If-Match"));
+      const body = (await request.json()) as Omit<AdminPublisher["publisher"], "updatedAt">;
+      current = { version: current.version + 1, publisher: { ...body, updatedAt: "2026-12-26T00:00:00Z" } };
+      return HttpResponse.json({ version: current.version });
+    }),
+  );
+  renderRoutes(
+    [
+      { path: "/admin/publisher", Component: AdminPublisherPageWithLinkAway },
+      { path: "/admin", Component: LinkBack },
+    ],
+    "/admin/publisher",
+  );
+
+  const name = await screen.findByLabelText("氏名");
+  await userEvent.clear(name);
+  await userEvent.type(name, "練習 花子");
+  await userEvent.click(screen.getByRole("button", { name: "保存する" }));
+  await screen.findByText("保存しました。");
+  await userEvent.click(screen.getByRole("link", { name: "ほかの画面へ" }));
+  await userEvent.click(await screen.findByRole("link", { name: "運営者情報へ" }));
+
+  expect(await screen.findByDisplayValue("練習 花子")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "保存する" }));
+  await screen.findByText("保存しました。");
+  expect(ifMatches).toEqual(['"2"', '"3"']);
 });
