@@ -24,3 +24,24 @@ metrics:
 
 log:
   level: INFO
+
+accessLog:
+  filePath: /var/log/traefik/access.log
+  format: json
+  fields:
+    defaultMode: drop
+    names:
+      StartUTC: keep
+      ClientHost: keep
+      RequestMethod: keep
+      RequestPath: keep
+      RouterName: keep
+      DownstreamStatus: keep
+      DownstreamContentSize: keep
+      Duration: keep
+    headers:
+      defaultMode: drop
+      names:
+        Cf-Connecting-Ip: keep
+        Referer: keep
+        User-Agent: keep

@@ -45,11 +45,10 @@ connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; fram
 
 ## アクセスのログ
 
-読者の IP アドレスは、ログに残しません。IP アドレスは個人情報にあたり、残すなら、残す日数を決めて読者に伝え、過ぎたら消すしくみが要ります。このサイトのログは大きさ（10MB × 3）で入れ替わるので、日数を約束できません。そこで、最初から書かないことにしています。
+nginx のログには、読者の IP アドレスを書きません。IP アドレスの入った記録は、手前の Traefik が書き、30 日で消します（[traefik/README.md](../traefik/README.md) の「アクセスログ」）。nginx のログは Docker のログに入り、日数ではなく大きさ（10MB × 3）で入れ替わるので、ここにも書くと「30 日で消す」と言えなくなるためです。
 
 - **形式は `without_reader_ip` です**：時刻、リクエスト、ステータス、送った大きさ、参照元、ブラウザの名前だけを書きます。nginx の公式イメージの既定の形式は、`X-Forwarded-For` の IP アドレスも書くので使いません
 - **`X-Forwarded-For` を読みません**：nginx から見える相手は、いつも手前の Traefik です。`set_real_ip_from` で元の IP アドレスに置き換えると、エラーのログにも読者の IP アドレスが出ます
-- **攻撃を調べるときは、Cloudflare の画面で見ます**：止めたアクセスの IP アドレスは、Cloudflare のセキュリティの記録にあります。ログインの回数制限は、Traefik が IP アドレスを数えて行います（[traefik/README.md](../traefik/README.md) の「回数制限と元の IP アドレス」）。数えるだけで、ログには書きません
 
 ## 確認方法
 

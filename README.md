@@ -57,7 +57,7 @@ flowchart LR
 | [backend/](backend/README.md) | API と業務のロジック。設計は [design.md](backend/docs/design.md)、API は [api.md](backend/docs/api.md) | backend の変更 |
 | [frontend/](frontend/README.md) | 画面（React） | 画面の変更 |
 | [web/](web/README.md) | 画面と画像を配る nginx、セキュリティのヘッダー | ヘッダーや配り方の変更 |
-| [traefik/](traefik/README.md) | 入口の振り分け、回数制限、backend の 1 台ずつの入れ替え | 振り分けや入れ替えの変更 |
+| [traefik/](traefik/README.md) | 入口の振り分け、回数制限、アクセスログ、backend の 1 台ずつの入れ替え | 振り分けや入れ替えの変更 |
 | [e2e/](e2e/README.md) | 本物の構成での通しの確認（Playwright） | E2E の実行と追加 |
 | [monitoring/](monitoring/README.md) | 動作をメトリクスとログで集めて見て、異常があればスマホに通知する（Prometheus、Loki、Grafana、ntfy） | Pi の状態の確認 |
 | [scripts/](scripts/README.md) | Pi への取り込みと入れ替え（`deploy.sh`）、バックアップと復元 | Pi へのデプロイ、バックアップの変更、Pi の再構築 |
