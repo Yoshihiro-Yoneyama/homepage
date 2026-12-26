@@ -18,6 +18,7 @@ import yoneyama.dev.homepage.application.post.PostNotFoundException;
 import yoneyama.dev.homepage.application.post.query.ReadModelNotReadyException;
 import yoneyama.dev.homepage.application.post.query.ReadModelStatus;
 import yoneyama.dev.homepage.application.profile.ProfileNotFoundException;
+import yoneyama.dev.homepage.application.publisher.PublisherNotFoundException;
 import yoneyama.dev.homepage.domain.Id;
 import yoneyama.dev.homepage.domain.InvalidValueException;
 import yoneyama.dev.homepage.domain.VersionConflictException;
@@ -41,6 +42,9 @@ class UseCaseFailuresTest {
           new Classification(
               new ProfileNotFoundException(),
               UseCaseFailure.of(UseCaseFailureKind.PROFILE_NOT_FOUND)),
+          new Classification(
+              new PublisherNotFoundException(),
+              UseCaseFailure.of(UseCaseFailureKind.PUBLISHER_NOT_FOUND)),
           new Classification(
               new DuplicateSlugException(new Slug("taken")),
               UseCaseFailure.of(UseCaseFailureKind.POST_SLUG_DUPLICATED)),
