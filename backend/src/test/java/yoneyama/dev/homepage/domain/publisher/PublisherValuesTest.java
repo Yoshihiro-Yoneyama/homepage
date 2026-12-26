@@ -31,14 +31,27 @@ class PublisherValuesTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"+33 1 99 00 00 00", "+33199000000", "+81 3 0000 0000"})
-  void 電話番号は国番号で始まる形を受け付ける(String value) {
+  @ValueSource(
+      strings = {
+        "+33 1 99 00 00 00",
+        "+33199000000",
+        "+81 3 0000 0000",
+        "+500 12345",
+        "+123456789012345"
+      })
+  void 電話番号は国番号で始まる8から15桁の数字を受け付ける(String value) {
     assertThat(new PhoneNumber(value).value()).isEqualTo(value);
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"", "01 99 00 00 00", "+33", "+33 1 99 00 00 00 ext", "tel:+33199000000"})
   void 電話番号は国番号のない形と数字以外を含む形を受け付けない(String value) {
+    assertInvalid("phone", () -> new PhoneNumber(value));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"+3      3", "+1234567", "+1234567890123456", "+1 234 567 890 123 456"})
+  void 電話番号は空白を除いた数字が8桁より少ないか15桁より多ければ受け付けない(String value) {
     assertInvalid("phone", () -> new PhoneNumber(value));
   }
 
@@ -78,16 +91,23 @@ class PublisherValuesTest {
 
   @Test
   void TVA番号は空白を除き大文字にそろえる() {
-    assertThat(new VatNumber("fr 00 123 456 782").value()).isEqualTo("FR00123456782");
+    assertThat(new VatNumber("fr 11 123 456 782").value()).isEqualTo("FR11123456782");
     assertInvalid("vatNumber", () -> new VatNumber("123456782"));
     assertInvalid("vatNumber", () -> new VatNumber("DE123456782"));
   }
 
   @Test
+  void TVA番号は検査用の2桁がSIRENから計算した値と合わなければ受け付けない() {
+    assertInvalid("vatNumber", () -> new VatNumber("FR00123456782"));
+    assertInvalid("vatNumber", () -> new VatNumber("FR12123456782"));
+    assertInvalid("vatNumber", () -> new VatNumber("FRZZ123456782"));
+  }
+
+  @Test
   void TVA番号はなくてもよくあればSIRENと同じ事業者のものにする() {
     assertThat(details(Optional.empty()).vatNumber()).isEmpty();
-    assertThatNoException().isThrownBy(() -> details(Optional.of(new VatNumber("FR00123456782"))));
-    assertInvalid("vatNumber", () -> details(Optional.of(new VatNumber("FR00987654321"))));
+    assertThatNoException().isThrownBy(() -> details(Optional.of(new VatNumber("FR11123456782"))));
+    assertInvalid("vatNumber", () -> details(Optional.of(new VatNumber("FR05987654321"))));
   }
 
   private static PublisherDetails details(Optional<VatNumber> vatNumber) {
