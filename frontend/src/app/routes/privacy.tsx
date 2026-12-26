@@ -8,7 +8,7 @@ export async function clientLoader() {
 }
 
 export function meta(_: Route.MetaArgs) {
-  return [{ title: `プライバシー | ${SITE_NAME}` }];
+  return [{ title: `プライバシーポリシー | ${SITE_NAME}` }];
 }
 
 export default function Privacy({ loaderData }: Route.ComponentProps) {

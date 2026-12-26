@@ -5,7 +5,11 @@ import { privacyPolicyOf } from "../model/privacyPolicy";
 
 export function PrivacyPage({ publisher }: { readonly publisher: Publisher | null }) {
   return (
-    <Sheet label="SHEET A-002 — PRIVACY / プライバシー" back="home" title="プライバシー — Confidentialité">
+    <Sheet
+      label="SHEET A-002 — PRIVACY / プライバシーポリシー"
+      back="home"
+      title="プライバシーポリシー — Confidentialité"
+    >
       <LegalDocument versions={privacyPolicyOf(publisher)} />
     </Sheet>
   );

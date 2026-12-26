@@ -3,7 +3,7 @@ import * as styles from "./SiteFooter.css";
 
 const pages = [
   { path: "/legal", label: "運営者情報", french: "Mentions légales" },
-  { path: "/privacy", label: "プライバシー", french: "Confidentialité" },
+  { path: "/privacy", label: "プライバシーポリシー", french: "Confidentialité" },
 ] as const;
 
 export function SiteFooter() {

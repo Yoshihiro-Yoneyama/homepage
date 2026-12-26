@@ -81,7 +81,7 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
     {
       heading: "個人情報",
       paragraphs: ["扱う情報と読者の権利は、次のページにまとめています。"],
-      links: [{ label: "プライバシー", href: "/privacy" }],
+      links: [{ label: "プライバシーポリシー", href: "/privacy" }],
     },
   ];
 }

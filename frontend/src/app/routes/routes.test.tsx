@@ -250,8 +250,8 @@ test("プライバシーは、運営者情報がまだなくても、扱う情�
   renderSite("/privacy");
 
   expect(await screen.findByText("連絡先は準備中です。")).toBeVisible();
-  expect(versionIn("fr").getByRole("heading", { name: "Vos droits" })).toBeVisible();
-  expect(versionIn("ja").getByRole("heading", { name: "読者の権利" })).toBeVisible();
+  expect(versionIn("fr").getByRole("heading", { name: "9. Vos droits" })).toBeVisible();
+  expect(versionIn("ja").getByRole("heading", { name: "9. ご本人の権利" })).toBeVisible();
   expect(versionIn("ja").getByRole("link", { name: "運営者情報" })).toHaveAttribute("href", "/legal");
 });
 
