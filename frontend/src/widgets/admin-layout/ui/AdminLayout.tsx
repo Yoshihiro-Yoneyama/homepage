@@ -19,6 +19,9 @@ export function AdminLayout({ children }: { readonly children: ReactNode }) {
           <NavLink className={styles.navLink} to="/admin/profile">
             自己紹介
           </NavLink>
+          <NavLink className={styles.navLink} to="/admin/publisher">
+            運営者情報
+          </NavLink>
           <Link className={styles.navLink} to="/">
             サイトを見る
           </Link>
