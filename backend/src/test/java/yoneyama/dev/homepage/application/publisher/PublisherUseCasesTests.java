@@ -32,7 +32,7 @@ class PublisherUseCasesTests {
 
   @Test
   void 初めて保存するとバージョン1で登録され保存した内容を読み戻せる() {
-    assertThat(savePublisher.execute(input(0, "練習 太郎", Optional.of("FR00123456782"))).version())
+    assertThat(savePublisher.execute(input(0, "練習 太郎", Optional.of("FR11123456782"))).version())
         .isEqualTo(1);
 
     FindPublisherOutput publisher = findPublisher.execute();
@@ -42,12 +42,12 @@ class PublisherUseCasesTests {
     assertThat(publisher.phone()).isEqualTo("+33 1 99 00 00 00");
     assertThat(publisher.email()).isEqualTo("contact@example.com");
     assertThat(publisher.siren()).isEqualTo("123456782");
-    assertThat(publisher.vatNumber()).hasValue("FR00123456782");
+    assertThat(publisher.vatNumber()).hasValue("FR11123456782");
   }
 
   @Test
   void 保存し直すとバージョンが1つ上がりTVA番号を消せる() {
-    savePublisher.execute(input(0, "練習 太郎", Optional.of("FR00123456782")));
+    savePublisher.execute(input(0, "練習 太郎", Optional.of("FR11123456782")));
 
     assertThat(savePublisher.execute(input(1, "練習 花子", Optional.empty())).version()).isEqualTo(2);
     FindPublisherOutput publisher = findPublisher.execute();
