@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { commandErrorMessage, type components, entityTag, hasProblemCode, problemOf } from "@/shared/api";
+import type { components } from "@/shared/api";
 import { codePointLength } from "@/shared/lib";
 
 type Profile = components["schemas"]["ProfileResponse"];
@@ -79,39 +79,6 @@ export function toSaveProfileRequest(values: ProfileFormValues): SaveProfileRequ
   };
 }
 
-export type SaveHeader = { readonly "If-None-Match": "*" } | { readonly "If-Match": string };
+export const PROFILE_SECTIONS = ["name", "bio", "links", "career"] as const;
 
-export function saveHeaderOf(version: number | undefined): SaveHeader {
-  return version === undefined ? { "If-None-Match": "*" } : { "If-Match": entityTag(version) };
-}
-
-type Section = keyof ProfileFormValues;
-
-const SECTIONS: ReadonlySet<string> = new Set<Section>(["name", "bio", "links", "career"]);
-
-export type SaveFailure = {
-  readonly message: string;
-  readonly conflict: boolean;
-  readonly invalidSections: readonly string[];
-};
-
-export function saveFailureOf(error: unknown): SaveFailure {
-  return {
-    message: commandErrorMessage(error),
-    conflict: hasProblemCode(error, "VERSION_CONFLICT"),
-    invalidSections: invalidSectionsOf(error),
-  };
-}
-
-export function sectionErrorOf(failure: SaveFailure | undefined, section: Section): string | undefined {
-  return failure?.invalidSections.includes(section) ? "この項目を確かめてください" : undefined;
-}
-
-function invalidSectionsOf(error: unknown): string[] {
-  const problem = problemOf(error);
-  return problem?.code === "VALIDATION_FAILED"
-    ? (problem.errors ?? [])
-        .map((invalid) => invalid.field.split(/[.[]/)[0] ?? "")
-        .filter((field) => SECTIONS.has(field))
-    : [];
-}
+export type ProfileSection = (typeof PROFILE_SECTIONS)[number];

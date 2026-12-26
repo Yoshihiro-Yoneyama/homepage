@@ -2,16 +2,14 @@ import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { type AdminProfile, useAdminProfile } from "@/entities/profile";
-import { $api, hasProblemCode } from "@/shared/api";
+import { $api, fieldErrorOf, hasProblemCode, type SaveFailure, saveFailureOf, saveHeaderOf } from "@/shared/api";
 import { Button, Notice, TextAreaField, TextField } from "@/shared/ui";
 import {
   EMPTY_PROFILE,
+  PROFILE_SECTIONS,
   type ProfileFormValues,
+  type ProfileSection,
   profileFormSchema,
-  type SaveFailure,
-  saveFailureOf,
-  saveHeaderOf,
-  sectionErrorOf,
   toProfileFormValues,
   toSaveProfileRequest,
 } from "../model/profileForm";
@@ -43,7 +41,7 @@ function ProfileEditor({
   readonly onReload: () => Promise<void>;
 }) {
   const [version, setVersion] = useState(saved?.version);
-  const [failure, setFailure] = useState<SaveFailure | undefined>();
+  const [failure, setFailure] = useState<SaveFailure<ProfileSection> | undefined>();
   const [savedOnce, setSavedOnce] = useState(false);
   const form = useForm<ProfileFormValues>({
     resolver: valibotResolver(profileFormSchema),
@@ -65,7 +63,7 @@ function ProfileEditor({
       setSavedOnce(true);
       form.reset(values);
     } catch (error) {
-      setFailure(saveFailureOf(error));
+      setFailure(saveFailureOf(error, PROFILE_SECTIONS));
     }
   });
 
@@ -86,20 +84,20 @@ function ProfileEditor({
       <TextField
         label="名前"
         autoComplete="off"
-        error={errors.name?.message ?? sectionErrorOf(failure, "name")}
+        error={errors.name?.message ?? fieldErrorOf(failure, "name")}
         {...form.register("name")}
       />
       <TextAreaField
         label="自己紹介（Markdown）"
         rows={8}
-        error={errors.bio?.message ?? sectionErrorOf(failure, "bio")}
+        error={errors.bio?.message ?? fieldErrorOf(failure, "bio")}
         {...form.register("bio")}
       />
 
       <fieldset className={styles.section}>
         <legend className={styles.legend}>リンク</legend>
         <SectionError
-          message={errors.links?.root?.message ?? errors.links?.message ?? sectionErrorOf(failure, "links")}
+          message={errors.links?.root?.message ?? errors.links?.message ?? fieldErrorOf(failure, "links")}
         />
         {links.fields.map((field, index) => (
           <div key={field.id} className={styles.row}>
@@ -133,7 +131,7 @@ function ProfileEditor({
       <fieldset className={styles.section}>
         <legend className={styles.legend}>経歴</legend>
         <SectionError
-          message={errors.career?.root?.message ?? errors.career?.message ?? sectionErrorOf(failure, "career")}
+          message={errors.career?.root?.message ?? errors.career?.message ?? fieldErrorOf(failure, "career")}
         />
         {career.fields.map((field, index) => (
           <div key={field.id} className={styles.row}>

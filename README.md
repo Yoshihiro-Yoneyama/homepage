@@ -17,7 +17,7 @@ flowchart LR
       a["backend-a"]
       b["backend-b"]
     end
-    db[("PostgreSQL<br/>イベントストア、リードモデル、<br/>セッション、プロフィール")]
+    db[("PostgreSQL<br/>イベントストア、リードモデル、<br/>セッション、プロフィール、<br/>運営者情報")]
     images[("画像のボリューム")]
     migrate["migrate（Flyway）<br/>起動のときに 1 回"]
     backup["バックアップ（cron）<br/>restic"]

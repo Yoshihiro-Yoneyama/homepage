@@ -51,7 +51,7 @@ npm test        # Vitest
 - `npm run build` は、最初に `npm run check` を流します。検査に通らないコードは、Docker のビルドで止まり、Pi に載りません
 - CI（`.github/workflows/frontend.yml`）でも、同じ検査、ビルド、テストを流します。動くときと決まりは [直下の README](../README.md) の「CI（GitHub Actions）」にあります
 - **通しの確認（E2E）は `e2e/` にあります**：確認することと動かし方は [e2e/README.md](../e2e/README.md) にあります
-- **ロジックは `model` と `lib` に置き、単体テストを書きます**：React に頼らない、入力から出力が決まる関数（入力の規則、API の形との変換、エラーから画面に出すものを決める処理など）です。たとえば、自己紹介を保存できなかったときの文言、競合したかどうか、どの欄を確認すべきかは、`pages/admin-profile/model/profileForm.ts` の `saveFailureOf` が決めます。境目の値やエラーの種類ごとの違いは、ここで細かく確認します
+- **ロジックは `model` と `lib` に置き、単体テストを書きます**：React に頼らない、入力から出力が決まる関数（入力の規則、API の形との変換、エラーから画面に出すものを決める処理など）です。たとえば、自己紹介を保存できなかったときの文言、競合したかどうか、どの欄を確認すべきかは、`shared/api/save.ts` の `saveFailureOf` が決めます。境目の値やエラーの種類ごとの違いは、ここで細かく確認します
 - **画面の状態やデータの取得は、無理に分けません**：`useState` やデータの取得を、テストのためだけにフックへ切り出すことはしません。フックの戻り値を確認するテストは、フックの分け方を変えるたびに壊れるためです。画面は利用者と同じように操作して確認します（Testing Library）。API の応答と状態と表示がかみ合っているかは、この画面のテストでしか分かりません
 - **API は MSW で偽の応答にします**：テストの中で、API ごとに返す応答を決めます。応答の型は、生成した型（`components["schemas"][...]`）で書き、仕様書とずれないようにします。対応する偽の応答がないリクエストは、テストを失敗させます（`onUnhandledFrame: "error"`）。本物の backend にはつなぎません
 
@@ -79,12 +79,12 @@ src/
   app/
     routes/        ルートのファイル。薄く保ち、pages の画面を呼ぶだけ
     root.tsx       ルーター、TanStack Query、テーマ
-  pages/           home、work、post-list、post-detail、profile、contact、not-found、admin-login、admin-post-list、admin-post-new、admin-post-edit、admin-profile
+  pages/           home、work、post-list、post-detail、profile、contact、not-found、admin-login、admin-post-list、admin-post-new、admin-post-edit、admin-profile、admin-publisher
   widgets/         site-layout（公開ページの枠）、admin-layout（管理画面の枠とログアウト）
   features/        post-form（記事の入力フォーム、入力の規則）
   entities/        post（一覧と 1 件の読み込み、タグ）、admin-post（管理用の読み込み、状態、反映待ちの表示）、profile、session（ログインの確認）
   shared/
-    api/           API の呼び出し、Problem Details の読み取り、生成した型、QueryClient
+    api/           API の呼び出し、保存のヘッダーと失敗の読み取り、Problem Details の読み取り、生成した型、QueryClient
     ui/            Markdown の表示などの部品
     lib/           日付の表示など
     config/        サイトの名前
@@ -149,6 +149,7 @@ src/
 | `/admin/posts/new` | 記事を書く（下書きとして保存） |
 | `/admin/posts/:id` | 記事の編集、公開、非公開、削除 |
 | `/admin/profile` | 自己紹介の編集 |
+| `/admin/publisher` | 運営者情報の編集 |
 
 - **ログインの確認は、管理画面の枠（`routes/admin/layout.tsx`）の `clientLoader` で行います**：`GET /api/admin/session` が 401 なら、`/admin/login?next=元の URL` へ移します。成功すれば CSRF トークンを受け取り、メモリに持ちます。画面を読み込み直してもセッションの Cookie は残るので、ここでトークンを受け取り直せます
 - **ログイン後の戻り先は、`/admin` の下のパスだけにします**（`pages/admin-login/lib/returnPath.ts`）：`next` に外のサイトの URL を入れて、ログインのあとに偽のサイトへ移らせる手口（オープンリダイレクト）を防ぎます。`next` を URL として読み、パスとクエリだけを取り出すので、移る先は必ず同じサイトの中です
@@ -162,7 +163,8 @@ src/
 - **保存した直後の表示**：コマンドが返した `position` を `entities/admin-post` のメモリに覚え（`rememberPosition`）、管理用の参照の `minPosition` に渡します。URL には載せません。読み込み直すと忘れますが、そのときは少し前の内容が見えるだけです。応答の `readModel.status` が `LAGGING` なら「保存した内容を反映しています」と表示し、`GET /api/admin/read-models/posts` を 1.5 秒ごとに呼びます。`CAUGHT_UP` になったら「最新の内容を読み込む」ボタンを出します。編集中の内容が入れ替わらないよう、自動では読み込み直しません。`HALTED` なら「反映が止まっています」と表示します。新しく作った記事がまだリードモデルにないとき（503 の `READ_MODEL_LAGGING`）は、1 秒ごとに 10 回まで読み直します
 - **管理用の参照は、キャッシュをすぐ古いものとして扱います**（`staleTime: 0`）：ほかの画面で保存した内容を、画面を開くたびに読み直します
 - **入力の規則は、backend の値オブジェクトとそろえます**：Valibot で同じ規則を書き、送る前に項目ごとに通知します。文字数は、backend と同じくコードポイントで数えます（絵文字は 1 文字）。backend が返した `VALIDATION_FAILED`、`POST_SLUG_DUPLICATED`、`POST_SLUG_LOCKED` も、該当する項目に表示します
-- **自己紹介を初めて保存するときは `If-None-Match: *` を送ります**：`PROFILE_NOT_FOUND` なら新規作成として扱い、2 回目からは `If-Match` を送ります
+- **自己紹介と運営者情報を初めて保存するときは `If-None-Match: *` を送ります**：`PROFILE_NOT_FOUND` や `PUBLISHER_NOT_FOUND` なら新規作成として扱い、2 回目からは `If-Match` を送ります
+- **運営者情報は、打ち間違えた番号を送る前に知らせます**：SIREN は最後の桁で確かめ、TVA 番号は終わりの 9 桁が SIREN と同じかを確かめます。入れた内容がすべて公開されることを、画面の上に書きます
 - **管理画面は検索エンジンに載せません**：`<meta name="robots" content="noindex">` を付けます。管理画面のコード（Valibot、React Hook Form など）は、管理画面のルートだけが読み込みます
 
 ## API の呼び出し
