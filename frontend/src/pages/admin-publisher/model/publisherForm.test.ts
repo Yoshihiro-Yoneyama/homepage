@@ -18,11 +18,15 @@ function messagesOf(values: PublisherFormValues) {
 
 test("TVA 番号は空でも、SIREN と同じ事業者のものでも保存できる", () => {
   expect(messagesOf(valid)).toEqual([]);
-  expect(messagesOf({ ...valid, vatNumber: "fr 00 123456782" })).toEqual([]);
+  expect(messagesOf({ ...valid, vatNumber: "fr 11 123456782" })).toEqual([]);
+});
+
+test.each(["FR00123456782", "FRZZ123456782"])("検査用の 2 桁が合わない TVA 番号 %s は受け付けない", (vatNumber) => {
+  expect(messagesOf({ ...valid, vatNumber })).toEqual([["vatNumber", "TVA 番号の FR のあとの 2 桁を確かめてください"]]);
 });
 
 test("TVA 番号の終わりの 9 桁が SIREN と違えば知らせる", () => {
-  expect(messagesOf({ ...valid, vatNumber: "FR00987654321" })).toEqual([
+  expect(messagesOf({ ...valid, vatNumber: "FR05987654321" })).toEqual([
     ["vatNumber", "終わりの 9 桁を SIREN と同じにしてください"],
   ]);
 });
@@ -34,8 +38,25 @@ test("空白だけの氏名と住所は受け付けない", () => {
   ]);
 });
 
-test.each(["01 99 00 00 00", "+33", "tel:+33199000000"])("国番号で始まらない電話番号 %s は受け付けない", (phone) => {
-  expect(messagesOf({ ...valid, phone })).toEqual([["phone", "+33 のように、国番号から数字で入力してください"]]);
+test.each([
+  "01 99 00 00 00",
+  "+33",
+  "tel:+33199000000",
+  "+1234567",
+  "+1234567890123456",
+  "+33 1 2 3 4 5 6 7 8 9 0 1 2 3",
+])("国番号で始まる 8〜15 桁、26 文字までの形でない電話番号 %s は受け付けない", (phone) => {
+  expect(messagesOf({ ...valid, phone })).toEqual([
+    ["phone", "+33 のように国番号から、8〜15 桁の数字で入力してください"],
+  ]);
+});
+
+test.each(["+500 12345", "+123456789012345", "+33 1 2 3 4 5 6 7 8 9 0123"])("電話番号 %s は受け付ける", (phone) => {
+  expect(messagesOf({ ...valid, phone })).toEqual([]);
+});
+
+test("サーバーが消さない全角空白は、SIREN から消さない", () => {
+  expect(isSiren("123\u3000456\u3000782")).toBe(false);
 });
 
 test("SIREN は、9 桁で検査用の数字が合うものだけを受け付ける", () => {
@@ -46,5 +67,5 @@ test("SIREN は、9 桁で検査用の数字が合うものだけを受け付け
 
 test("空の TVA 番号は null で送る", () => {
   expect(toSavePublisherRequest(valid).vatNumber).toBeNull();
-  expect(toSavePublisherRequest({ ...valid, vatNumber: "FR00123456782" }).vatNumber).toBe("FR00123456782");
+  expect(toSavePublisherRequest({ ...valid, vatNumber: "FR11123456782" }).vatNumber).toBe("FR11123456782");
 });

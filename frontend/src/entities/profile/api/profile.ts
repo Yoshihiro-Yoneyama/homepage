@@ -8,5 +8,5 @@ export function profileQuery() {
 }
 
 export function useAdminProfile() {
-  return $api.useQuery("get", "/api/admin/profile", {}, { staleTime: 0 });
+  return $api.useQuery("get", "/api/admin/profile", {}, { staleTime: 0, gcTime: 0 });
 }
