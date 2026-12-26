@@ -58,3 +58,11 @@ jobs:
         run: docker build -f web/Dockerfile -t web-check .
       - name: Check the nginx configuration
         run: docker run --rm --add-host backend:127.0.0.1 web-check nginx -t
+      - name: Check that the access log has no reader IP address
+        run: |
+          docker run -d --name web-log --add-host backend:127.0.0.1 -p 8081:80 web-check
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 -o /dev/null \
+            -H "X-Forwarded-For: 203.0.113.7" http://localhost:8081/
+          docker logs web-log > web.log 2>&1
+          grep -F '"GET / HTTP/1.1" 200' web.log
+          ! grep -F "203.0.113.7" web.log
