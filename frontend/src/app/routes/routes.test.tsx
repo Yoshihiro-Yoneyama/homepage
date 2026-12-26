@@ -7,9 +7,11 @@ import { type components, queryClient } from "@/shared/api";
 import { apiServer } from "@/shared/testing";
 import * as contact from "./contact";
 import * as home from "./home";
+import * as legal from "./legal";
 import * as notFound from "./not-found";
 import * as post from "./post";
 import * as posts from "./posts";
+import * as privacy from "./privacy";
 import * as profile from "./profile";
 import * as site from "./site";
 import * as work from "./work";
@@ -33,6 +35,8 @@ function renderSite(url: string) {
         { path: "/profile", Component: profile.default, loader: profile.clientLoader, handle: profile.handle },
         { path: "/work", Component: work.default, handle: work.handle },
         { path: "/contact", Component: contact.default, loader: contact.clientLoader, handle: contact.handle },
+        { path: "/legal", Component: legal.default, loader: legal.clientLoader },
+        { path: "/privacy", Component: privacy.default, loader: privacy.clientLoader },
         { path: "*", Component: notFound.default },
       ],
     },
@@ -175,6 +179,88 @@ test("自己紹介がまだなければ、郵便受けは連絡先がまだな�
   expect(await screen.findByText("連絡先はまだありません")).toBeVisible();
   expect(screen.getByRole("heading", { level: 1, name: "郵便受け — Contact" })).toBeVisible();
   expect(screen.queryByRole("list", { name: "連絡先" })).not.toBeInTheDocument();
+});
+
+function servePublisher() {
+  apiServer.use(
+    http.get("*/api/publisher", () =>
+      HttpResponse.json({
+        name: "練習 太郎",
+        address: "練習用の住所",
+        phone: "+33 1 99 00 00 00",
+        email: "contact@example.com",
+        siren: "123456782",
+        vatNumber: null,
+        updatedAt: "2026-12-26T00:00:00Z",
+      } satisfies components["schemas"]["PublisherResponse"]),
+    ),
+  );
+}
+
+function servePublisherNotFound() {
+  apiServer.use(
+    http.get("*/api/publisher", () =>
+      HttpResponse.json(
+        { title: "Not Found", status: 404, code: "PUBLISHER_NOT_FOUND" } satisfies components["schemas"]["Problem"],
+        { status: 404 },
+      ),
+    ),
+  );
+}
+
+function versionIn(lang: string) {
+  const version = screen.getAllByRole("article").find((article) => article.lang === lang);
+  if (version === undefined) {
+    throw new Error(`No version in ${lang}`);
+  }
+  return within(version);
+}
+
+test("運営者情報は、フランス語の原文と日本語訳を並べ、電話とメールをリンクにする", async () => {
+  servePublisher();
+
+  renderSite("/legal");
+
+  expect(await screen.findByRole("heading", { level: 1, name: "運営者情報 — Mentions légales" })).toBeVisible();
+  expect(versionIn("fr").getByRole("heading", { name: "Éditeur du site" })).toBeVisible();
+  expect(versionIn("ja").getByRole("heading", { name: "サイトの運営者" })).toBeVisible();
+  for (const lang of ["fr", "ja"]) {
+    const version = versionIn(lang);
+    expect(version.getByText("練習 太郎 EI")).toBeVisible();
+    expect(version.getByRole("link", { name: "+33 1 99 00 00 00" })).toHaveAttribute("href", "tel:+33199000000");
+    expect(version.getByRole("link", { name: "contact@example.com" })).toHaveAttribute(
+      "href",
+      "mailto:contact@example.com",
+    );
+  }
+});
+
+test("運営者情報がまだなければ、エラーにせずに準備中と表示する", async () => {
+  servePublisherNotFound();
+
+  renderSite("/legal");
+
+  expect(await screen.findByText("運営者情報は準備中です。")).toBeVisible();
+  expect(screen.getByText("Ces informations seront bientôt publiées.")).toBeVisible();
+});
+
+test("プライバシーは、運営者情報がまだなくても、扱う情報と権利を表示する", async () => {
+  servePublisherNotFound();
+
+  renderSite("/privacy");
+
+  expect(await screen.findByText("連絡先は準備中です。")).toBeVisible();
+  expect(versionIn("fr").getByRole("heading", { name: "Vos droits" })).toBeVisible();
+  expect(versionIn("ja").getByRole("heading", { name: "読者の権利" })).toBeVisible();
+  expect(versionIn("ja").getByRole("link", { name: "運営者情報" })).toHaveAttribute("href", "/legal");
+});
+
+test("どのページのフッターからも、運営者情報とプライバシーへ移れる", async () => {
+  renderSite("/no/such/page");
+
+  await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" });
+  const links = within(screen.getByRole("navigation", { name: "サイトについて" })).getAllByRole("link");
+  expect(links.map((link) => link.getAttribute("href"))).toEqual(["/legal", "/privacy"]);
 });
 
 test("どの画面にも当たらない URL はページが見つからないと表示する", async () => {

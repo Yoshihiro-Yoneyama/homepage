@@ -141,7 +141,7 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
   await test.step("スマホの幅でも横にはみ出さず、ナビは 1 行に収まり、入力欄を触っても拡大されない", async () => {
     const viewport = page.viewportSize();
     await page.setViewportSize({ width: 375, height: 812 });
-    for (const path of ["/", "/posts", `/posts/${slug}`, "/profile", "/work", "/contact"]) {
+    for (const path of ["/", "/posts", `/posts/${slug}`, "/profile", "/work", "/contact", "/legal", "/privacy"]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
       await expectNoHorizontalScroll(page);

@@ -18,6 +18,8 @@ export default [
     route("posts/:slug", "routes/post.tsx"),
     route("profile", "routes/profile.tsx"),
     route("contact", "routes/contact.tsx"),
+    route("legal", "routes/legal.tsx"),
+    route("privacy", "routes/privacy.tsx"),
     route("*", "routes/not-found.tsx"),
   ]),
 ] satisfies RouteConfig;
