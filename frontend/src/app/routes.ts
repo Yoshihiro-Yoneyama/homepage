@@ -8,6 +8,7 @@ export default [
       route("posts/new", "routes/admin/post-new.tsx"),
       route("posts/:id", "routes/admin/post-edit.tsx"),
       route("profile", "routes/admin/profile.tsx"),
+      route("publisher", "routes/admin/publisher.tsx"),
     ]),
   ]),
   layout("routes/site.tsx", [
