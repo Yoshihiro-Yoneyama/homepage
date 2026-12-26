@@ -55,6 +55,12 @@ class PublisherValuesTest {
     assertInvalid("phone", () -> new PhoneNumber(value));
   }
 
+  @Test
+  void 電話番号は空白を含めて26文字まで() {
+    assertThatNoException().isThrownBy(() -> new PhoneNumber("+33 1 2 3 4 5 6 7 8 9 0123"));
+    assertInvalid("phone", () -> new PhoneNumber("+33 1 2 3 4 5 6 7 8 9 0 1 2 3"));
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"contact@example.com", "first.last+site@mail.example.com"})
   void メールアドレスを受け付ける(String value) {
