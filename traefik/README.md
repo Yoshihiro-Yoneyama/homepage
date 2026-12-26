@@ -147,7 +147,7 @@ flowchart LR
   rotate -.->|"30 日を過ぎたら消す"| days
 ```
 
-- **IP アドレスを書く場所は、ここだけです**：画面、API、ログインの試行は、すべて Traefik を通るので、ここで 1 回書けばそろいます。nginx、backend、cloudflared のログには書きません（cloudflared は `--loglevel debug` にするとヘッダーを書くので、本番では使いません）。それらは Docker のログに入り、日数ではなく大きさで入れ替わるためです
+- **IP アドレスを書く場所は、ここだけです**：Pi に届くリクエストは、画面も API も、すべて Traefik を通るので、ここで 1 回書けばそろいます。nginx、backend、cloudflared のログには書きません（cloudflared は `--loglevel debug` にするとヘッダーを書くので、本番では使いません）。それらは Docker のログに入り、日数ではなく大きさで入れ替わるためです
 - **ファイルに書きます**：標準出力に書くと Docker のログに入り、日数で消せません。Loki にも入りません
 - **日付は、リクエストの日（UTC）で分けます**：`access-log` のコンテナがしばらく止まっていても、古い行が新しい日のファイルに紛れて長く残ることはありません
 - **アクセスがなくても消えます**：消すかどうかは、ファイルの名前の日付と今の日付だけで決めます。ボリューム（`access-logs`）に置くので、コンテナを再作成しても、記録は残り、期限も変わりません
@@ -166,7 +166,7 @@ Pi の `~/homepage` で実行します。1 行が 1 リクエストの JSON で�
 docker compose exec -T access-log sh -c 'cat /var/log/traefik/access*.log' | grep -o '"request_Cf-Connecting-Ip":"[^"]*"' | sort | uniq -c | sort -rn | head -20
 ```
 
-ログインに失敗したか、回数制限にかかった IP アドレスを数えます。パスワードを試している相手を見つけるためです。
+ログインに失敗したか、回数制限にかかった IP アドレスを数えます。ふだんは自分の打ち間違いだけです。ほかの相手が出たら、Cloudflare の Access を通り抜けて、パスワードを試されています。
 
 ```shell
 docker compose exec -T access-log sh -c 'cat /var/log/traefik/access*.log' | grep '"RequestPath":"/api/login"' | grep -E '"DownstreamStatus":(401|429)' | grep -o '"request_Cf-Connecting-Ip":"[^"]*"' | sort | uniq -c | sort -rn
@@ -179,6 +179,7 @@ docker compose exec -T access-log sh -c 'cat /var/log/traefik/access-*.log /var/
 ```
 
 - **IP アドレスは `request_Cf-Connecting-Ip` を見ます**：Cloudflare が書く、つないできた相手の IP アドレスです。`ClientHost` は `X-Forwarded-For` をそのまま写したもので、左側には相手が偽の値を入れられます
+- **Access で止めたアクセスは、ここには出ません**：管理画面とログインの API は Cloudflare の Access が先に止めるので、Pi まで届きません。止めた記録は、Zero Trust の画面のログで見ます
 - **Cloudflare の画面でも調べられます**：Security の分析の画面に、およそ 31 日分が残ります。ただし、間引いた記録です。相手を止めるときは、Cloudflare の規則でその IP アドレスを断ります
 
 ## 確認方法
