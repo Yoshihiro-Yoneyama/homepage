@@ -42,7 +42,8 @@ function french(publisher: Publisher | null): readonly LegalSection[] {
         },
         {
           label: "Durée de conservation",
-          value: "Chez Cloudflare, environ 31 jours pour les données que l’éditeur peut consulter. Les journaux du serveur n’enregistrent pas l’adresse IP et sont remplacés au fil des visites.",
+          value:
+            "Chez Cloudflare, environ 31 jours pour les données que l’éditeur peut consulter. Les journaux du serveur n’enregistrent pas l’adresse IP et sont remplacés au fil des visites.",
         },
       ],
     },
@@ -53,12 +54,14 @@ function french(publisher: Publisher | null): readonly LegalSection[] {
         { label: "Finalité", value: "Répondre à votre message" },
         {
           label: "Base légale",
-          value: "Intérêt légitime de l’éditeur à répondre (article 6.1.f du RGPD), ou mesures précontractuelles si vous demandez une prestation (article 6.1.b)",
+          value:
+            "Intérêt légitime de l’éditeur à répondre (article 6.1.f du RGPD), ou mesures précontractuelles si vous demandez une prestation (article 6.1.b)",
         },
         { label: "Destinataires", value: "L’éditeur et son fournisseur de messagerie" },
         {
           label: "Durée de conservation",
-          value: "Le temps nécessaire à l’échange. Le message est ensuite supprimé, sauf si la loi impose de le conserver.",
+          value:
+            "Le temps nécessaire à l’échange. Le message est ensuite supprimé, sauf si la loi impose de le conserver.",
         },
       ],
     },
@@ -77,7 +80,8 @@ function french(publisher: Publisher | null): readonly LegalSection[] {
       facts: [
         {
           label: "__cf_bm",
-          value: "Cookie que Cloudflare peut déposer pour reconnaître les robots. Il expire après 30 minutes d’inactivité.",
+          value:
+            "Cookie que Cloudflare peut déposer pour reconnaître les robots. Il expire après 30 minutes d’inactivité.",
         },
         {
           label: "cf_clearance",
@@ -85,7 +89,8 @@ function french(publisher: Publisher | null): readonly LegalSection[] {
         },
         {
           label: "Position de lecture",
-          value: "Conservée dans le navigateur (sessionStorage) pour revenir au même endroit de la page. Elle est effacée à la fermeture de l’onglet.",
+          value:
+            "Conservée dans le navigateur (sessionStorage) pour revenir au même endroit de la page. Elle est effacée à la fermeture de l’onglet.",
         },
       ],
     },
@@ -132,7 +137,8 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
         { label: "受け取る人", value: "運営者と、運営者に代わって通信を届けて守る Cloudflare, Inc." },
         {
           label: "残す期間",
-          value: "Cloudflare で運営者が見られる記録は、およそ 31 日です。サーバーのログには IP アドレスを書かず、古いものから新しいものに入れ替わります。",
+          value:
+            "Cloudflare で運営者が見られる記録は、およそ 31 日です。サーバーのログには IP アドレスを書かず、古いものから新しいものに入れ替わります。",
         },
       ],
     },
@@ -143,7 +149,8 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
         { label: "目的", value: "返事をするため" },
         {
           label: "法律の根拠",
-          value: "返事をするという、運営者の正当な利益（GDPR 6 条 1 項 f）。仕事の依頼なら、契約の前に必要な手続き（同 b）",
+          value:
+            "返事をするという、運営者の正当な利益（GDPR 6 条 1 項 f）。仕事の依頼なら、契約の前に必要な手続き（同 b）",
         },
         { label: "受け取る人", value: "運営者と、運営者が使うメールのサービス" },
         {
