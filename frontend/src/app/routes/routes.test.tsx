@@ -255,6 +255,27 @@ test("プライバシーは、運営者情報がまだなくても、扱う情�
   expect(versionIn("ja").getByRole("link", { name: "運営者情報" })).toHaveAttribute("href", "/legal");
 });
 
+test("プライバシーは、運営者情報を読み込めなくても、扱う情報と権利を表示する", async () => {
+  apiServer.use(
+    http.get("*/api/publisher", () =>
+      HttpResponse.json(
+        {
+          title: "Internal Server Error",
+          status: 500,
+          code: "INTERNAL_ERROR",
+        } satisfies components["schemas"]["Problem"],
+        { status: 500 },
+      ),
+    ),
+  );
+
+  renderSite("/privacy");
+
+  expect(await screen.findByText("連絡先は準備中です。", {}, { timeout: 3000 })).toBeVisible();
+  expect(versionIn("fr").getByRole("heading", { name: "9. Vos droits" })).toBeVisible();
+  expect(versionIn("ja").getByRole("heading", { name: "9. ご本人の権利" })).toBeVisible();
+});
+
 test("どのページのフッターからも、運営者情報とプライバシーへ移れる", async () => {
   renderSite("/no/such/page");
 

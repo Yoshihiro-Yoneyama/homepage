@@ -4,7 +4,7 @@ import { SITE_NAME } from "@/shared/config";
 import type { Route } from "./+types/privacy";
 
 export async function clientLoader() {
-  return await loadPublisher();
+  return await loadPublisher().catch(() => null);
 }
 
 export function meta(_: Route.MetaArgs) {
