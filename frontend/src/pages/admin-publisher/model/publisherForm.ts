@@ -5,12 +5,24 @@ import { codePointLength } from "@/shared/lib";
 type Publisher = components["schemas"]["PublisherResponse"];
 export type SavePublisherRequest = components["schemas"]["SavePublisherRequest"];
 
-const INTERNATIONAL_PHONE = /^\+[1-9][0-9 ]{5,23}[0-9]$/;
+const INTERNATIONAL_PHONE = /^\+[1-9][0-9 ]*[0-9]$/;
+const PHONE_MAX_LENGTH = 26;
 const EMAIL = /^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 const FRENCH_VAT_NUMBER = /^FR[0-9A-Z]{2}[0-9]{9}$/;
 
 function withoutSpaces(value: string): string {
-  return value.replace(/\s/g, "");
+  return value.replace(/[ \t\n\v\f\r]/g, "");
+}
+
+function isInternationalPhone(value: string): boolean {
+  const phone = value.trim();
+  const digits = phone.replace(/ /g, "").length - 1;
+  return phone.length <= PHONE_MAX_LENGTH && INTERNATIONAL_PHONE.test(phone) && digits >= 8 && digits <= 15;
+}
+
+function hasValidVatKey(vatNumber: string): boolean {
+  const siren = Number(vatNumber.slice(4));
+  return vatNumber.slice(2, 4) === String((12 + 3 * (siren % 97)) % 97).padStart(2, "0");
 }
 
 export function isSiren(value: string): boolean {
@@ -42,7 +54,7 @@ export const publisherFormSchema = v.pipe(
     address: text(300, "住所"),
     phone: v.pipe(
       v.string(),
-      v.check((value) => INTERNATIONAL_PHONE.test(value.trim()), "+33 のように、国番号から数字で入力してください"),
+      v.check(isInternationalPhone, "+33 のように国番号から、8〜15 桁の数字で入力してください"),
     ),
     email: v.pipe(
       v.string(),
@@ -55,6 +67,10 @@ export const publisherFormSchema = v.pipe(
         (value) => value.trim() === "" || FRENCH_VAT_NUMBER.test(vatNumberOf(value)),
         "FR で始まる TVA 番号を確かめてください",
       ),
+      v.check((value) => {
+        const vatNumber = vatNumberOf(value);
+        return value.trim() === "" || !FRENCH_VAT_NUMBER.test(vatNumber) || hasValidVatKey(vatNumber);
+      }, "TVA 番号の FR のあとの 2 桁を確かめてください"),
     ),
   }),
   v.forward(
