@@ -32,7 +32,6 @@ accessLog:
     defaultMode: drop
     names:
       StartUTC: keep
-      ClientHost: keep
       RequestMethod: keep
       RequestPath: keep
       RouterName: keep

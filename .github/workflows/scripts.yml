@@ -70,11 +70,12 @@ jobs:
         run: |
           docker compose up -d --no-deps --wait traefik access-log
           for path in / /api/login; do
-            curl -s -o /dev/null -X POST -H "X-Forwarded-For: 203.0.113.7" -H "Cf-Connecting-Ip: 203.0.113.7" "http://localhost:8080$path"
+            curl -s -o /dev/null -X POST -H "X-Forwarded-For: 198.51.100.9" -H "Cf-Connecting-Ip: 203.0.113.7" "http://localhost:8080$path"
           done
           docker compose exec -T access-log cat /var/log/traefik/access.log | tee access.log
           test "$(jq -r 'select(.["request_Cf-Connecting-Ip"] == "203.0.113.7") | .RequestPath' access.log | xargs)" = "/ /api/login"
-          ! docker compose logs traefik | grep -F "203.0.113.7"
+          if docker compose logs traefik | grep -F "203.0.113.7"; then exit 1; fi
+          if grep -F "198.51.100.9" access.log; then exit 1; fi
       - name: Delete old entries and keep the rest when containers are recreated
         run: |
           docker compose exec -T access-log sh -c 'echo old > /var/log/traefik/access-20200101-000000.log'
@@ -82,3 +83,11 @@ jobs:
           docker compose exec -T access-log ls /var/log/traefik | tee files.log
           docker compose exec -T access-log sh -c 'cat /var/log/traefik/access*.log' | grep -F "203.0.113.7"
           ! grep -F "access-20200101" files.log
+      - name: Report the last rotation to node-exporter
+        run: |
+          docker compose up -d --no-deps node-exporter
+          for _ in $(seq 30); do
+            docker compose exec -T node-exporter wget -qO- http://localhost:9100/metrics | grep '^access_log_rotated_timestamp_seconds ' && exit 0
+            sleep 2
+          done
+          exit 1

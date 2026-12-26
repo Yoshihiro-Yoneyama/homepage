@@ -153,7 +153,8 @@ flowchart LR
 - **アクセスがなくても消えます**：消すかどうかは、ファイルの名前の日付と今の日付だけで決めます。ボリューム（`access-logs`）に置くので、コンテナを再作成しても、記録は残り、期限も変わりません
 - **大きさにも上限があります**：全体で約 200MB を超えたら、30 日より前でも古いものから消します。攻撃で大量のリクエストが来ても、SD カードを埋めないためです
 - **ファイルを分ける瞬間の数行は、失われることがあります**：写してから空にするまでの、わずかなあいだに届いた分です。Traefik に開き直しの合図を送る方法なら失いませんが、別のコンテナの処理を操作する権限が要るので、採りませんでした
-- **`access-log` が止まると、消えなくなります**：`docker compose ps` で `healthy` かを見ます。5 分のあいだ一度も終わらなければ `unhealthy` になります
+- **`access-log` が止まると、消えなくなります**：そのため、止まったら通知します。`access-log` のコンテナは、ログを回し終えるたびに、その時刻をボリューム（`access-log-status`）のファイルに書きます。node-exporter がこのファイルを読んでメトリクス（`access_log_rotated_timestamp_seconds`）にし、10 分を超えて更新がなければ、Grafana が「アクセスログを消せていない」を通知します（[monitoring/README.md](../monitoring/README.md) の「通知」）。`docker compose ps` の `healthy` も、同じファイルが 5 分以内に書かれたかで決まります
+- **IP アドレスは `Cf-Connecting-Ip` だけを残します**：`ClientHost` には `X-Forwarded-For` がそのまま入り、読者が送った値や、読者の側のプロキシの内部アドレスまで残るためです
 - **バックアップには入れません**：控えに残ると、30 日で消したことにならないためです
 
 ### 調べ方
@@ -178,7 +179,7 @@ docker compose exec -T access-log sh -c 'cat /var/log/traefik/access*.log' | gre
 docker compose exec -T access-log sh -c 'cat /var/log/traefik/access-*.log /var/log/traefik/access.log' | grep -F '"request_Cf-Connecting-Ip":"<IP アドレス>"'
 ```
 
-- **IP アドレスは `request_Cf-Connecting-Ip` を見ます**：Cloudflare が書く、つないできた相手の IP アドレスです。`ClientHost` は `X-Forwarded-For` をそのまま写したもので、左側には相手が偽の値を入れられます
+- **IP アドレスは `request_Cf-Connecting-Ip` を見ます**：Cloudflare が書く、つないできた相手の IP アドレスです。`X-Forwarded-For` は相手が偽の値を入れられるので、残していません
 - **Access で止めたアクセスは、ここには出ません**：管理画面とログインの API は Cloudflare の Access が先に止めるので、Pi まで届きません。止めた記録は、Zero Trust の画面のログで見ます
 - **Cloudflare の画面でも調べられます**：Security の分析の画面に、およそ 31 日分が残ります。ただし、間引いた記録です。相手を止めるときは、Cloudflare の規則でその IP アドレスを断ります
 
