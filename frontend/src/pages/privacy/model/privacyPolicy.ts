@@ -36,7 +36,7 @@ function french(publisher: Publisher | null): readonly LegalSection[] {
         {
           label: "Visite du site",
           value:
-            "Adresse IP, date et heure, page demandée, résultat de la requête, page d’origine et type de navigateur",
+            "Adresse IP, date et heure, méthode et adresse de la page demandée (paramètres compris), résultat, taille et durée de la réponse, page d’origine et type de navigateur",
         },
         { label: "Échange par e-mail", value: "Adresse e-mail, nom et contenu de vos messages" },
       ],
@@ -170,7 +170,8 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
       facts: [
         {
           label: "サイトの閲覧",
-          value: "IP アドレス、日時、閲覧したページ、リクエストの結果、参照元のページ、ブラウザの種類",
+          value:
+            "IP アドレス、日時、リクエストの方法と閲覧したページの URL（クエリ文字列を含む）、リクエストの結果、応答の大きさとかかった時間、参照元のページ、ブラウザの種類",
         },
         { label: "メールでのお問い合わせ", value: "メールアドレス、お名前、メールの内容" },
       ],
