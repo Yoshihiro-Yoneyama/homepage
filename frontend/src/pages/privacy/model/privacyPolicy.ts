@@ -2,6 +2,8 @@ import type { Publisher } from "@/entities/publisher";
 import { type LegalLink, type LegalSection, type LegalVersion, mailHrefOf } from "@/widgets/legal-document";
 
 const CLOUDFLARE_POLICY_URL = "https://www.cloudflare.com/privacypolicy/";
+const GOOGLE_POLICY_URL = "https://policies.google.com/privacy";
+const GOOGLE_TRANSFERS_URL = "https://policies.google.com/privacy/frameworks";
 const CNIL_COMPLAINT_URL = "https://cnil.fr/fr/adresser-une-plainte";
 
 export function privacyPolicyOf(publisher: Publisher | null): readonly LegalVersion[] {
@@ -42,7 +44,7 @@ function french(publisher: Publisher | null): readonly LegalSection[] {
     {
       heading: "3. Finalités et bases légales",
       paragraphs: [
-        "Vos données sont utilisées uniquement pour les finalités ci-dessous. Elles ne font l’objet ni d’un profilage, ni d’une décision entièrement automatisée produisant des effets juridiques.",
+        "L’éditeur utilise vos données uniquement pour les finalités ci-dessous. Il ne procède ni à un profilage, ni à une décision entièrement automatisée produisant des effets juridiques.",
       ],
       facts: [
         {
@@ -60,19 +62,28 @@ function french(publisher: Publisher | null): readonly LegalSection[] {
     {
       heading: "4. Destinataires",
       paragraphs: [
-        "Vos données ne sont ni vendues, ni cédées. Seuls l’éditeur et les prestataires ci-dessous y ont accès, chacun pour sa mission. Elles peuvent aussi être communiquées aux autorités lorsque la loi l’exige.",
+        "Vos données ne sont ni vendues, ni cédées. Seuls l’éditeur et les prestataires ci-dessous les traitent. Elles peuvent aussi être communiquées aux autorités lorsque la loi l’exige.",
       ],
       facts: [
         { label: "Cloudflare, Inc.", value: "Acheminement et protection du trafic du site" },
-        { label: "Fournisseur de messagerie", value: "Réception, envoi et stockage des e-mails" },
+        {
+          label: "Google (Gmail)",
+          value:
+            "Réception, envoi et stockage des e-mails. Google traite aussi certaines données pour ses propres finalités, comme la sécurité et l’amélioration de ses services.",
+        },
       ],
+      links: [{ label: "Règles de confidentialité de Google", href: GOOGLE_POLICY_URL }],
     },
     {
       heading: "5. Transferts hors de l’Union européenne",
       paragraphs: [
         "Cloudflare, Inc. est établie aux États-Unis. Elle indique s’appuyer sur le cadre de protection des données UE–États-Unis (Data Privacy Framework) et, à défaut, sur les clauses contractuelles types de la Commission européenne.",
+        "Google peut traiter les e-mails hors de l’Union européenne, notamment aux États-Unis. Google indique s’appuyer sur les décisions d’adéquation de la Commission européenne, dont ce même cadre, et, à défaut, sur les clauses contractuelles types.",
       ],
-      links: [{ label: "Politique de confidentialité de Cloudflare (en anglais)", href: CLOUDFLARE_POLICY_URL }],
+      links: [
+        { label: "Politique de confidentialité de Cloudflare (en anglais)", href: CLOUDFLARE_POLICY_URL },
+        { label: "Cadres juridiques des transferts de données de Google", href: GOOGLE_TRANSFERS_URL },
+      ],
     },
     {
       heading: "6. Durée de conservation",
@@ -85,7 +96,11 @@ function french(publisher: Publisher | null): readonly LegalSection[] {
           label: "Données de visite chez Cloudflare",
           value: "Environ 31 jours pour celles que l’éditeur peut consulter",
         },
-        { label: "E-mails", value: "3 ans au plus après le dernier échange" },
+        {
+          label: "E-mails",
+          value:
+            "3 ans au plus après le dernier échange. Après leur suppression, Google peut en garder des copies de sauvegarde pendant 6 mois au plus.",
+        },
       ],
     },
     {
@@ -163,7 +178,7 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
     {
       heading: "3. 利用目的と法的根拠",
       paragraphs: [
-        "取得した情報は、次の目的にだけ利用します。プロファイリングや、法的な効果を伴う完全に自動化された決定には利用しません。",
+        "運営者は、取得した情報を次の目的にだけ利用します。プロファイリングや、法的な効果を伴う完全に自動化された決定には利用しません。",
       ],
       facts: [
         {
@@ -179,21 +194,30 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
       ],
     },
     {
-      heading: "4. 第三者への提供と業務の委託",
+      heading: "4. 情報を受け取る相手",
       paragraphs: [
-        "取得した情報を、販売したり譲渡したりすることはありません。情報を扱うのは運営者と次の委託先だけで、委託先はそれぞれの業務に必要な範囲で扱います。法令に基づいて、公的機関に提供することがあります。",
+        "取得した情報を、販売したり譲渡したりすることはありません。情報を扱うのは、運営者と次のサービス提供会社だけです。法令に基づいて、公的機関に提供することがあります。",
       ],
       facts: [
         { label: "Cloudflare, Inc.", value: "サイトの通信の中継と保護" },
-        { label: "メールサービスの提供会社", value: "メールの受信、送信、保管" },
+        {
+          label: "Google（Gmail）",
+          value:
+            "メールの受信、送信、保管。Google は、サービスの安全確保や改善など、自社の目的でも一部の情報を扱います。",
+        },
       ],
+      links: [{ label: "Google のプライバシーポリシー", href: GOOGLE_POLICY_URL }],
     },
     {
       heading: "5. EU 域外への移転",
       paragraphs: [
         "Cloudflare, Inc. は米国の会社です。同社は、EU と米国のデータプライバシー枠組み（Data Privacy Framework）に基づき、それによれない場合は欧州委員会の標準契約条項に基づいて情報を移転すると説明しています。",
+        "Google は、メールを米国などの EU 域外で扱うことがあります。同社は、上の枠組みを含む欧州委員会の十分性認定に基づき、それによれない場合は標準契約条項に基づいて情報を移転すると説明しています。",
       ],
-      links: [{ label: "Cloudflare のプライバシーポリシー（英語）", href: CLOUDFLARE_POLICY_URL }],
+      links: [
+        { label: "Cloudflare のプライバシーポリシー（英語）", href: CLOUDFLARE_POLICY_URL },
+        { label: "Google のデータ移転に関する法的な枠組み", href: GOOGLE_TRANSFERS_URL },
+      ],
     },
     {
       heading: "6. 保存期間",
@@ -203,7 +227,10 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
       facts: [
         { label: "サーバーのアクセスログ（IP アドレスを含む）", value: "最長 30 日" },
         { label: "Cloudflare が保存するアクセスの情報", value: "運営者が閲覧できるものは約 31 日" },
-        { label: "メール", value: "最後のやり取りから最長 3 年" },
+        {
+          label: "メール",
+          value: "最後のやり取りから最長 3 年。削除したあとも、Google のバックアップに最長 6 か月残ることがあります。",
+        },
       ],
     },
     {
