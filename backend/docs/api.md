@@ -133,6 +133,7 @@ sequenceDiagram
 | 404 | `NOT_FOUND` | パスが存在しない |
 | 404 | `POST_NOT_FOUND` | 記事がない。ID が UUID の形式でない場合も含む |
 | 404 | `PROFILE_NOT_FOUND` | プロフィールをまだ登録していない |
+| 404 | `PUBLISHER_NOT_FOUND` | 運営者情報をまだ登録していない |
 | 405 | `METHOD_NOT_ALLOWED` | 許可していない HTTP メソッド |
 | 409 | `POST_SLUG_DUPLICATED` | ほかの記事が使っている slug |
 | 409 | `POST_SLUG_LOCKED` | 公開したことのある記事の slug を変えようとした |
