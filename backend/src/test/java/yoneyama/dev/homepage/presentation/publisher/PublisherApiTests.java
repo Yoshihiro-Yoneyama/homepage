@@ -78,6 +78,21 @@ class PublisherApiTests {
   }
 
   @Test
+  void 住所をnullで保存すると公開用の運営者情報の住所もnullになる() throws Exception {
+    perform(
+            put("/api/admin/publisher")
+                .header(HttpHeaders.IF_NONE_MATCH, "*")
+                .content(publisherJson(VALID_SIREN).replace("\"練習用の住所\"", "null")))
+        .andExpect(status().isOk());
+
+    mockMvc
+        .perform(get("/api/publisher"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.address").isEmpty())
+        .andExpect(jsonPath("$.phone").value("+33 1 99 00 00 00"));
+  }
+
+  @Test
   void 検査用の数字が合わないSIRENは400を返す() throws Exception {
     perform(register("123456789"))
         .andExpect(status().isBadRequest())
@@ -91,9 +106,9 @@ class PublisherApiTests {
     perform(
             put("/api/admin/publisher")
                 .header(HttpHeaders.IF_NONE_MATCH, "*")
-                .content("{\"name\":\"\",\"phone\":\"\",\"email\":\"\",\"siren\":\"\"}"))
+                .content("{\"phone\":\"\",\"email\":\"\",\"siren\":\"\"}"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.errors[0].field").value("address"))
+        .andExpect(jsonPath("$.errors[0].field").value("name"))
         .andExpect(jsonPath("$.errors[0].code").value("REQUIRED"));
   }
 

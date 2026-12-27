@@ -5,7 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 public record SavePublisherRequest(
     @NotNull @Nullable String name,
-    @NotNull @Nullable String address,
+    @Nullable String address,
     @NotNull @Nullable String phone,
     @NotNull @Nullable String email,
     @NotNull @Nullable String siren,

@@ -6,7 +6,7 @@ import yoneyama.dev.homepage.domain.InvalidValueException;
 
 public record PublisherDetails(
     LegalName name,
-    PostalAddress address,
+    Optional<PostalAddress> address,
     PhoneNumber phone,
     EmailAddress email,
     Siren siren,

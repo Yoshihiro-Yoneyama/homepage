@@ -43,7 +43,7 @@ class PublisherTest {
   private static PublisherDetails details(String name) {
     return new PublisherDetails(
         new LegalName(name),
-        new PostalAddress("練習用の住所"),
+        Optional.of(new PostalAddress("練習用の住所")),
         new PhoneNumber("+33 1 99 00 00 00"),
         new EmailAddress("contact@example.com"),
         new Siren("123456782"),

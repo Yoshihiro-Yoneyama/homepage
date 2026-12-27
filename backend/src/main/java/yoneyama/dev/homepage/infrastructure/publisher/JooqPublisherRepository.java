@@ -38,7 +38,7 @@ public class JooqPublisherRepository implements PublisherRepository {
                 row.getVersion(),
                 new PublisherDetails(
                     new LegalName(row.getName()),
-                    new PostalAddress(row.getAddress()),
+                    Optional.ofNullable(row.getAddress()).map(PostalAddress::new),
                     new PhoneNumber(row.getPhone()),
                     new EmailAddress(row.getEmail()),
                     new Siren(row.getSiren()),
@@ -61,7 +61,7 @@ public class JooqPublisherRepository implements PublisherRepository {
         .set(PUBLISHER.ID, SINGLETON_ID)
         .set(PUBLISHER.VERSION, publisher.version())
         .set(PUBLISHER.NAME, details.name().value())
-        .set(PUBLISHER.ADDRESS, details.address().value())
+        .set(PUBLISHER.ADDRESS, details.address().map(PostalAddress::value).orElse(null))
         .set(PUBLISHER.PHONE, details.phone().value())
         .set(PUBLISHER.EMAIL, details.email().value())
         .set(PUBLISHER.SIREN, details.siren().value())
@@ -76,7 +76,7 @@ public class JooqPublisherRepository implements PublisherRepository {
     return dsl.update(PUBLISHER)
         .set(PUBLISHER.VERSION, publisher.version())
         .set(PUBLISHER.NAME, details.name().value())
-        .set(PUBLISHER.ADDRESS, details.address().value())
+        .set(PUBLISHER.ADDRESS, details.address().map(PostalAddress::value).orElse(null))
         .set(PUBLISHER.PHONE, details.phone().value())
         .set(PUBLISHER.EMAIL, details.email().value())
         .set(PUBLISHER.SIREN, details.siren().value())

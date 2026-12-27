@@ -7,7 +7,7 @@ import java.util.Optional;
 public record FindPublisherOutput(
     int version,
     String name,
-    String address,
+    Optional<String> address,
     String phone,
     String email,
     String siren,

@@ -31,7 +31,7 @@ public class SavePublisher {
     PublisherDetails details =
         new PublisherDetails(
             new LegalName(input.name()),
-            new PostalAddress(input.address()),
+            input.address().map(PostalAddress::new),
             new PhoneNumber(input.phone()),
             new EmailAddress(input.email()),
             new Siren(input.siren()),

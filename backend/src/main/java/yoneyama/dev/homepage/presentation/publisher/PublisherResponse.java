@@ -6,7 +6,7 @@ import yoneyama.dev.homepage.application.publisher.query.findpublisher.FindPubli
 
 public record PublisherResponse(
     String name,
-    String address,
+    @Nullable String address,
     String phone,
     String email,
     String siren,
@@ -16,7 +16,7 @@ public record PublisherResponse(
   static PublisherResponse from(FindPublisherOutput publisher) {
     return new PublisherResponse(
         publisher.name(),
-        publisher.address(),
+        publisher.address().orElse(null),
         publisher.phone(),
         publisher.email(),
         publisher.siren(),
