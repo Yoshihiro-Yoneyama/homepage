@@ -43,9 +43,12 @@ connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; fram
 - **画像はこのサイトのものだけです**（`img-src 'self'`）：記事の本文もこのサイトの画像だけを表示します
 - **ファイルを CSS や JS に埋め込ませません**：Vite は 4KB より小さいファイル（フォントの一部など）を、CSS の中に `data:` の URL で埋め込みます。`font-src 'self'` では `data:` が止められるので、フォントが読めなくなります。CSP に `data:` を追加すると緩くなるので、`frontend/vite.config.ts` の `build.assetsInlineLimit: 0` で埋め込みを止め、通常のファイルとして配っています
 
-## 元の IP アドレス
+## アクセスのログ
 
-nginx の手前には Traefik がいるので、nginx から見える相手は、いつも Traefik のコンテナです。アクセスのログに元の IP アドレスを残すため、`set_real_ip_from` と `real_ip_recursive on` で、Traefik と同じ範囲を信頼して `X-Forwarded-For` を読みます。範囲と読み方は、[traefik/README.md](../traefik/README.md) の「回数制限と元の IP アドレス」にあります。
+nginx のログには、読者の IP アドレスを書きません。IP アドレスの入った記録は、手前の Traefik が書き、30 日で消します（[traefik/README.md](../traefik/README.md) の「アクセスログ」）。nginx のログは Docker のログに入り、日数ではなく大きさ（10MB × 3）で入れ替わるので、ここにも書くと「30 日で消す」と言えなくなるためです。
+
+- **形式は `without_reader_ip` です**：時刻、リクエスト、ステータス、送った大きさ、参照元、ブラウザの名前だけを書きます。nginx の公式イメージの既定の形式は、`X-Forwarded-For` の IP アドレスも書くので使いません
+- **`X-Forwarded-For` を読みません**：nginx から見える相手は、いつも手前の Traefik です。`set_real_ip_from` で元の IP アドレスに置き換えると、エラーのログにも読者の IP アドレスが出ます
 
 ## 確認方法
 
@@ -53,5 +56,7 @@ nginx の手前には Traefik がいるので、nginx から見える相手は�
 docker build -f web/Dockerfile -t web-check .
 docker run --rm web-check nginx -t
 ```
+
+読者の IP アドレスがログに出ないことは、CI の `web-image` が、`X-Forwarded-For` を付けたリクエストを送って確認します。
 
 ヘッダーが付くことと、CSP に止められた読み込みがないことは、E2E で本物の構成につないで確認します（[e2e/README.md](../e2e/README.md)）。

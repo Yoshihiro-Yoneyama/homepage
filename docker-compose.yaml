@@ -45,6 +45,7 @@ services:
     volumes:
       - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
       - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+      - access-logs:/var/log/traefik
     healthcheck:
       test: ["CMD", "traefik", "healthcheck", "--ping"]
       interval: 60s
@@ -57,6 +58,30 @@ services:
     read_only: true
     tmpfs:
       - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  access-log:
+    logging: *logging
+    image: alpine:3.23
+    command: ["sh", "-c", "while true; do sh /opt/access-log/rotate.sh && printf 'access_log_rotated_timestamp_seconds %s\\n' \"$$(date +%s)\" > /var/lib/access-log/rotated.prom.tmp && mv /var/lib/access-log/rotated.prom.tmp /var/lib/access-log/rotated.prom; sleep 60; done"]
+    volumes:
+      - ./traefik/access-log:/opt/access-log:ro
+      - access-logs:/var/log/traefik
+      - access-log-status:/var/lib/access-log
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /var/lib/access-log/rotated.prom -mmin -5)\""]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
+    init: true
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:size=1m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
@@ -134,7 +159,9 @@ services:
       - --path.procfs=/host/proc
       - --path.sysfs=/host/sys
       - --path.rootfs=/rootfs
+      - --collector.textfile.directory=/textfile
     volumes:
+      - access-log-status:/textfile:ro
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/rootfs:ro
@@ -235,6 +262,8 @@ services:
 volumes:
   db-data:
   images:
+  access-logs:
+  access-log-status:
   prometheus-data:
   grafana-data:
   loki-data:

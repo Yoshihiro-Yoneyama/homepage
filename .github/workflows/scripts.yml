@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - scripts/**
+      - traefik/**
       - e2e/scripts/**
       - docker-compose.yaml
       - e2e/compose.e2e.yaml
@@ -14,6 +15,7 @@ on:
   pull_request:
     paths:
       - scripts/**
+      - traefik/**
       - e2e/scripts/**
       - docker-compose.yaml
       - e2e/compose.e2e.yaml
@@ -37,7 +39,7 @@ jobs:
         with:
           persist-credentials: false
       - name: ShellCheck
-        run: shellcheck -x scripts/*.sh e2e/scripts/*.sh
+        run: shellcheck -x scripts/*.sh e2e/scripts/*.sh traefik/access-log/*.sh
       - name: Deploy plan
         run: scripts/deploy-test.sh
       - name: Compose files
@@ -49,3 +51,43 @@ jobs:
           docker compose --env-file /dev/null -f docker-compose.yaml config --quiet
           docker compose --env-file /dev/null -f docker-compose.yaml -f e2e/compose.e2e.yaml config --quiet
           docker compose --env-file /dev/null -f docker-compose.yaml -f e2e/compose.e2e.yaml -f e2e/compose.broken-backend.yaml config --quiet
+
+  access-log:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      COMPOSE_PROJECT_NAME: ci
+      POSTGRES_DB: ci
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rotation and retention
+        run: docker run --rm -v "$PWD/traefik/access-log:/opt/access-log:ro" alpine:3.23 sh /opt/access-log/rotate-test.sh
+      - name: Record requests with the reader IP address
+        run: |
+          docker compose up -d --no-deps --wait traefik access-log
+          for path in / /api/login; do
+            curl -s -o /dev/null -X POST -H "X-Forwarded-For: 198.51.100.9" -H "Cf-Connecting-Ip: 203.0.113.7" "http://localhost:8080$path"
+          done
+          docker compose exec -T access-log cat /var/log/traefik/access.log | tee access.log
+          test "$(jq -r 'select(.["request_Cf-Connecting-Ip"] == "203.0.113.7") | .RequestPath' access.log | xargs)" = "/ /api/login"
+          if docker compose logs traefik | grep -F "203.0.113.7"; then exit 1; fi
+          if grep -F "198.51.100.9" access.log; then exit 1; fi
+      - name: Delete old entries and keep the rest when containers are recreated
+        run: |
+          docker compose exec -T access-log sh -c 'echo old > /var/log/traefik/access-20200101-000000.log'
+          docker compose up -d --no-deps --force-recreate --wait traefik access-log
+          docker compose exec -T access-log ls /var/log/traefik | tee files.log
+          docker compose exec -T access-log sh -c 'cat /var/log/traefik/access*.log' | grep -F "203.0.113.7"
+          ! grep -F "access-20200101" files.log
+      - name: Report the last rotation to node-exporter
+        run: |
+          docker compose up -d --no-deps node-exporter
+          for _ in $(seq 30); do
+            docker compose exec -T node-exporter wget -qO- http://localhost:9100/metrics | grep '^access_log_rotated_timestamp_seconds ' && exit 0
+            sleep 2
+          done
+          exit 1

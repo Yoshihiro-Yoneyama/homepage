@@ -32,6 +32,7 @@ flowchart LR
 |---|---|
 | `traefik.yml` | 起動時の設定。リクエストを受けるポート（80）、信頼する手前の中継、設定ファイルの場所、`ping`、Prometheus がメトリクスを読むポート（8082。Pi の外には出さない） |
 | `dynamic.yml` | 振り分けの規則（ルーター）、振り分け先（サービス）、途中の処理（ミドルウェア） |
+| `access-log/rotate.sh` | アクセスログを日ごとに分け、30 日を過ぎたものを消す |
 
 - **backend の台は設定ファイルに書きます**：`backend-a` と `backend-b` の 2 台です。Docker から自動で見つける方法もありますが、そのためには Traefik に Docker のソケットを渡す必要があります。ソケットを渡すと、Traefik が乗っ取られたときに Pi 全体を操作されるおそれがあるので、台の数を固定にして、ソケットを渡さない形にしました
 - **ポートは Pi の中だけに出します**：家の中のほかの機械から Traefik を開けると、Cloudflare を通らずにサイトに届きます。管理画面の Access も通りません。そこで compose で、ポートを `127.0.0.1:8080` だけに出しています（`HTTP_PORT` で変えられます）。Pi の外から確認する方法は [docs/cloudflare.md](../docs/cloudflare.md) の「トンネル」にあります
@@ -132,6 +133,59 @@ sequenceDiagram
 - **元の IP アドレス**：`X-Forwarded-For` を右から読み、家の中と Docker のネットワークの IP アドレス（`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`127.0.0.1`）を飛ばした最初の IP アドレスで数えます（`ipStrategy.excludedIPs`）
 - **転送元のヘッダーを信頼する相手**：入口の `forwardedHeaders.trustedIPs` も同じ範囲にします。cloudflared のコンテナから届く `X-Forwarded-For` と `X-Forwarded-Proto` をそのまま受け取り、backend に渡します
 
+## アクセスログ
+
+読者の IP アドレスが入った、リクエストの記録です。攻撃を受けたときに、同じ相手が何を順に試したかを調べるために残します。IP アドレスは個人情報にあたるので、残す日数を 30 日に決め、過ぎたら自動で消します。日数と目的は、プライバシーのページで読者に伝えます。
+
+```mermaid
+flowchart LR
+  traefik["Traefik<br/>1 リクエストを 1 行で書く"]
+  current["access.log"]
+  rotate["access-log のコンテナ<br/>1 分ごとに rotate.sh"]
+  days["access-（日付）-（分けた時刻）.log"]
+  traefik --> current --> rotate --> days
+  rotate -.->|"30 日を過ぎたら消す"| days
+```
+
+- **IP アドレスを書く場所は、ここだけです**：Pi に届くリクエストは、画面も API も、すべて Traefik を通るので、ここで 1 回書けばそろいます。nginx、backend、cloudflared のログには書きません（cloudflared は `--loglevel debug` にするとヘッダーを書くので、本番では使いません）。それらは Docker のログに入り、日数ではなく大きさで入れ替わるためです
+- **ファイルに書きます**：標準出力に書くと Docker のログに入り、日数で消せません。Loki にも入りません
+- **日付は、リクエストの日（UTC）で分けます**：`access-log` のコンテナがしばらく止まっていても、古い行が新しい日のファイルに紛れて長く残ることはありません
+- **アクセスがなくても消えます**：消すかどうかは、ファイルの名前の日付と今の日付だけで決めます。ボリューム（`access-logs`）に置くので、コンテナを再作成しても、記録は残り、期限も変わりません
+- **大きさにも上限があります**：全体で約 200MB を超えたら、30 日より前でも古いものから消します。攻撃で大量のリクエストが来ても、SD カードを埋めないためです
+- **ファイルを分ける瞬間の数行は、失われることがあります**：写してから空にするまでの、わずかなあいだに届いた分です。Traefik に開き直しの合図を送る方法なら失いませんが、別のコンテナの処理を操作する権限が要るので、採りませんでした
+- **`access-log` が止まると、消えなくなります**：そのため、止まったら通知します。`access-log` のコンテナは、ログを回し終えるたびに、その時刻をボリューム（`access-log-status`）のファイルに書きます。node-exporter がこのファイルを読んでメトリクス（`access_log_rotated_timestamp_seconds`）にし、10 分を超えて更新がなければ、Grafana が「アクセスログを消せていない」を通知します（[monitoring/README.md](../monitoring/README.md) の「通知」）。`docker compose ps` の `healthy` も、同じファイルが 5 分以内に書かれたかで決まります
+- **IP アドレスは `Cf-Connecting-Ip` だけを残します**：`ClientHost` には `X-Forwarded-For` がそのまま入り、読者が送った値や、読者の側のプロキシの内部アドレスまで残るためです
+- **バックアップには入れません**：控えに残ると、30 日で消したことにならないためです
+
+### 調べ方
+
+Pi の `~/homepage` で実行します。1 行が 1 リクエストの JSON で、時刻は UTC です。
+
+リクエストの多い IP アドレスを、上から 20 件並べます。ふだんと違う相手を見つけるためです。
+
+```shell
+docker compose exec -T access-log sh -c 'cat /var/log/traefik/access*.log' | grep -o '"request_Cf-Connecting-Ip":"[^"]*"' | sort | uniq -c | sort -rn | head -20
+```
+
+ログインに失敗したか、回数制限にかかった IP アドレスを数えます。ふだんは自分の打ち間違いだけです。ほかの相手が出たら、Cloudflare の Access を通り抜けて、パスワードを試されています。
+
+```shell
+docker compose exec -T access-log sh -c 'cat /var/log/traefik/access*.log' | grep '"RequestPath":"/api/login"' | grep -E '"DownstreamStatus":(401|429)' | grep -o '"request_Cf-Connecting-Ip":"[^"]*"' | sort | uniq -c | sort -rn
+```
+
+見つけた相手が何をしたかを、古い順に見ます。`<IP アドレス>` は置き換えます。
+
+```shell
+docker compose exec -T access-log sh -c 'cat /var/log/traefik/access-*.log /var/log/traefik/access.log' | grep -F '"request_Cf-Connecting-Ip":"<IP アドレス>"'
+```
+
+- **IP アドレスは `request_Cf-Connecting-Ip` を見ます**：Cloudflare が書く、つないできた相手の IP アドレスです。`X-Forwarded-For` は相手が偽の値を入れられるので、残していません
+- **Access で止めたアクセスは、ここには出ません**：管理画面とログインの API は Cloudflare の Access が先に止めるので、Pi まで届きません。止めた記録は、Zero Trust の画面のログで見ます
+- **Cloudflare の画面でも調べられます**：Security の分析の画面に、およそ 31 日分が残ります。ただし、間引いた記録です。相手を止めるときは、Cloudflare の規則でその IP アドレスを断ります
+
 ## 確認方法
+
+CI の `scripts` が、日ごとに分けること、30 日で消すこと、大きさの上限（`access-log/rotate-test.sh`）と、本物の Traefik が IP アドレスをファイルにだけ書くこと、コンテナを再作成しても記録が残ることを確認します。
+
 
 E2E が本物の構成で、回数制限の 429、元の IP アドレスの読み方（偽の `X-Forwarded-For` で回数を逃れられないこと）、本文の大きさの上限（1MiB を超える画像を受け、11MiB を超える本文を 413 で断ること）、入れ替えの間の一覧がすべて 200 であること、失敗したときに 2 台とも前のイメージに戻ることを確認します。手順と条件は [e2e/README.md](../e2e/README.md) の「確認すること」にあります。

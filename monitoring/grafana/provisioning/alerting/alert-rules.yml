@@ -90,6 +90,34 @@ groups:
                 - evaluator:
                     type: lt
                     params: [1]
+      - uid: access-log-stale
+        title: アクセスログを消せていない
+        condition: C
+        for: 1m
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: access-log のコンテナが 10 分以上ログを回せていません。このままだと IP アドレスが 30 日を過ぎても消えません。docker compose ps と docker compose logs access-log で様子を確かめてください
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'time() - max(access_log_rotated_timestamp_seconds)'
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [600]
       - uid: disk-low
         title: ディスクの空きが少ない
         condition: C
