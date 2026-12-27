@@ -1,5 +1,6 @@
 package yoneyama.dev.homepage.presentation.publisher;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -68,7 +69,7 @@ class PublisherApiTests {
         .andExpect(jsonPath("$.phone").value("+33 1 99 00 00 00"))
         .andExpect(jsonPath("$.email").value("contact@example.com"))
         .andExpect(jsonPath("$.siren").value("123456782"))
-        .andExpect(jsonPath("$.vatNumber").isEmpty())
+        .andExpect(jsonPath("$.vatNumber").value(nullValue()))
         .andExpect(jsonPath("$.version").doesNotExist());
     perform(get("/api/admin/publisher"))
         .andExpect(status().isOk())
@@ -88,7 +89,7 @@ class PublisherApiTests {
     mockMvc
         .perform(get("/api/publisher"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.address").isEmpty())
+        .andExpect(jsonPath("$.address").value(nullValue()))
         .andExpect(jsonPath("$.phone").value("+33 1 99 00 00 00"));
   }
 
