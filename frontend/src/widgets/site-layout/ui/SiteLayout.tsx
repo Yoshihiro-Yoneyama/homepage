@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useLocation, useMatches } from "react-router";
 import { siteLocationOf } from "../model/siteLocation";
 import { Breadcrumb } from "./Breadcrumb";
+import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import * as styles from "./SiteLayout.css";
 
@@ -15,6 +16,7 @@ export function SiteLayout({ children }: { readonly children: ReactNode }) {
       <main key={pathname} className={styles.main}>
         {children}
       </main>
+      <SiteFooter />
     </div>
   );
 }

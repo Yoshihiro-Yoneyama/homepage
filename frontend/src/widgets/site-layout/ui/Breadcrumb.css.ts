@@ -2,6 +2,7 @@ import { style } from "@vanilla-extract/css";
 import { vars } from "@/shared/theme";
 
 export const breadcrumb = style({
+  width: "100%",
   maxWidth: vars.width.page,
   marginInline: "auto",
   padding: "12px clamp(16px, 5vw, 56px) 0",
