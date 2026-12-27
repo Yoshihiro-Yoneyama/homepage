@@ -1,5 +1,5 @@
-import type { Publisher } from "@/entities/publisher";
-import { type LegalLink, type LegalSection, type LegalVersion, mailHrefOf } from "@/widgets/legal-document";
+import { mailHrefOf, type Publisher } from "@/entities/publisher";
+import type { LegalLink, LegalSection, LegalVersion } from "@/widgets/legal-document";
 
 const CLOUDFLARE_POLICY_URL = "https://www.cloudflare.com/privacypolicy/";
 const GOOGLE_POLICY_URL = "https://policies.google.com/privacy";

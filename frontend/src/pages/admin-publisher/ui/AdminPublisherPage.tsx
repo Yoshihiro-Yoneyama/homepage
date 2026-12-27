@@ -106,7 +106,7 @@ function PublisherEditor({
       />
       <TextField
         label="メールアドレス"
-        hint="連絡と、個人情報についての求めを受け取るアドレス"
+        hint="お仕事のご相談と、個人情報についての求めを受け取るアドレス。Contact のページにも出ます"
         type="email"
         autoComplete="off"
         error={errorOf("email")}

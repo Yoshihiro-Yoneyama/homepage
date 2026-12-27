@@ -1,5 +1,5 @@
-import type { Publisher } from "@/entities/publisher";
-import { type LegalSection, type LegalVersion, mailHrefOf } from "@/widgets/legal-document";
+import { mailHrefOf, type Publisher } from "@/entities/publisher";
+import type { LegalSection, LegalVersion } from "@/widgets/legal-document";
 
 export function legalNoticeOf(publisher: Publisher | null): readonly LegalVersion[] {
   return [

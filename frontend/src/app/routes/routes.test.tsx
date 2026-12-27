@@ -131,55 +131,19 @@ test("自己紹介がまだなければ、エラーにせずにそう表示す�
   expect(await screen.findByText("自己紹介はまだありません")).toBeVisible();
 });
 
-test("郵便受けには、自己紹介のリンクのうち https のものだけを、別のタブで開く連絡先として並べる", async () => {
+function serveProfile() {
   apiServer.use(
     http.get("*/api/profile", () =>
       HttpResponse.json({
         name: "練習 太郎",
         bio: "",
-        links: [
-          { label: "GitHub", url: "https://github.com/example" },
-          { label: "古いサイト", url: "http://example.com" },
-          { label: "LinkedIn", url: "https://www.linkedin.com/in/example" },
-        ],
+        links: [{ label: "登壇資料", url: "https://slides.example.com/talk" }],
         career: [],
         updatedAt: "2026-12-01T00:00:00Z",
       } satisfies components["schemas"]["ProfileResponse"]),
     ),
   );
-
-  renderSite("/contact");
-
-  expect(await screen.findByText("お仕事のご相談は、下の連絡先からどうぞ。")).toBeVisible();
-  const links = within(screen.getByRole("list", { name: "連絡先" })).getAllByRole("link");
-  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-    ["GitHub ↗", "https://github.com/example"],
-    ["LinkedIn ↗", "https://www.linkedin.com/in/example"],
-  ]);
-  for (const link of links) {
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener noreferrer");
-  }
-  expect(screen.queryByRole("link", { name: /古いサイト/ })).not.toBeInTheDocument();
-  expect(screen.queryByText("連絡先はまだありません")).not.toBeInTheDocument();
-});
-
-test("自己紹介がまだなければ、郵便受けは連絡先がまだないと表示する", async () => {
-  apiServer.use(
-    http.get("*/api/profile", () =>
-      HttpResponse.json(
-        { title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" } satisfies components["schemas"]["Problem"],
-        { status: 404 },
-      ),
-    ),
-  );
-
-  renderSite("/contact");
-
-  expect(await screen.findByText("連絡先はまだありません")).toBeVisible();
-  expect(screen.getByRole("heading", { level: 1, name: "郵便受け — Contact" })).toBeVisible();
-  expect(screen.queryByRole("list", { name: "連絡先" })).not.toBeInTheDocument();
-});
+}
 
 function servePublisher() {
   apiServer.use(
@@ -207,6 +171,74 @@ function servePublisherNotFound() {
     ),
   );
 }
+
+function servePublisherError() {
+  apiServer.use(
+    http.get("*/api/publisher", () =>
+      HttpResponse.json(
+        {
+          title: "Internal Server Error",
+          status: 500,
+          code: "INTERNAL_ERROR",
+        } satisfies components["schemas"]["Problem"],
+        { status: 500 },
+      ),
+    ),
+  );
+}
+
+function linksInMain() {
+  return within(screen.getByRole("main"))
+    .getAllByRole("link")
+    .map((link) => [link.textContent, link.getAttribute("href")]);
+}
+
+test("郵便受けは、運営者情報のメールを連絡先にし、自己紹介のリンクは出さない", async () => {
+  serveProfile();
+  servePublisher();
+
+  renderSite("/contact");
+
+  expect(await screen.findByText("お仕事のご相談は、メールでお送りください。")).toBeVisible();
+  expect(linksInMain()).toEqual([
+    [expect.stringContaining("1F PLAN"), "/"],
+    ["contact@example.com", "mailto:contact@example.com"],
+    ["運営者情報", "/legal"],
+  ]);
+});
+
+test("玄関は、自己紹介のリンクを出し、運営者情報のメールは出さない", async () => {
+  serveProfile();
+  servePublisher();
+
+  renderSite("/profile");
+
+  expect(await screen.findByRole("link", { name: "登壇資料" })).toBeVisible();
+  expect(linksInMain()).toEqual([
+    [expect.stringContaining("1F PLAN"), "/"],
+    ["登壇資料", "https://slides.example.com/talk"],
+  ]);
+  expect(screen.queryByText(/contact@example\.com/)).not.toBeInTheDocument();
+});
+
+test("運営者情報がまだなければ、郵便受けは連絡先が準備中だと表示する", async () => {
+  servePublisherNotFound();
+
+  renderSite("/contact");
+
+  expect(await screen.findByText("連絡先は準備中です")).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1, name: "郵便受け — Contact" })).toBeVisible();
+  expect(screen.queryByText("お仕事のご相談は、メールでお送りください。")).not.toBeInTheDocument();
+});
+
+test("運営者情報を読み込めなければ、郵便受けは準備中とは言わずに知らせる", async () => {
+  servePublisherError();
+
+  renderSite("/contact");
+
+  expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("ページを表示できませんでした");
+  expect(screen.queryByText("連絡先は準備中です")).not.toBeInTheDocument();
+});
 
 function versionIn(lang: string) {
   const version = screen.getAllByRole("article").find((article) => article.lang === lang);
@@ -256,18 +288,7 @@ test("プライバシーは、運営者情報がまだなくても、扱う情�
 });
 
 test("プライバシーは、運営者情報を読み込めなくても、扱う情報と権利を表示する", async () => {
-  apiServer.use(
-    http.get("*/api/publisher", () =>
-      HttpResponse.json(
-        {
-          title: "Internal Server Error",
-          status: 500,
-          code: "INTERNAL_ERROR",
-        } satisfies components["schemas"]["Problem"],
-        { status: 500 },
-      ),
-    ),
-  );
+  servePublisherError();
 
   renderSite("/privacy");
 
@@ -306,6 +327,7 @@ test.each([
   ["/", "Home"],
 ])("%s では、ナビの %s を今いる場所として示す", async (url, tab) => {
   serveFirstPost();
+  servePublisherNotFound();
   apiServer.use(
     http.get("*/api/posts", () =>
       HttpResponse.json({ posts: [], nextCursor: null } satisfies components["schemas"]["PublishedPostListResponse"]),
@@ -356,14 +378,7 @@ test.each([
   ["/work", "アトリエ — 実績", "アトリエ — Works"],
   ["/contact", "郵便受け — Contact", "郵便受け — Contact"],
 ])("%s では、パンくずに 1F PLAN と部屋の名前を並べる", async (url, heading, room) => {
-  apiServer.use(
-    http.get("*/api/profile", () =>
-      HttpResponse.json(
-        { title: "Not Found", status: 404, code: "PROFILE_NOT_FOUND" } satisfies components["schemas"]["Problem"],
-        { status: 404 },
-      ),
-    ),
-  );
+  servePublisherNotFound();
 
   renderSite(url);
 
