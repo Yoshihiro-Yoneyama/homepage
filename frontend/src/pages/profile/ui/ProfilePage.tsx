@@ -1,6 +1,7 @@
-import { httpsLinksOf, type Profile } from "@/entities/profile";
+import type { Profile } from "@/entities/profile";
 import { Markdown } from "@/shared/ui";
 import { roomHeading, Sheet } from "@/widgets/site-layout";
+import { httpsLinksOf } from "../model/links";
 import { techStack } from "../model/techStack";
 import * as styles from "./ProfilePage.css";
 

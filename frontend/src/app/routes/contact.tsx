@@ -1,6 +1,5 @@
-import { profileQuery } from "@/entities/profile";
+import { loadPublisher } from "@/entities/publisher";
 import { ContactPage } from "@/pages/contact";
-import { hasProblemCode, queryClient } from "@/shared/api";
 import { SITE_NAME } from "@/shared/config";
 import type { SiteHandle } from "@/widgets/site-layout";
 import type { Route } from "./+types/contact";
@@ -8,14 +7,7 @@ import type { Route } from "./+types/contact";
 export const handle = { section: "contact" } satisfies SiteHandle;
 
 export async function clientLoader() {
-  try {
-    return await queryClient.ensureQueryData(profileQuery());
-  } catch (error) {
-    if (hasProblemCode(error, "PROFILE_NOT_FOUND")) {
-      return null;
-    }
-    throw error;
-  }
+  return await loadPublisher();
 }
 
 export function meta(_: Route.MetaArgs) {
@@ -23,5 +15,5 @@ export function meta(_: Route.MetaArgs) {
 }
 
 export default function Contact({ loaderData }: Route.ComponentProps) {
-  return <ContactPage profile={loaderData} />;
+  return <ContactPage publisher={loaderData} />;
 }

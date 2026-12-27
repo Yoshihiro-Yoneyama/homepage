@@ -12,24 +12,22 @@ export const column = style({
   color: noteColor,
 });
 
-export const lead = style({ margin: 0 });
-
-export const links = style({
-  display: "flex",
-  flexWrap: "wrap",
-  gap: "0 24px",
-  margin: 0,
-  padding: 0,
-  listStyle: "none",
-});
+export const paragraph = style({ margin: 0 });
 
 export const link = style({
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "0.5em",
-  minHeight: "44px",
   color: vars.color.accent,
   textUnderlineOffset: "4px",
 });
+
+export const mail = style([
+  link,
+  {
+    display: "inline-flex",
+    alignItems: "center",
+    minHeight: "44px",
+    fontSize: "1.0625rem",
+    overflowWrap: "anywhere",
+  },
+]);
 
 export const status = style({ margin: 0, color: vars.color.muted });

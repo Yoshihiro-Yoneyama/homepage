@@ -1,25 +1,30 @@
-import { httpsLinksOf, type Profile } from "@/entities/profile";
+import { Link } from "react-router";
+import { mailHrefOf, type Publisher } from "@/entities/publisher";
 import { roomHeading, Sheet } from "@/widgets/site-layout";
 import * as styles from "./ContactPage.css";
 
-export function ContactPage({ profile }: { readonly profile: Profile | null }) {
-  const links = httpsLinksOf(profile);
+export function ContactPage({ publisher }: { readonly publisher: Publisher | null }) {
   return (
     <Sheet label="SHEET A-104 — POST / お問い合わせ" back="home" title={roomHeading("contact", "Contact")}>
       <div className={styles.column}>
-        <p className={styles.lead}>お仕事のご相談は、下の連絡先からどうぞ。</p>
-        {links.length === 0 ? (
-          <p className={styles.status}>連絡先はまだありません</p>
+        {publisher === null ? (
+          <p className={styles.status}>連絡先は準備中です</p>
         ) : (
-          <ul className={styles.links} aria-label="連絡先">
-            {links.map((link) => (
-              <li key={link.url}>
-                <a className={styles.link} href={link.url} target="_blank" rel="noopener noreferrer">
-                  {link.label} <span aria-hidden="true">↗</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className={styles.paragraph}>お仕事のご相談は、メールでお送りください。</p>
+            <p className={styles.paragraph}>
+              <a className={styles.mail} href={mailHrefOf(publisher.email)}>
+                {publisher.email}
+              </a>
+            </p>
+            <p className={styles.paragraph}>
+              電話番号は、
+              <Link className={styles.link} to="/legal">
+                運営者情報
+              </Link>
+              にあります。
+            </p>
+          </>
         )}
       </div>
     </Sheet>

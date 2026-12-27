@@ -14,7 +14,3 @@ export type LegalVersion = {
   readonly name: string;
   readonly sections: readonly LegalSection[];
 };
-
-export function mailHrefOf(email: string): string {
-  return `mailto:${email}`;
-}
