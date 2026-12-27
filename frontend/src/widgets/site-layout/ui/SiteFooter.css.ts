@@ -6,11 +6,19 @@ export const footer = style({ borderTop: `1px solid ${vars.color.line}` });
 export const inner = style({
   display: "flex",
   flexWrap: "wrap",
+  alignItems: "center",
+  justifyContent: "space-between",
   gap: "0 28px",
   maxWidth: vars.width.page,
   marginInline: "auto",
   padding: "8px clamp(16px, 5vw, 56px)",
   fontSize: "0.8125rem",
+});
+
+export const nav = style({
+  display: "flex",
+  flexWrap: "wrap",
+  columnGap: "28px",
 });
 
 export const link = style({
@@ -22,4 +30,10 @@ export const link = style({
   textDecoration: "none",
   ":hover": { textDecoration: "underline", textUnderlineOffset: "4px" },
   selectors: { '&[aria-current="page"]': { color: vars.color.text } },
+});
+
+export const copyright = style({
+  margin: 0,
+  paddingBlock: "12px",
+  color: vars.color.muted,
 });
