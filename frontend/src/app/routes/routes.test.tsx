@@ -284,6 +284,13 @@ test("どのページのフッターからも、運営者情報とプライバ�
   expect(links.map((link) => link.getAttribute("href"))).toEqual(["/legal", "/privacy"]);
 });
 
+test("どのページのフッターにも、公開を始めた年と名前で著作権を示す", async () => {
+  renderSite("/no/such/page");
+
+  await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" });
+  expect(screen.getByRole("contentinfo")).toHaveTextContent("© 2026 Yoshihiro Yoneyama");
+});
+
 test("どの画面にも当たらない URL はページが見つからないと表示する", async () => {
   renderSite("/no/such/page");
 
