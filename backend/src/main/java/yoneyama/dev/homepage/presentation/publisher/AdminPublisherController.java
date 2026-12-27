@@ -49,7 +49,7 @@ public class AdminPublisherController {
         new SavePublisherInput(
             EntityTags.requireVersionOrAbsence(ifMatch, ifNoneMatch),
             requireNonNull(request.name()),
-            requireNonNull(request.address()),
+            Optional.ofNullable(request.address()),
             requireNonNull(request.phone()),
             requireNonNull(request.email()),
             requireNonNull(request.siren()),

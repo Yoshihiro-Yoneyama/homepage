@@ -119,7 +119,7 @@ class PublisherValuesTest {
   private static PublisherDetails details(Optional<VatNumber> vatNumber) {
     return new PublisherDetails(
         new LegalName("練習 太郎"),
-        new PostalAddress("練習用の住所"),
+        Optional.of(new PostalAddress("練習用の住所")),
         new PhoneNumber("+33 1 99 00 00 00"),
         new EmailAddress("contact@example.com"),
         SIREN,

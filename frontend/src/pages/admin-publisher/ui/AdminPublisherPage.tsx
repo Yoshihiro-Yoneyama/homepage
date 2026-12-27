@@ -90,7 +90,7 @@ function PublisherEditor({
       />
       <TextAreaField
         label="住所"
-        hint="事業の所在地として届け出ている住所"
+        hint="事業の所在地として届け出ている住所。空でも保存でき、その場合は公開ページに出しません"
         rows={3}
         autoComplete="off"
         error={errorOf("address")}

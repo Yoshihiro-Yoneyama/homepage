@@ -31,11 +31,14 @@ test("TVA 番号の終わりの 9 桁が SIREN と違えば知らせる", () => 
   ]);
 });
 
-test("空白だけの氏名と住所は受け付けない", () => {
-  expect(messagesOf({ ...valid, name: "  ", address: "\n" })).toEqual([
-    ["name", "氏名を入力してください"],
-    ["address", "住所を入力してください"],
-  ]);
+test("空白だけの氏名は受け付けない", () => {
+  expect(messagesOf({ ...valid, name: "  " })).toEqual([["name", "氏名を入力してください"]]);
+});
+
+test("住所は空でも保存でき、入れるなら 300 文字までにする", () => {
+  expect(messagesOf({ ...valid, address: "" })).toEqual([]);
+  expect(messagesOf({ ...valid, address: "あ".repeat(300) })).toEqual([]);
+  expect(messagesOf({ ...valid, address: "あ".repeat(301) })).toEqual([["address", "住所は 300 文字までにします"]]);
 });
 
 test.each([
@@ -63,6 +66,12 @@ test("SIREN は、9 桁で検査用の数字が合うものだけを受け付け
   expect(isSiren("123 456 782")).toBe(true);
   expect(isSiren("123456789")).toBe(false);
   expect(isSiren("12345678200010")).toBe(false);
+});
+
+test("空か空白だけの住所は null で送る", () => {
+  expect(toSavePublisherRequest({ ...valid, address: "" }).address).toBeNull();
+  expect(toSavePublisherRequest({ ...valid, address: " \n" }).address).toBeNull();
+  expect(toSavePublisherRequest(valid).address).toBe("練習用の住所");
 });
 
 test("空の TVA 番号は null で送る", () => {

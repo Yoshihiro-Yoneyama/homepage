@@ -24,7 +24,7 @@ backend の API と、失敗したときの応答、認証の流れです。起�
 | PUT | `/api/admin/profile` | 必要 | プロフィールの登録と更新。初めては `If-None-Match: *`、更新は `If-Match` が必要。本文は `{ name, bio, links, career }` | 200 |
 | GET | `/api/publisher` | 不要 | 運営者情報。まだ登録していなければ 404 | 200 |
 | GET | `/api/admin/publisher` | 必要 | 編集画面用の運営者情報。`{ version, publisher }`。バージョンを `ETag` でも返す | 200 |
-| PUT | `/api/admin/publisher` | 必要 | 運営者情報の登録と更新。初めては `If-None-Match: *`、更新は `If-Match` が必要。本文は `{ name, address, phone, email, siren, vatNumber }`。TVA 番号がなければ `vatNumber` は `null` | 200 |
+| PUT | `/api/admin/publisher` | 必要 | 運営者情報の登録と更新。初めては `If-None-Match: *`、更新は `If-Match` が必要。本文は `{ name, address, phone, email, siren, vatNumber }`。住所か TVA 番号がなければ、`address` か `vatNumber` を `null` にする | 200 |
 | POST | `/api/admin/images` | 必要 | 画像を保存する。`multipart/form-data` の `file` に JPEG か PNG を 10MB まで。`{ url, width, height }` と、`Location` で公開する URL（`/images/{hash}.{jpg|png}`）を返す | 201 |
 
 - API のパスは `/api` で始めます。管理用の API は `/api/admin` の下に置き、まとめて認証で守ります

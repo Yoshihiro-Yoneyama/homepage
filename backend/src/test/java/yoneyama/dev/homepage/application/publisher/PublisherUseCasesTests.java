@@ -38,7 +38,7 @@ class PublisherUseCasesTests {
     FindPublisherOutput publisher = findPublisher.execute();
     assertThat(publisher.version()).isEqualTo(1);
     assertThat(publisher.name()).isEqualTo("練習 太郎");
-    assertThat(publisher.address()).isEqualTo("練習用の住所\n2 行目");
+    assertThat(publisher.address()).hasValue("練習用の住所\n2 行目");
     assertThat(publisher.phone()).isEqualTo("+33 1 99 00 00 00");
     assertThat(publisher.email()).isEqualTo("contact@example.com");
     assertThat(publisher.siren()).isEqualTo("123456782");
@@ -56,6 +56,18 @@ class PublisherUseCasesTests {
   }
 
   @Test
+  void 住所がなくても登録でき後から入れられる() {
+    savePublisher.execute(input(0, "練習 太郎", Optional.empty(), Optional.empty()));
+    assertThat(findPublisher.execute().address()).isEmpty();
+
+    savePublisher.execute(input(1, "練習 太郎", Optional.of("練習用の住所"), Optional.empty()));
+    assertThat(findPublisher.execute().address()).hasValue("練習用の住所");
+
+    savePublisher.execute(input(2, "練習 太郎", Optional.empty(), Optional.empty()));
+    assertThat(findPublisher.execute().address()).isEmpty();
+  }
+
+  @Test
   void 画面が表示したあとに変わっていれば保存しない() {
     assertThatThrownBy(() -> savePublisher.execute(input(1, "練習 太郎", Optional.empty())))
         .isInstanceOf(VersionConflictException.class);
@@ -68,10 +80,15 @@ class PublisherUseCasesTests {
 
   private static SavePublisherInput input(
       int expectedVersion, String name, Optional<String> vatNumber) {
+    return input(expectedVersion, name, Optional.of("練習用の住所\n2 行目"), vatNumber);
+  }
+
+  private static SavePublisherInput input(
+      int expectedVersion, String name, Optional<String> address, Optional<String> vatNumber) {
     return new SavePublisherInput(
         expectedVersion,
         name,
-        "練習用の住所\n2 行目",
+        address,
         "+33 1 99 00 00 00",
         "contact@example.com",
         "123 456 782",

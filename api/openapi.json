@@ -1355,7 +1355,7 @@
         "type" : "object",
         "properties" : {
           "address" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "email" : {
             "type" : "string"
@@ -1427,7 +1427,7 @@
         "type" : "object",
         "properties" : {
           "address" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "email" : {
             "type" : "string"

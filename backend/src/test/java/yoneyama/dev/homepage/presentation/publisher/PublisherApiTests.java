@@ -1,5 +1,6 @@
 package yoneyama.dev.homepage.presentation.publisher;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -68,13 +69,28 @@ class PublisherApiTests {
         .andExpect(jsonPath("$.phone").value("+33 1 99 00 00 00"))
         .andExpect(jsonPath("$.email").value("contact@example.com"))
         .andExpect(jsonPath("$.siren").value("123456782"))
-        .andExpect(jsonPath("$.vatNumber").isEmpty())
+        .andExpect(jsonPath("$.vatNumber").value(nullValue()))
         .andExpect(jsonPath("$.version").doesNotExist());
     perform(get("/api/admin/publisher"))
         .andExpect(status().isOk())
         .andExpect(header().string(HttpHeaders.ETAG, "\"1\""))
         .andExpect(jsonPath("$.version").value(1))
         .andExpect(jsonPath("$.publisher.name").value("練習 太郎"));
+  }
+
+  @Test
+  void 住所をnullで保存すると公開用の運営者情報の住所もnullになる() throws Exception {
+    perform(
+            put("/api/admin/publisher")
+                .header(HttpHeaders.IF_NONE_MATCH, "*")
+                .content(publisherJson(VALID_SIREN).replace("\"練習用の住所\"", "null")))
+        .andExpect(status().isOk());
+
+    mockMvc
+        .perform(get("/api/publisher"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.address").value(nullValue()))
+        .andExpect(jsonPath("$.phone").value("+33 1 99 00 00 00"));
   }
 
   @Test
@@ -91,9 +107,9 @@ class PublisherApiTests {
     perform(
             put("/api/admin/publisher")
                 .header(HttpHeaders.IF_NONE_MATCH, "*")
-                .content("{\"name\":\"\",\"phone\":\"\",\"email\":\"\",\"siren\":\"\"}"))
+                .content("{\"phone\":\"\",\"email\":\"\",\"siren\":\"\"}"))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.errors[0].field").value("address"))
+        .andExpect(jsonPath("$.errors[0].field").value("name"))
         .andExpect(jsonPath("$.errors[0].code").value("REQUIRED"));
   }
 

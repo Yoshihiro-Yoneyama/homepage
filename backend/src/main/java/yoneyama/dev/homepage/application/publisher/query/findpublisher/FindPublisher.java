@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import yoneyama.dev.homepage.application.publisher.PublisherNotFoundException;
+import yoneyama.dev.homepage.domain.publisher.PostalAddress;
 import yoneyama.dev.homepage.domain.publisher.Publisher;
 import yoneyama.dev.homepage.domain.publisher.PublisherDetails;
 import yoneyama.dev.homepage.domain.publisher.PublisherRepository;
@@ -28,7 +29,7 @@ public class FindPublisher {
     return new FindPublisherOutput(
         publisher.version(),
         details.name().value(),
-        details.address().value(),
+        details.address().map(PostalAddress::value),
         details.phone().value(),
         details.email().value(),
         details.siren().value(),
