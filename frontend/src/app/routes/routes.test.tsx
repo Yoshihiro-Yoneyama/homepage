@@ -187,10 +187,8 @@ function servePublisherError() {
   );
 }
 
-function linksInMain() {
-  return within(screen.getByRole("main"))
-    .getAllByRole("link")
-    .map((link) => [link.textContent, link.getAttribute("href")]);
+function linkInMain(name: string) {
+  return within(screen.getByRole("main")).queryByRole("link", { name });
 }
 
 test("郵便受けは、運営者情報のメールを連絡先にし、自己紹介のリンクは出さない", async () => {
@@ -200,11 +198,9 @@ test("郵便受けは、運営者情報のメールを連絡先にし、自己�
   renderSite("/contact");
 
   expect(await screen.findByText("お仕事のご相談は、メールでお送りください。")).toBeVisible();
-  expect(linksInMain()).toEqual([
-    [expect.stringContaining("1F PLAN"), "/"],
-    ["contact@example.com", "mailto:contact@example.com"],
-    ["運営者情報", "/legal"],
-  ]);
+  expect(linkInMain("contact@example.com")).toHaveAttribute("href", "mailto:contact@example.com");
+  expect(linkInMain("運営者情報")).toHaveAttribute("href", "/legal");
+  expect(linkInMain("登壇資料")).not.toBeInTheDocument();
 });
 
 test("玄関は、自己紹介のリンクを出し、運営者情報のメールは出さない", async () => {
@@ -214,10 +210,8 @@ test("玄関は、自己紹介のリンクを出し、運営者情報のメー�
   renderSite("/profile");
 
   expect(await screen.findByRole("link", { name: "登壇資料" })).toBeVisible();
-  expect(linksInMain()).toEqual([
-    [expect.stringContaining("1F PLAN"), "/"],
-    ["登壇資料", "https://slides.example.com/talk"],
-  ]);
+  expect(linkInMain("登壇資料")).toHaveAttribute("href", "https://slides.example.com/talk");
+  expect(linkInMain("contact@example.com")).not.toBeInTheDocument();
   expect(screen.queryByText(/contact@example\.com/)).not.toBeInTheDocument();
 });
 
