@@ -26,7 +26,7 @@ function french(publisher: Publisher | null): readonly LegalSection[] {
       facts: [
         { label: "Nom", value: `${publisher.name} EI` },
         { label: "Statut", value: "Entrepreneur individuel (EI)" },
-        { label: "Adresse", value: publisher.address },
+        ...(publisher.address === null ? [] : [{ label: "Adresse", value: publisher.address }]),
         { label: "Téléphone", value: publisher.phone, href: phoneHrefOf(publisher.phone) },
         { label: "E-mail", value: publisher.email, href: mailHrefOf(publisher.email) },
         { label: "SIREN", value: groupedSirenOf(publisher.siren) },
@@ -39,7 +39,7 @@ function french(publisher: Publisher | null): readonly LegalSection[] {
     {
       heading: "Hébergement",
       paragraphs: [
-        "Le site est hébergé par son éditeur, sur son propre serveur. L’adresse et le numéro de téléphone de l’hébergeur sont ceux indiqués ci-dessus.",
+        "Le site est hébergé par son éditeur, sur son propre serveur. Les coordonnées de l’hébergeur sont celles indiquées ci-dessus.",
         "Les échanges entre les lecteurs et ce serveur passent par le réseau de Cloudflare, Inc. (101 Townsend Street, San Francisco, CA 94107, États-Unis).",
       ],
     },
@@ -61,7 +61,7 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
       facts: [
         { label: "氏名", value: `${publisher.name} EI` },
         { label: "事業の形", value: "個人事業主（EI）" },
-        { label: "住所", value: publisher.address },
+        ...(publisher.address === null ? [] : [{ label: "住所", value: publisher.address }]),
         { label: "電話番号", value: publisher.phone, href: phoneHrefOf(publisher.phone) },
         { label: "メールアドレス", value: publisher.email, href: mailHrefOf(publisher.email) },
         { label: "SIREN", value: groupedSirenOf(publisher.siren) },
@@ -74,7 +74,7 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
     {
       heading: "ホスティング（サーバーの運営）",
       paragraphs: [
-        "このサイトは、運営者が自分のサーバーで動かしています。ホスティングの住所と電話番号は、上の運営者のものと同じです。",
+        "このサイトは、運営者が自分のサーバーで動かしています。ホスティングの連絡先は、上の運営者のものと同じです。",
         "読者とサーバーの通信は、Cloudflare, Inc.（101 Townsend Street, San Francisco, CA 94107, アメリカ）のネットワークを通ります。",
       ],
     },

@@ -41,7 +41,7 @@ const notFound = http.get("*/api/admin/publisher", () =>
   HttpResponse.json({ title: "Not Found", status: 404, code: "PUBLISHER_NOT_FOUND" }, { status: 404 }),
 );
 
-test("初めて保存するときは If-None-Match: * を付け、空の TVA 番号は null で送る", async () => {
+test("初めて保存するときは If-None-Match: * を付け、空の住所と TVA 番号は null で送る", async () => {
   let ifNoneMatch: string | null = null;
   let received: unknown;
   apiServer.use(
@@ -56,7 +56,6 @@ test("初めて保存するときは If-None-Match: * を付け、空の TVA 番
   renderPublisher();
   expect(await screen.findByText("運営者情報はまだありません。")).toBeVisible();
   await userEvent.type(screen.getByLabelText("氏名"), "練習 花子");
-  await userEvent.type(screen.getByLabelText("住所"), "練習用の住所");
   await userEvent.type(screen.getByLabelText("電話番号"), "+33 1 99 00 00 00");
   await userEvent.type(screen.getByLabelText("メールアドレス"), "contact@example.com");
   await userEvent.type(screen.getByLabelText("SIREN"), "123 456 782");
@@ -66,7 +65,7 @@ test("初めて保存するときは If-None-Match: * を付け、空の TVA 番
   expect(ifNoneMatch).toBe("*");
   expect(received).toEqual({
     name: "練習 花子",
-    address: "練習用の住所",
+    address: null,
     phone: "+33 1 99 00 00 00",
     email: "contact@example.com",
     siren: "123 456 782",

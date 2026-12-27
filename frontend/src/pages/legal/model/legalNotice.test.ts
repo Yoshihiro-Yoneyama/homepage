@@ -38,11 +38,21 @@ test("どの言語でも、同じ順に同じ項目を載せる", () => {
   }
 });
 
-test("TVA 番号がなければ、その行を出さない", () => {
-  const withNumber = valuesOf(publisher).map((values) => values.length);
-  const withoutNumber = valuesOf({ ...publisher, vatNumber: null }).map((values) => values.length);
+test.each([
+  ["住所", { address: null }],
+  ["TVA 番号", { vatNumber: null }],
+])("%sがなければ、その行を出さない", (_, missing) => {
+  const complete = valuesOf(publisher).map((values) => values.length);
+  const incomplete = valuesOf({ ...publisher, ...missing }).map((values) => values.length);
 
-  expect(withoutNumber).toEqual(withNumber.map((count) => count - 1));
+  expect(incomplete).toEqual(complete.map((count) => count - 1));
+});
+
+test("住所がなければ、文面のどこにも住所のことを書かない", () => {
+  const [french, japanese] = legalNoticeOf({ ...publisher, address: null });
+
+  expect(JSON.stringify(french)).not.toMatch(/adresse/i);
+  expect(JSON.stringify(japanese)).not.toContain("住所");
 });
 
 test("SIREN は 3 桁ずつに区切り、電話番号のリンクからは空白を除く", () => {

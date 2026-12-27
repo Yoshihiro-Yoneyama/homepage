@@ -40,18 +40,28 @@ function vatNumberOf(value: string): string {
   return withoutSpaces(value).toUpperCase();
 }
 
-function text(max: number, label: string) {
+function optionalText(max: number, label: string) {
   return v.pipe(
     v.string(),
     v.check((value) => codePointLength(value.trim()) <= max, `${label}は ${max} 文字までにします`),
+  );
+}
+
+function requiredText(max: number, label: string) {
+  return v.pipe(
+    optionalText(max, label),
     v.check((value) => value.trim() !== "", `${label}を入力してください`),
   );
 }
 
+function nullIfBlank(value: string): string | null {
+  return value.trim() === "" ? null : value;
+}
+
 export const publisherFormSchema = v.pipe(
   v.object({
-    name: text(100, "氏名"),
-    address: text(300, "住所"),
+    name: requiredText(100, "氏名"),
+    address: optionalText(300, "住所"),
     phone: v.pipe(
       v.string(),
       v.check(isInternationalPhone, "+33 のように国番号から、8〜15 桁の数字で入力してください"),
@@ -102,7 +112,7 @@ export type PublisherField = (typeof PUBLISHER_FIELDS)[number];
 export function toPublisherFormValues(publisher: Publisher): PublisherFormValues {
   return {
     name: publisher.name,
-    address: publisher.address,
+    address: publisher.address ?? "",
     phone: publisher.phone,
     email: publisher.email,
     siren: publisher.siren,
@@ -111,5 +121,5 @@ export function toPublisherFormValues(publisher: Publisher): PublisherFormValues
 }
 
 export function toSavePublisherRequest(values: PublisherFormValues): SavePublisherRequest {
-  return { ...values, vatNumber: values.vatNumber.trim() === "" ? null : values.vatNumber };
+  return { ...values, address: nullIfBlank(values.address), vatNumber: nullIfBlank(values.vatNumber) };
 }
