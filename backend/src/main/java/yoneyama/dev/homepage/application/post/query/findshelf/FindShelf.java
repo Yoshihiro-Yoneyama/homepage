@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import yoneyama.dev.homepage.application.post.query.Book;
 import yoneyama.dev.homepage.application.post.query.PostReadModels;
@@ -16,7 +17,7 @@ public class FindShelf {
 
   private final PostReadModels readModels;
 
-  @Transactional(readOnly = true)
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public FindShelfOutput execute(FindShelfInput input) {
     Optional<Tag> tag = input.tag().map(Tag::new);
     int shelfCount =
