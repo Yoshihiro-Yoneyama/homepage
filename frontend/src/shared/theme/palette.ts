@@ -10,4 +10,12 @@ export const palette = {
   trace: "#4c4c6c",
   grid: "#2d2e6c",
   drawing: { axis: "#4c4c8c", furniture: "#6b6ca8", wall: "#e8e9f5", roomText: "#c9cae6" },
+  book: {
+    mint: "#9ddfd3",
+    sky: "#8fb8ff",
+    coral: "#f0a3a8",
+    lilac: "#c6b4f3",
+    sand: "#e3d3a6",
+    paper: "#e8e9f5",
+  },
 } as const;

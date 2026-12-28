@@ -24,17 +24,18 @@ export function SheetFrame({ lead, label, children }: SheetFrameProps) {
 export type SheetProps = {
   readonly label: string;
   readonly back: SectionId;
+  readonly backSearch?: string;
   readonly title: ReactNode;
   readonly children: ReactNode;
 };
 
-export function Sheet({ label, back, title, children }: SheetProps) {
+export function Sheet({ label, back, backSearch = "", title, children }: SheetProps) {
   const backTo = sectionOf(back);
   return (
     <SheetFrame
       label={label}
       lead={
-        <Link className={styles.back} to={backTo.path}>
+        <Link className={styles.back} to={`${backTo.path}${backSearch}`}>
           <span aria-hidden="true">←</span>
           {backLinkLabel(backTo)}
         </Link>
