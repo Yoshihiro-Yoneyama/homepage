@@ -1,5 +1,6 @@
 import { type MouseEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import type { Shelf } from "@/entities/post";
 import { boxCentre, boxPlacement } from "@/shared/lib";
 import { motionAllowed } from "@/shared/theme";
 import { type PlanRoom, planRooms } from "../model/planRooms";
@@ -10,7 +11,7 @@ import { FloorPlanDrawing } from "./FloorPlanDrawing";
 
 type Zoom = { readonly path: string; readonly transformOrigin: string } | null;
 
-export function FloorPlan() {
+export function FloorPlan({ shelf }: { readonly shelf: Shelf | undefined }) {
   const navigate = useNavigate();
   const [zoom, setZoom] = useState<Zoom>(null);
 
@@ -36,7 +37,7 @@ export function FloorPlan() {
         className={zoom === null ? styles.plan : `${styles.plan} ${styles.zooming}`}
         style={zoom === null ? undefined : { transformOrigin: zoom.transformOrigin }}
       >
-        <FloorPlanDrawing />
+        <FloorPlanDrawing shelf={shelf} />
         {planRooms.map((room) => (
           <RoomBox key={room.section} room={room} onEnter={enter} />
         ))}

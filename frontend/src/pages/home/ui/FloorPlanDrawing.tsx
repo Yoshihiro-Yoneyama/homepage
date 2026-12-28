@@ -1,3 +1,6 @@
+import type { Shelf } from "@/entities/post";
+import type { DrawingBox } from "@/shared/lib";
+import { newestShelfFrame, planBooksOf, storageOf } from "../model/planShelf";
 import { planSize } from "../model/planSize";
 import * as styles from "./FloorPlan.css";
 
@@ -5,7 +8,11 @@ const gridX = [80, 440, 780, 1120];
 const gridY = [80, 420, 680];
 const dimensionY = 730;
 
-export function FloorPlanDrawing() {
+function rectOf({ left, top, width, height }: DrawingBox) {
+  return { x: left, y: top, width, height };
+}
+
+export function FloorPlanDrawing({ shelf }: { readonly shelf: Shelf | undefined }) {
   return (
     <svg className={styles.drawing} aria-hidden="true" viewBox={`0 0 ${planSize.width} ${planSize.height}`} fill="none">
       <g className={styles.axis}>
@@ -83,10 +90,8 @@ export function FloorPlanDrawing() {
         <circle cx="848" cy="321" r="10" />
         <rect x="724" y="399" width="160" height="14" />
         <path d="M756 399V413M788 399V413M820 399V413M852 399V413" />
-        <rect x="300" y="432" width="320" height="16" />
-        <path d="M300 440H620" />
+        <rect {...rectOf(newestShelfFrame)} />
         <path d="M500 448V472M518 448V472M500 456H518M500 464H518" />
-        <rect x="752" y="436" width="16" height="140" />
         <path d="M752 471H768M752 506H768M752 541H768" />
         <rect x="384" y="586" width="192" height="36" />
         <circle cx="430" cy="570" r="11" />
@@ -102,6 +107,7 @@ export function FloorPlanDrawing() {
         <rect x="1072" y="622" width="34" height="46" />
         <path d="M1078 640H1100" />
       </g>
+      <LibraryShelves shelf={shelf} />
       <g className={styles.drawingOnTable}>
         <rect x="660" y="298" width="96" height="46" />
         <path d="M684 298V344M684 320H756M722 298V344" />
@@ -146,5 +152,23 @@ export function FloorPlanDrawing() {
         <path d="M878 697L891 706L904 697" />
       </g>
     </svg>
+  );
+}
+
+function LibraryShelves({ shelf }: { readonly shelf: Shelf | undefined }) {
+  return (
+    <>
+      {storageOf(shelf?.count ?? 1).map(({ frame, cells }) => (
+        <g key={frame.left}>
+          <rect className={styles.furniture} {...rectOf(frame)} />
+          {cells.map((cell) => (
+            <rect key={`${cell.left}-${cell.top}`} className={styles.fullShelf} data-full-shelf {...rectOf(cell)} />
+          ))}
+        </g>
+      ))}
+      {planBooksOf(shelf?.books ?? []).map(({ slug, ink, box }) => (
+        <rect key={slug} className={styles.book[ink]} data-book={slug} {...rectOf(box)} />
+      ))}
+    </>
   );
 }

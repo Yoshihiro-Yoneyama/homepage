@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -19,7 +19,16 @@ function servePosts(response: PublishedPostList) {
   apiServer.use(http.get("*/api/posts", () => HttpResponse.json(response)));
 }
 
-beforeEach(() => servePosts({ posts: [], nextCursor: null }));
+type Shelf = components["schemas"]["ShelfResponse"];
+
+function serveShelf(shelf: Shelf) {
+  apiServer.use(http.get("*/api/shelf", () => HttpResponse.json(shelf)));
+}
+
+beforeEach(() => {
+  servePosts({ posts: [], nextCursor: null });
+  serveShelf({ number: 1, count: 1, books: [], tags: [] });
+});
 
 test("図面の帯に、肩書きと図面の番号を出す", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
@@ -140,6 +149,47 @@ test("どの部屋にも矢印のリンクを出し、説明の文は書庫だ�
     "03 書庫Blog日々思っていること→ 記事の一覧",
     "04 郵便受けContact→ お仕事のご相談",
   ]);
+});
+
+function book(slug: string): Shelf["books"][number] {
+  return { slug, title: slug, tags: ["java"], firstPublishedAt: "2026-12-10T03:00:00Z", length: 1000 };
+}
+
+function drawnBooks(region: HTMLElement) {
+  return Array.from(region.querySelectorAll("[data-book]"), (drawn) => drawn.getAttribute("data-book"));
+}
+
+test("いちばん新しい棚の本を、平面図の書庫と部屋の一覧の小さな棚に、古い順に並べる", async () => {
+  serveShelf({ number: 3, count: 3, books: [book("older"), book("newer")], tags: ["java"] });
+
+  renderRoutes([{ path: "/", Component: HomePage }], "/");
+
+  const drawing = screen.getByRole("region", { name: "平面図" });
+  await waitFor(() => expect(drawnBooks(drawing)).toEqual(["older", "newer"]));
+  expect(drawing.querySelectorAll("[data-full-shelf]")).toHaveLength(2);
+  expect(drawnBooks(screen.getByRole("navigation", { name: "部屋の一覧" }))).toEqual(["older", "newer"]);
+  expect(plan().getAllByRole("link")).toHaveLength(rooms.length);
+});
+
+test("棚を読み込めなくても、空の棚で平面図を出す", async () => {
+  apiServer.use(
+    http.get("*/api/shelf", () =>
+      HttpResponse.json(
+        {
+          title: "Too Many Requests",
+          status: 429,
+          code: "TOO_MANY_REQUESTS",
+        } satisfies components["schemas"]["Problem"],
+        { status: 429 },
+      ),
+    ),
+  );
+
+  renderRoutes([{ path: "/", Component: HomePage }], "/");
+
+  expect(await latest().findByText("まだ記事はありません")).toBeVisible();
+  expect(plan().getByRole("link", { name: /書庫/ })).toBeVisible();
+  expect(drawnBooks(screen.getByRole("region", { name: "平面図" }))).toEqual([]);
 });
 
 test("平面図と部屋の一覧を切り替えるボタンは出さない", () => {
