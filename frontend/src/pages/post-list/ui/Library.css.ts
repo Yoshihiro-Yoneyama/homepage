@@ -106,6 +106,8 @@ export const spineTitle = style({
   fontSize: "0.8125rem",
   lineHeight: "22px",
   whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
 });
 
 export const pulledBook = style({
