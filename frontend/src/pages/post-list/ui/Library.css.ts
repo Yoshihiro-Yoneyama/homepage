@@ -90,6 +90,7 @@ const coverBase = style({
   overflow: "hidden",
   color: vars.color.background,
   "@media": { [motionAllowed]: { transition: "transform 0.16s ease" } },
+  selectors: { [`${spine}:focus-visible &`]: { outline: `3px solid ${vars.color.heading}`, outlineOffset: "3px" } },
 });
 
 export const cover = styleVariants(vars.color.book, (backgroundColor) => [coverBase, { backgroundColor }]);
@@ -97,7 +98,6 @@ export const cover = styleVariants(vars.color.book, (backgroundColor) => [coverB
 export const pulled = style({
   transform: "translateY(-9px)",
   outline: `3px solid ${vars.color.text}`,
-  selectors: { [`${spine}:focus-visible &`]: { outlineColor: vars.color.heading } },
 });
 
 export const spineTitle = style({
