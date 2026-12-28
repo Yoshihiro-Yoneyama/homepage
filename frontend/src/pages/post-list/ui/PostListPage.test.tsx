@@ -70,7 +70,7 @@ test("開くといちばん新しい棚を出し、本を古い順に 8 冊ず�
 
   renderPostList();
 
-  expect(await shelfNav().findByText("棚 2 / 2")).toBeVisible();
+  expect(await screen.findByText("棚 2 / 2")).toBeVisible();
   expect(within(screen.getByRole("list", { name: "1 段目" })).getAllByRole("link")).toHaveLength(8);
   expect(within(screen.getByRole("list", { name: "2 段目" })).getAllByRole("link")).toHaveLength(2);
   expect(within(screen.getByRole("list", { name: "3 段目" })).queryAllByRole("link")).toHaveLength(0);
@@ -110,16 +110,16 @@ test("前の棚と次の棚へ移れ、端の棚ではその向きのリンク�
   serveShelves([books(1, 24), books(25, 48), books(49, 60)]);
 
   renderPostList();
-  await shelfNav().findByText("棚 3 / 3");
+  await screen.findByText("棚 3 / 3");
   expect(shelfNav().queryByRole("link", { name: "次の棚" })).not.toBeInTheDocument();
   expect(shelfNav().getByRole("link", { name: "前の棚" })).toHaveAttribute("href", "/posts?shelf=2");
 
   await userEvent.click(shelfNav().getByRole("link", { name: "前の棚" }));
-  expect(await shelfNav().findByText("棚 2 / 3")).toBeVisible();
+  expect(await screen.findByText("棚 2 / 3")).toBeVisible();
   expect(shelfNav().getByRole("link", { name: "次の棚" })).toHaveAttribute("href", "/posts");
 
   await userEvent.click(shelfNav().getByRole("link", { name: "前の棚" }));
-  expect(await shelfNav().findByText("棚 1 / 3")).toBeVisible();
+  expect(await screen.findByText("棚 1 / 3")).toBeVisible();
   expect(shelfNav().queryByRole("link", { name: "前の棚" })).not.toBeInTheDocument();
   expect(spines()[0]).toHaveAttribute("href", "/posts/post-1");
 });
@@ -155,7 +155,7 @@ test("まだない棚の URL では、いちばん新しい棚へ案内する", 
 
   expect(await screen.findByText("この棚はまだありません。")).toBeVisible();
   await userEvent.click(screen.getByRole("link", { name: "いちばん新しい棚を見る" }));
-  expect(await shelfNav().findByText("棚 1 / 1")).toBeVisible();
+  expect(await screen.findByText("棚 1 / 1")).toBeVisible();
 });
 
 test("棚の番号として読めない URL では、いちばん新しい棚を出す", async () => {
@@ -163,7 +163,7 @@ test("棚の番号として読めない URL では、いちばん新しい棚を
 
   renderPostList("/posts?shelf=first");
 
-  expect(await shelfNav().findByText("棚 2 / 2")).toBeVisible();
+  expect(await screen.findByText("棚 2 / 2")).toBeVisible();
 });
 
 const first = "1 番目に公開した記事の題名";
@@ -275,7 +275,7 @@ test("URL のタグで絞り込み、棚を移ってもタグを残す", async (
   );
 
   renderPostList("/posts?tag=java");
-  await shelfNav().findByText("棚 2 / 2");
+  await screen.findByText("棚 2 / 2");
 
   expect(new Set(requested)).toEqual(new Set(["java"]));
   const filter = within(screen.getByRole("navigation", { name: "タグで絞り込む" }));
