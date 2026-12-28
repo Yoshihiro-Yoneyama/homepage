@@ -56,6 +56,7 @@ export const shelfNumber = style({
   fontSize: "0.9375rem",
   fontWeight: 700,
   color: vars.color.heading,
+  ":focus-visible": { outline: `3px solid ${vars.color.heading}`, outlineOffset: "3px", borderRadius: "4px" },
 });
 
 export const bookcase = style({ border: board, borderBottom: 0 });

@@ -1,4 +1,4 @@
-import { type FocusEvent, type PointerEvent, type ReactNode, useState } from "react";
+import { type FocusEvent, type PointerEvent, type ReactNode, useCallback, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { type Book, bookInkOf, rememberLibrary, type Shelf, useShelf } from "@/entities/post";
 import { formatDate } from "@/shared/lib";
@@ -42,6 +42,15 @@ export function Library({ shelf, tag }: { readonly shelf: Shelf; readonly tag: s
       onBlur: () => setFocused(undefined),
     }),
   };
+  const shelfNumber = useRef<HTMLSpanElement>(null);
+  const keepFocusOnShelf = useCallback(
+    (arrow: HTMLSpanElement | null) => () => {
+      if (arrow?.parentElement === document.activeElement) {
+        shelfNumber.current?.focus();
+      }
+    },
+    [],
+  );
   const pathOf = (number: number) => `${library.path}${shelfSearchOf({ tag, number, count: shelf.count })}`;
 
   if (shelf.number > shelf.count) {
@@ -60,17 +69,21 @@ export function Library({ shelf, tag }: { readonly shelf: Shelf; readonly tag: s
         <nav className={styles.shelfNav} aria-label="棚を移る">
           {previous !== undefined && (
             <Link className={styles.previousShelf} to={pathOf(previous)} preventScrollReset>
-              <span aria-hidden="true">←</span>
+              <span ref={keepFocusOnShelf} aria-hidden="true">
+                ←
+              </span>
               前の棚
             </Link>
           )}
-          <span className={styles.shelfNumber}>
+          <span ref={shelfNumber} className={styles.shelfNumber} tabIndex={-1}>
             棚 {shelf.number} / {shelf.count}
           </span>
           {next !== undefined && (
             <Link className={styles.nextShelf} to={pathOf(next)} preventScrollReset>
               次の棚
-              <span aria-hidden="true">→</span>
+              <span ref={keepFocusOnShelf} aria-hidden="true">
+                →
+              </span>
             </Link>
           )}
         </nav>
@@ -88,7 +101,9 @@ export function Library({ shelf, tag }: { readonly shelf: Shelf; readonly tag: s
         )}
         {previous !== undefined && (
           <Link className={styles.olderShelf} to={pathOf(previous)}>
-            <span aria-hidden="true">←</span>
+            <span ref={keepFocusOnShelf} aria-hidden="true">
+              ←
+            </span>
             前の棚の本をすべて見る
           </Link>
         )}

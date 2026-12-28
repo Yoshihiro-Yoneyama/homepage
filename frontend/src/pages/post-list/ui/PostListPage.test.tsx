@@ -124,6 +124,17 @@ test("前の棚と次の棚へ移れ、端の棚ではその向きのリンク�
   expect(spines()[0]).toHaveAttribute("href", "/posts/post-1");
 });
 
+test("端の棚に着いて、押したリンクが消えても、フォーカスを棚の番号に残す", async () => {
+  serveShelves([books(1, 24), books(25, 48), books(49, 60)]);
+
+  renderPostList("/posts?shelf=2");
+  await screen.findByText("棚 2 / 3");
+  act(() => shelfNav().getByRole("link", { name: "前の棚" }).focus());
+  await userEvent.keyboard("{Enter}");
+
+  expect(await screen.findByText("棚 1 / 3")).toHaveFocus();
+});
+
 test("新しい棚の 1 段目が埋まるまでは、前の棚の新しい本を 5 冊、一覧に足す", async () => {
   serveShelves([books(1, 24), books(25, 25)]);
 
