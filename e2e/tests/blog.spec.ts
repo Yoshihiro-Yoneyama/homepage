@@ -122,8 +122,10 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
 
   await test.step("読者の一覧と記事に表示される", async () => {
     await page.goto("/posts");
-    await reloadUntil(page, () => expect(page.getByRole("link", { name: title })).toBeVisible({ timeout: 1000 }));
-    await page.getByRole("link", { name: title }).click();
+    const listed = page.getByRole("list", { name: "この棚の本" }).getByRole("link", { name: title });
+    await reloadUntil(page, () => expect(listed).toBeVisible({ timeout: 1000 }));
+    await expect(page.getByRole("region", { name: "本棚" }).getByRole("link", { name: title })).toBeVisible();
+    await listed.click();
     await expect(page).toHaveURL(`/posts/${slug}`);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "見出し" })).toBeVisible();
@@ -141,7 +143,9 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     await page.getByRole("link", { name: "#playwright" }).click();
     const filter = page.getByRole("navigation", { name: "タグで絞り込む" });
     await expect(filter.getByRole("link", { name: "#playwright" })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("link", { name: title })).toBeVisible();
+    await expect(
+      page.getByRole("list", { name: "この棚の本" }).getByRole("link", { name: title }),
+    ).toBeVisible();
   });
 
   await test.step("スマホの幅でも横にはみ出さず、ナビは 1 行に収まり、入力欄を触っても拡大されない", async () => {

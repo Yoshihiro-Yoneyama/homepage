@@ -323,6 +323,14 @@ test.each([
   serveFirstPost();
   servePublisherNotFound();
   apiServer.use(
+    http.get("*/api/shelf", () =>
+      HttpResponse.json({
+        number: 1,
+        count: 1,
+        books: [],
+        tags: [],
+      } satisfies components["schemas"]["ShelfResponse"]),
+    ),
     http.get("*/api/posts", () =>
       HttpResponse.json({ posts: [], nextCursor: null } satisfies components["schemas"]["PublishedPostListResponse"]),
     ),

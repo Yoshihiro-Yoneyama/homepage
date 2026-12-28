@@ -12,7 +12,7 @@ const library = sectionOf("library");
 
 export function LatestPosts() {
   const headingId = useId();
-  const posts = usePublishedPosts(undefined);
+  const posts = usePublishedPosts();
 
   return (
     <section className={styles.latest} aria-labelledby={headingId}>

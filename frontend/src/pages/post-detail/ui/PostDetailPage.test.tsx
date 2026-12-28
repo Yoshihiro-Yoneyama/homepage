@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
-import type { PublishedPost } from "@/entities/post";
+import { type PublishedPost, rememberLibrary } from "@/entities/post";
 import { PostDetailPage } from "./PostDetailPage";
 
 const post: PublishedPost = {
@@ -13,9 +13,9 @@ const post: PublishedPost = {
   updatedAt: "2026-12-01T09:00:00Z",
 };
 
-function renderPost(value: PublishedPost) {
+function renderPost(value: PublishedPost, state: unknown = null) {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[{ pathname: "/posts/first-post", state }]}>
       <PostDetailPage post={value} />
     </MemoryRouter>,
   );
@@ -54,4 +54,10 @@ test("記事の図面には、書庫に戻るリンクと slug の図面番号�
   expect(screen.getByRole("link", { name: "書庫に戻る" })).toHaveAttribute("href", "/posts");
   expect(screen.getByText("first-post — DETAIL")).toBeVisible();
   expect(screen.queryByRole("link", { name: /前の記事|次の記事/ })).not.toBeInTheDocument();
+});
+
+test("棚から開いた記事では、書庫に戻るリンクが元の棚とタグに戻る", () => {
+  renderPost(post, rememberLibrary("?tag=java&shelf=2"));
+
+  expect(screen.getByRole("link", { name: "書庫に戻る" })).toHaveAttribute("href", "/posts?tag=java&shelf=2");
 });
