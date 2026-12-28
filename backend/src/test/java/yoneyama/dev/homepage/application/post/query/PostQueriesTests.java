@@ -347,6 +347,34 @@ class PostQueriesTests {
   }
 
   @Test
+  void 絞らない棚は下書きと非公開の記事を本にも棚の数にもタグにも入れない() {
+    String visibleTag = uniqueTag();
+    String draftTag = uniqueTag();
+    String unpublishedTag = uniqueTag();
+    Id<Post> visible = publishedPost(visibleTag, DRAFTED_AT);
+    List<Id<Post>> drafts =
+        IntStream.range(0, Shelf.SIZE).mapToObj(index -> draftedPost(draftTag)).toList();
+    Id<Post> unpublished = publishedPost(unpublishedTag, Instant.parse("1000-01-01T00:00:00Z"));
+    append(unpublished, 2, new PostUnpublished(unpublished, DRAFTED_AT));
+    drain();
+
+    FindShelfOutput newest = findShelf.execute(newestUntaggedShelf());
+    List<String> slugs =
+        IntStream.rangeClosed(1, newest.count())
+            .mapToObj(number -> findShelf.execute(untaggedShelf(number)))
+            .flatMap(shelf -> shelf.books().stream())
+            .map(Book::slug)
+            .toList();
+
+    assertThat(newest.books()).isNotEmpty();
+    assertThat(slugs)
+        .contains(slugOf(visible))
+        .doesNotContain(slugOf(unpublished))
+        .doesNotContainAnyElementsOf(drafts.stream().map(PostQueriesTests::slugOf).toList());
+    assertThat(newest.tags()).contains(visibleTag).doesNotContain(draftTag, unpublishedTag);
+  }
+
+  @Test
   void 下書きと非公開の記事と形式が正しくないslugは見つからない() {
     Id<Post> drafted = draftedPost(uniqueTag());
     Id<Post> unpublished = publishedPost(uniqueTag(), DRAFTED_AT);
@@ -516,6 +544,14 @@ class PostQueriesTests {
 
   private static FindShelfInput shelf(int number, String tag) {
     return new FindShelfInput(Optional.of(number), Optional.of(tag));
+  }
+
+  private static FindShelfInput newestUntaggedShelf() {
+    return new FindShelfInput(Optional.empty(), Optional.empty());
+  }
+
+  private static FindShelfInput untaggedShelf(int number) {
+    return new FindShelfInput(Optional.of(number), Optional.empty());
   }
 
   private static List<String> slugsOf(ListPublishedPostsOutput... pages) {
