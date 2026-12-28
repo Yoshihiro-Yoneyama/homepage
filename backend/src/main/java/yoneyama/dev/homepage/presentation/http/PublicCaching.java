@@ -22,7 +22,8 @@ public class PublicCaching {
   FilterRegistrationBean<ShallowEtagHeaderFilter> publicReadEntityTags() {
     FilterRegistrationBean<ShallowEtagHeaderFilter> registration =
         new FilterRegistrationBean<>(new ShallowEtagHeaderFilter());
-    registration.addUrlPatterns("/api/posts", "/api/posts/*", "/api/profile", "/api/publisher");
+    registration.addUrlPatterns(
+        "/api/posts", "/api/posts/*", "/api/shelf", "/api/profile", "/api/publisher");
     return registration;
   }
 }

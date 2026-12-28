@@ -15,6 +15,16 @@ public interface PostReadModels {
 
   Optional<PublishedPost> findPublished(Slug slug);
 
+  int countPublished();
+
+  int countPublishedByTag(Tag tag);
+
+  List<Book> listBooks(Shelf shelf);
+
+  List<Book> listBooksByTag(Tag tag, Shelf shelf);
+
+  List<String> listPublishedTags();
+
   List<AdminPostSummary> listAll(PageRequest<AdminPostCursor> request);
 
   Optional<AdminPost> findById(Id<Post> id);

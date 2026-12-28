@@ -35,6 +35,9 @@ import yoneyama.dev.homepage.application.post.query.findadminpost.FindAdminPostI
 import yoneyama.dev.homepage.application.post.query.findadminpost.FindAdminPostOutput;
 import yoneyama.dev.homepage.application.post.query.findpublishedpost.FindPublishedPost;
 import yoneyama.dev.homepage.application.post.query.findpublishedpost.FindPublishedPostInput;
+import yoneyama.dev.homepage.application.post.query.findshelf.FindShelf;
+import yoneyama.dev.homepage.application.post.query.findshelf.FindShelfInput;
+import yoneyama.dev.homepage.application.post.query.findshelf.FindShelfOutput;
 import yoneyama.dev.homepage.application.post.query.listadminposts.ListAdminPosts;
 import yoneyama.dev.homepage.application.post.query.listadminposts.ListAdminPostsInput;
 import yoneyama.dev.homepage.application.post.query.listadminposts.ListAdminPostsOutput;
@@ -65,6 +68,8 @@ class PostQueriesTests {
   @Autowired ListPublishedPosts listPublishedPosts;
 
   @Autowired FindPublishedPost findPublishedPost;
+
+  @Autowired FindShelf findShelf;
 
   @Autowired ListAdminPosts listAdminPosts;
 
@@ -235,6 +240,141 @@ class PostQueriesTests {
   }
 
   @Test
+  void 番号のない棚はいちばん新しい棚で本を古い順に返す() {
+    String tag = uniqueTag();
+    List<Id<Post>> ids = publishedPosts(tag, Shelf.SIZE + 2);
+    drain();
+
+    FindShelfOutput shelf = findShelf.execute(newestShelf(tag));
+
+    assertThat(shelf.number()).isEqualTo(2);
+    assertThat(shelf.count()).isEqualTo(2);
+    assertThat(shelf.books())
+        .extracting(Book::slug)
+        .containsExactly(slugOf(ids.get(Shelf.SIZE)), slugOf(ids.get(Shelf.SIZE + 1)));
+  }
+
+  @Test
+  void 新しい記事が公開されても前の棚の本は変わらない() {
+    String tag = uniqueTag();
+    publishedPosts(tag, Shelf.SIZE);
+    drain();
+    FindShelfOutput before = findShelf.execute(shelf(1, tag));
+
+    publishedPost(tag, DRAFTED_AT.plusSeconds(1_000));
+    drain();
+    FindShelfOutput after = findShelf.execute(shelf(1, tag));
+
+    assertThat(before.count()).isEqualTo(1);
+    assertThat(after.count()).isEqualTo(2);
+    assertThat(after.books()).hasSize(Shelf.SIZE).isEqualTo(before.books());
+  }
+
+  @Test
+  void 非公開にした本は抜けて後ろの本が詰まり公開し直すと元の場所に戻る() {
+    String tag = uniqueTag();
+    List<Id<Post>> ids = publishedPosts(tag, 3);
+    Id<Post> middle = ids.get(1);
+    append(middle, 2, new PostUnpublished(middle, DRAFTED_AT.plusSeconds(100)));
+    drain();
+    assertThat(findShelf.execute(newestShelf(tag)).books())
+        .extracting(Book::slug)
+        .containsExactly(slugOf(ids.get(0)), slugOf(ids.get(2)));
+
+    append(middle, 3, new PostPublished(middle, DRAFTED_AT.plusSeconds(200)));
+    drain();
+
+    assertThat(findShelf.execute(newestShelf(tag)).books())
+        .extracting(Book::slug)
+        .containsExactlyElementsOf(ids.stream().map(PostQueriesTests::slugOf).toList());
+  }
+
+  @Test
+  void 本は題名とタグと公開日とコードポイントで数えた本文の長さを持つ() {
+    String tag = uniqueTag();
+    Slug slug = new Slug("s-" + UUID.randomUUID());
+    publishedPost(tag, DRAFTED_AT, slug, new Body("朝の🐦"));
+    drain();
+
+    assertThat(findShelf.execute(newestShelf(tag)).books())
+        .containsExactly(new Book(slug.value(), "はじめての記事", List.of(tag), DRAFTED_AT, 3));
+  }
+
+  @Test
+  void 本が1冊もなくても空の棚が1つある() {
+    FindShelfOutput shelf = findShelf.execute(newestShelf(uniqueTag()));
+
+    assertThat(shelf.number()).isEqualTo(1);
+    assertThat(shelf.count()).isEqualTo(1);
+    assertThat(shelf.books()).isEmpty();
+  }
+
+  @Test
+  void まだない棚は本を持たず棚の数で分かる() {
+    String tag = uniqueTag();
+    publishedPosts(tag, 1);
+    drain();
+
+    FindShelfOutput shelf = findShelf.execute(shelf(Integer.MAX_VALUE, tag));
+
+    assertThat(shelf.books()).isEmpty();
+    assertThat(shelf.number()).isGreaterThan(shelf.count());
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {0, -1})
+  void 一より小さい棚の番号は番号の値の違反にする(int number) {
+    assertThatThrownBy(
+            () -> findShelf.execute(new FindShelfInput(Optional.of(number), Optional.empty())))
+        .isInstanceOfSatisfying(
+            InvalidValueException.class, e -> assertThat(e.valueName()).isEqualTo("number"));
+  }
+
+  @Test
+  void タグで絞ってもタグは公開中のすべての記事から多い順に1つずつ返す() {
+    String many = uniqueTag();
+    String few = uniqueTag();
+    String hidden = uniqueTag();
+    publishedPosts(many, 2);
+    publishedPosts(few, 1);
+    draftedPost(hidden);
+    drain();
+
+    assertThat(findShelf.execute(newestShelf(few)).tags())
+        .containsSubsequence(many, few)
+        .doesNotContain(hidden)
+        .doesNotHaveDuplicates();
+  }
+
+  @Test
+  void 絞らない棚は下書きと非公開の記事を本にも棚の数にもタグにも入れない() {
+    String visibleTag = uniqueTag();
+    String draftTag = uniqueTag();
+    String unpublishedTag = uniqueTag();
+    Id<Post> visible = publishedPost(visibleTag, DRAFTED_AT);
+    List<Id<Post>> drafts =
+        IntStream.range(0, Shelf.SIZE).mapToObj(index -> draftedPost(draftTag)).toList();
+    Id<Post> unpublished = publishedPost(unpublishedTag, Instant.parse("1000-01-01T00:00:00Z"));
+    append(unpublished, 2, new PostUnpublished(unpublished, DRAFTED_AT));
+    drain();
+
+    FindShelfOutput newest = findShelf.execute(newestUntaggedShelf());
+    List<String> slugs =
+        IntStream.rangeClosed(1, newest.count())
+            .mapToObj(number -> findShelf.execute(untaggedShelf(number)))
+            .flatMap(shelf -> shelf.books().stream())
+            .map(Book::slug)
+            .toList();
+
+    assertThat(newest.books()).isNotEmpty();
+    assertThat(slugs)
+        .contains(slugOf(visible))
+        .doesNotContain(slugOf(unpublished))
+        .doesNotContainAnyElementsOf(drafts.stream().map(PostQueriesTests::slugOf).toList());
+    assertThat(newest.tags()).contains(visibleTag).doesNotContain(draftTag, unpublishedTag);
+  }
+
+  @Test
   void 下書きと非公開の記事と形式が正しくないslugは見つからない() {
     Id<Post> drafted = draftedPost(uniqueTag());
     Id<Post> unpublished = publishedPost(uniqueTag(), DRAFTED_AT);
@@ -364,18 +504,23 @@ class PostQueriesTests {
     return id;
   }
 
+  private List<Id<Post>> publishedPosts(String tag, int count) {
+    return IntStream.range(0, count)
+        .mapToObj(index -> publishedPost(tag, DRAFTED_AT.plusSeconds(index)))
+        .toList();
+  }
+
   private Id<Post> publishedPost(String tag, Instant publishedAt, Slug slug) {
+    return publishedPost(tag, publishedAt, slug, new Body("# Hello"));
+  }
+
+  private Id<Post> publishedPost(String tag, Instant publishedAt, Slug slug, Body body) {
     Id<Post> id = idGenerator.generate();
     append(
         id,
         0,
         Post.draft(
-            id,
-            slug,
-            new Title("はじめての記事"),
-            new Body("# Hello"),
-            new Tags(List.of(new Tag(tag))),
-            DRAFTED_AT));
+            id, slug, new Title("はじめての記事"), body, new Tags(List.of(new Tag(tag))), DRAFTED_AT));
     append(id, 1, new PostPublished(id, publishedAt));
     return id;
   }
@@ -391,6 +536,22 @@ class PostQueriesTests {
 
   private Optional<String> startingBefore(Instant updatedAt) {
     return Optional.of(new AdminPostCursor(updatedAt, idGenerator.generate()).encode());
+  }
+
+  private static FindShelfInput newestShelf(String tag) {
+    return new FindShelfInput(Optional.empty(), Optional.of(tag));
+  }
+
+  private static FindShelfInput shelf(int number, String tag) {
+    return new FindShelfInput(Optional.of(number), Optional.of(tag));
+  }
+
+  private static FindShelfInput newestUntaggedShelf() {
+    return new FindShelfInput(Optional.empty(), Optional.empty());
+  }
+
+  private static FindShelfInput untaggedShelf(int number) {
+    return new FindShelfInput(Optional.of(number), Optional.empty());
   }
 
   private static List<String> slugsOf(ListPublishedPostsOutput... pages) {

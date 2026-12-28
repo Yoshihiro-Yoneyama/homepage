@@ -917,6 +917,50 @@
         },
         "tags" : [ "public-publisher-controller" ]
       }
+    },
+    "/api/shelf" : {
+      "get" : {
+        "operationId" : "findShelf",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "number",
+          "required" : false,
+          "schema" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tag",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShelfResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details（RFC 9457）。種類は code で表す"
+          }
+        },
+        "tags" : [ "public-shelf-controller" ]
+      }
     }
   },
   "components" : {
@@ -1061,6 +1105,32 @@
           }
         },
         "required" : [ "publisher", "version" ]
+      },
+      "BookResponse" : {
+        "type" : "object",
+        "properties" : {
+          "firstPublishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "length" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "tags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "firstPublishedAt", "length", "slug", "tags", "title" ]
       },
       "CareerEntry" : {
         "type" : "object",
@@ -1456,6 +1526,32 @@
           }
         },
         "required" : [ "version" ]
+      },
+      "ShelfResponse" : {
+        "type" : "object",
+        "properties" : {
+          "books" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BookResponse"
+            }
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "books", "count", "number", "tags" ]
       },
       "UploadImageResponse" : {
         "type" : "object",
