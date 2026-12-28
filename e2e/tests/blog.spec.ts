@@ -45,7 +45,7 @@ async function expectNoHorizontalScroll(page: Page) {
 
 async function expectSiteNavOnOneLine(page: Page) {
   const tops = await page
-    .getByRole("navigation", { name: "サイト" })
+    .getByRole("navigation", { name: "サイト", exact: true })
     .getByRole("link")
     .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().top));
   expect(new Set(tops).size, page.url()).toBe(1);
