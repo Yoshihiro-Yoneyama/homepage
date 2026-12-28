@@ -1,4 +1,4 @@
-import { globalStyle, keyframes, style } from "@vanilla-extract/css";
+import { globalStyle, keyframes, style, styleVariants } from "@vanilla-extract/css";
 import { compactScreen, motionAllowed, vars } from "@/shared/theme";
 import { planSize } from "../model/planSize";
 import { zoomTransitionMs } from "../model/zoom";
@@ -60,6 +60,10 @@ export const tatakiDot = style({ fill: vars.color.drawing.furniture });
 export const step = style({ stroke: vars.color.muted, strokeWidth: 2 });
 
 export const furniture = style({ stroke: vars.color.drawing.furniture });
+
+export const fullShelf = style({ fill: vars.color.accent });
+
+export const book = styleVariants(vars.color.book, (fill) => ({ fill }));
 
 export const drawingOnTable = style({ stroke: vars.color.muted });
 
