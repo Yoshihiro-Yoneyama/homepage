@@ -108,13 +108,17 @@ export const spineTitle = style({
 });
 
 export const pulledBook = style({
-  minHeight: "7.5rem",
+  height: "7.5rem",
   paddingTop: "14px",
+  overflow: "hidden",
   "@media": { [hoverNone]: { display: "none" } },
 });
 
 export const caption = style({
   margin: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
   fontFamily: vars.font.code,
   fontSize: "0.8125rem",
   color: vars.color.muted,
