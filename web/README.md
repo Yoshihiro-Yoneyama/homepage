@@ -9,7 +9,7 @@
 | `/errors/429` | Traefik がログインの回数制限で 429 を返すときの本文（Problem Details、`code` は `TOO_MANY_REQUESTS`） |
 | `/images/<64 文字のハッシュ>.jpg\|png` | 画像のボリュームから配る。1 年間キャッシュしてよい（`immutable`） |
 | `/images/` のそれ以外 | 404 |
-| `/assets/` | ビルドした JS と CSS。ファイル名にハッシュが付くので、1 年間キャッシュしてよい（`immutable`） |
+| `/assets/` | ビルドした JS、CSS、サイトのアイコン。ファイル名にハッシュが付くので、1 年間キャッシュしてよい（`immutable`） |
 | `/index.html` | 毎回確認してから使う（`no-cache`）。新しいビルドを出したとき、古い画面が残らないようにするため |
 | それ以外 | 画面の URL として `index.html` を返す（SPA） |
 

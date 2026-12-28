@@ -9,6 +9,8 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import { queryClient } from "@/shared/api";
 import { SITE_NAME } from "@/shared/config";
 import type { Route } from "./+types/root";
+import appleTouchIcon from "./icons/apple-touch-icon.png";
+import favicon from "./icons/favicon.png";
 import { fallback } from "./styles/fallback.css";
 import "./styles/global.css";
 
@@ -22,7 +24,8 @@ export function Layout({ children }: { readonly children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="icon" type="image/png" sizes="96x96" href={favicon} />
+        <link rel="apple-touch-icon" href={appleTouchIcon} />
         <Meta />
         <Links />
       </head>
