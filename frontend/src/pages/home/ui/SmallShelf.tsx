@@ -1,4 +1,5 @@
-import { type Book, bookInkOf, bookThicknessOf } from "@/entities/post";
+import { type Book, bookInkOf } from "@/entities/post";
+import { smallShelfBookWidth } from "../model/planShelf";
 import * as styles from "./SmallShelf.css";
 
 export function SmallShelf({ books }: { readonly books: readonly Book[] }) {
@@ -8,7 +9,7 @@ export function SmallShelf({ books }: { readonly books: readonly Book[] }) {
         <span
           key={book.slug}
           className={styles.book[bookInkOf(book.tags)]}
-          style={{ width: `${3 + 8 * bookThicknessOf(book.length)}px` }}
+          style={{ width: `${smallShelfBookWidth(book.length)}px` }}
           data-book={book.slug}
         />
       ))}
