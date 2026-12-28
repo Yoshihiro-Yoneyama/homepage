@@ -1,3 +1,4 @@
+import { keepPreviousData } from "@tanstack/react-query";
 import { $api, type components, hasProblemCode } from "@/shared/api";
 import { knownPosition } from "../model/position";
 
@@ -29,6 +30,7 @@ export function useAdminPost(id: string) {
     { params: { path: { id }, query: { minPosition: knownPosition() } } },
     {
       staleTime: 0,
+      placeholderData: keepPreviousData,
       retry: (failureCount, error) => hasProblemCode(error, "READ_MODEL_LAGGING") && failureCount < LAGGING_RETRY_LIMIT,
       retryDelay: 1000,
     },
