@@ -114,6 +114,12 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     expect((await imageResponse.body()).length).toBeGreaterThan(MIB);
   });
 
+  await test.step("保存せずに離れても、次に開いたときに続きから書ける", async () => {
+    await page.goto("/admin/posts/new");
+    await page.getByRole("button", { name: "続きから書く" }).click();
+    await expect(page.getByLabel("本文（Markdown）")).toHaveValue(/\/images\/[0-9a-f]{64}\.png/);
+  });
+
   await test.step("読者の一覧と記事に表示される", async () => {
     await page.goto("/posts");
     await reloadUntil(page, () => expect(page.getByRole("link", { name: title })).toBeVisible({ timeout: 1000 }));
@@ -191,8 +197,12 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     }
   });
 
-  await test.step("ログアウトすると、管理画面はまたログインを求める", async () => {
+  await test.step("ログアウトすると、書きかけを消すことを確かめ、管理画面はまたログインを求める", async () => {
     await page.goto("/admin");
+    page.once("dialog", (dialog) => {
+      expect(dialog.message()).toContain("ログアウトすると消えます");
+      return dialog.accept();
+    });
     await page.getByRole("button", { name: "ログアウト" }).click();
     await expect(page).toHaveURL(/\/admin\/login$/);
     await page.goto("/admin");

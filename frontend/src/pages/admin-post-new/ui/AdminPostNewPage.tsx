@@ -10,6 +10,7 @@ export function AdminPostNewPage() {
     <>
       <h1>新しい記事</h1>
       <PostForm
+        postId={null}
         initialValues={EMPTY_POST}
         submitLabel="下書きとして保存する"
         onSubmit={async (body) => {

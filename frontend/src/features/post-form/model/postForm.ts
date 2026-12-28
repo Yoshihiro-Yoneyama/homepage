@@ -51,6 +51,14 @@ export function toPostFormValues(post: PostRequest): PostFormValues {
   return { title: post.title, slug: post.slug, tags: post.tags.join(" "), body: post.body };
 }
 
+export function isSamePost(a: PostFormValues, b: PostFormValues): boolean {
+  return a.title === b.title && a.slug === b.slug && a.body === b.body && tagsKeyOf(a) === tagsKeyOf(b);
+}
+
+function tagsKeyOf(values: PostFormValues): string {
+  return splitTags(values.tags).join(" ").toLowerCase();
+}
+
 const FIELDS: ReadonlySet<string> = new Set(["title", "slug", "tags", "body"]);
 
 export type FieldError = { readonly field: keyof PostFormValues; readonly message: string };

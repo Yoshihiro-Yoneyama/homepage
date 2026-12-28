@@ -82,7 +82,7 @@ src/
   pages/           home、work、post-list、post-detail、profile、contact、legal、privacy、not-found、admin-login、admin-post-list、admin-post-new、admin-post-edit、admin-profile、admin-publisher
   widgets/         site-layout（公開ページの枠）、legal-document（言語ごとの文面の表示）、admin-layout（管理画面の枠とログアウト）
   features/        post-form（記事の入力フォーム、入力の規則）
-  entities/        post（一覧と 1 件の読み込み、タグ）、admin-post（管理用の読み込み、状態、反映待ちの表示）、profile、publisher、session（ログインの確認）
+  entities/        post（一覧と 1 件の読み込み、タグ）、admin-post（管理用の読み込み、状態、反映待ちの表示、書きかけの保存）、profile、publisher、session（ログインの確認）
   shared/
     api/           API の呼び出し、保存のヘッダーと失敗の読み取り、Problem Details の読み取り、生成した型、QueryClient
     ui/            Markdown の表示などの部品
@@ -171,8 +171,16 @@ src/
 - **ログインの確認は、管理画面の枠（`routes/admin/layout.tsx`）の `clientLoader` で行います**：`GET /api/admin/session` が 401 なら、`/admin/login?next=元の URL` へ移します。成功すれば CSRF トークンを受け取り、メモリに持ちます。画面を読み込み直してもセッションの Cookie は残るので、ここでトークンを受け取り直せます
 - **ログイン後の戻り先は、`/admin` の下のパスだけにします**（`pages/admin-login/lib/returnPath.ts`）：`next` に外のサイトの URL を入れて、ログインのあとに偽のサイトへ移らせる手口（オープンリダイレクト）を防ぎます。`next` を URL として読み、パスとクエリだけを取り出すので、移る先は必ず同じサイトの中です
 - **CSRF トークンは、openapi-fetch のミドルウェアが付けます**（`shared/api/csrf.ts`）：GET、HEAD、OPTIONS 以外のリクエストに、受け取ったヘッダー名でトークンを付けます。ログアウトしたら忘れます
-- **ログアウトしたら、TanStack Query のキャッシュを全部削除します**：下書きの本文などが、メモリに残らないようにします
-- **楽観ロック**：画面は、読んだときの `version` を持ち、保存、公開、非公開、削除のたびに応答の `version` に更新します。次の操作では、それを `If-Match` で送ります。412 の `VERSION_CONFLICT` なら、ほかの画面で変更されたことを伝え、「最新の内容を読み込み直す」ボタンを出します。保存していない変更は、読み込み直すと消えることを、ボタンの横で伝えます
+- **ログアウトしたら、TanStack Query のキャッシュを全部削除します**：下書きの本文などが、メモリに残らないようにします。ブラウザに残した書きかけも消します。書きかけがあるときは、消えることをブラウザの確認（`window.confirm`）で確かめてから送ります
+- **保存していない記事の書きかけは、打つたびにブラウザへ残します**（`entities/admin-post/model/unsavedPost.ts`）：タブを閉じても、ログインが切れても、書いた文字を失わないためです。次に同じ画面を開くと、いつまで書いたものかを添えて「続きから書く」と「捨てる」を出します。自動では戻しません。保存済みの内容と、どちらから書くかを選べるようにするためです。記事の状態の「下書き」（サーバーに保存済み）と区別して、画面でもコードでも「書きかけ」（unsaved）と呼びます
+  - **置き場所は `localStorage` です**：`sessionStorage` は、タブを閉じると消えるためです
+  - **新しい記事と、それぞれの記事を分けて残します**。保存できたとき、保存済みの内容に戻したとき、記事を削除したときに消します。期限では消しません
+  - **開いた画面ごとに 1 件ずつ残します**：2 つのタブで書いても、互いに上書きしません。ほかのタブの書きかけも一覧に出ます。書いている途中で別の書きかけに切り替えると、書いていた分も 1 件として残ります
+  - **元にした保存済みの内容も一緒に残します**：開いたときの記事と違えば、書きかけのあとに記事が変わったことを伝えます。`version` で比べないのは、公開と非公開でも `version` が増え、本文が同じでも変わったように見えるためです
+  - **タグの区切り方と大文字、小文字の違いは、変更とみなしません**：backend が小文字にそろえるためです
+  - **残せなければ、その場で知らせます**：ブラウザの保存の上限（多くは 5MB ほど）を超えたときなどです
+  - **保存しているあいだは、入力欄に打てません**（`readOnly`）：送ったあとに打った文字が、保存の応答で消えないようにするためです
+- **楽観ロック**：画面は、読んだときの `version` を持ち、保存、公開、非公開、削除のたびに応答の `version` に更新します。次の操作では、それを `If-Match` で送ります。412 の `VERSION_CONFLICT` なら、ほかの画面で変更されたことを伝え、「最新の内容を読み込み直す」ボタンを出します。読み込み直しても、保存していない変更は書きかけとして残っているので、「続きから書く」で戻せることを、ボタンの横で伝えます
 - **画像を貼る**：本文の上の「画像を貼る」から JPEG か PNG（10MB まで）を選ぶと、`POST /api/admin/images` に `multipart/form-data` で送り、本文のカーソルの位置に `![画像の説明](/images/…)` を差し込みます。「画像の説明」は、画像の内容に書き換えます（画面を読み上げる人のための代わりの文になります）。形式と大きさは、送る前にも確認します。openapi-typescript は、バイナリの `multipart` の項目を文字列の型にします。そのため、`body` には型を満たすだけの空の `file` を渡し、実際の `File` は `bodySerializer` で `FormData` に入れて送ります
 - **画像のアップロードのテスト**：jsdom の `File` を Node の `fetch` で送ると、送る長さの計算が食い違い、内容を読めません。そのため Vitest では、CSRF のヘッダー、`multipart/form-data` であること、本文への差し込み、エラーの表示を確認し、本物の画像を送って配られるまでは E2E で確認します
 - **公開と非公開は、保存してから行います**：フォームに保存していない変更があるあいだは、ボタンを押せません。公開されるのは、保存された内容だからです
@@ -200,6 +208,7 @@ src/
 |---|---|
 | サーバーから来るデータ | TanStack Query |
 | 入力フォーム | React Hook Form |
+| 保存していない記事の書きかけ | `localStorage`（`entities/admin-post`） |
 | URL に出すもの（タグなど） | URL のパラメーター |
 
 全体で共有する状態の置き場所（Redux などのストア）は、作りません。必要になったら考えます。
@@ -209,7 +218,7 @@ src/
 - **Markdown は必ずサニタイズします**：サニタイズの方法は「Markdown の表示」の節にあります。`dangerouslySetInnerHTML` は使いません
 - **リンクの URL**：プロフィールのリンクは backend が `https://` だけに絞っています。画面でも `https://` で始まるものだけを表示し（`pages/profile` の `httpsLinksOf`）、外へのリンクには `rel="noopener noreferrer"` を付けます
 - **CSP**：nginx が付けます。shiki の色分けが `style-src 'self'` のままで表示できる理由も、[web/README.md](../web/README.md) の「CSP」にあります
-- **セッションと CSRF**：ログインのセッションは、backend の Cookie（`HttpOnly`）で持ちます。画面の JS からは読めません。CSRF トークンは、ログインと `GET /api/admin/session` の応答で受け取り、メモリにだけ持ちます。`localStorage` には、トークンもデータも保存しません
+- **セッションと CSRF**：ログインのセッションは、backend の Cookie（`HttpOnly`）で持ちます。画面の JS からは読めません。CSRF トークンは、ログインと `GET /api/admin/session` の応答で受け取り、メモリにだけ持ちます。`localStorage` には、トークンを保存しません。保存するデータは、管理画面で書いている記事の書きかけだけです。同じブラウザを使う人には読めるので、ログアウトしたら消します
 - **開発のときの Cookie**：セッションの Cookie には `Secure` を付けています。`http://localhost` は、Chrome と Firefox では安全な接続として扱われるので、Cookie が送られます。Safari では送られないことがあるので、開発には Chrome か Firefox を使います
 - **css-what を 8.1.0 に上書きしています**（`package.json` の `overrides`）：vanilla-extract が使う css-what 6 系に、`npm audit` が中程度の注意を 2 件出していたためです。css-what は、ビルドのときに自分たちが書いた CSS のセレクターを確認するためだけに使われ、ブラウザに届くコードには入りません。そのため実際の危険はほぼありませんが、直ったもの（8.1.0）があるので上げました。上げる前と後で、生成される CSS が同じであること、誤ったセレクターがビルドで止まることを確認しています。vanilla-extract が新しい css-what を使うようになったら、上書きを外します
 

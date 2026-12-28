@@ -3,11 +3,14 @@ import { screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { useLocation } from "react-router";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import { hasUnsavedPosts, keepUnsavedPost, newUnsavedPostKey } from "@/entities/admin-post";
 import { apiClient } from "@/shared/api";
 import { apiServer, renderRoutes } from "@/shared/testing";
 import * as layout from "./layout";
 import * as posts from "./posts";
+
+afterEach(() => vi.restoreAllMocks());
 
 function CurrentPath() {
   const location = useLocation();
@@ -100,4 +103,30 @@ test("ログアウトしたら、CSRF トークンを忘れ、読み込んだデ
   expect(screen.getByText("残っているデータ 0 件")).toBeVisible();
   await apiClient.POST("/api/logout");
   expect(csrfHeaders).toEqual(["token-1", null]);
+});
+
+test("書きかけが残っていれば、ログアウトの前に確かめ、ログアウトしたら消す", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  let logouts = 0;
+  apiServer.use(
+    session,
+    emptyPosts,
+    http.post("*/api/logout", () => {
+      logouts += 1;
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  const empty = { title: "", slug: "", tags: "", body: "" };
+  keepUnsavedPost(newUnsavedPostKey(), { postId: null, values: { ...empty, title: "書きかけ" }, basedOn: empty });
+
+  renderAdmin("/admin");
+  await userEvent.click(await screen.findByRole("button", { name: "ログアウト" }));
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("ログアウトすると消えます"));
+  expect(logouts).toBe(0);
+  expect(hasUnsavedPosts()).toBe(true);
+
+  confirm.mockReturnValue(true);
+  await userEvent.click(screen.getByRole("button", { name: "ログアウト" }));
+  expect(await screen.findByText("今の場所 /admin/login")).toBeVisible();
+  expect(hasUnsavedPosts()).toBe(false);
 });
