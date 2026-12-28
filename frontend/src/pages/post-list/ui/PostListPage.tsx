@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useShelf } from "@/entities/post";
 import { roomHeading, Sheet, sectionOf } from "@/widgets/site-layout";
@@ -10,10 +11,14 @@ export function PostListPage() {
   const [searchParams] = useSearchParams();
   const tag = searchParams.get("tag") ?? undefined;
   const shelf = useShelf({ number: shelfNumberOf(searchParams.get("shelf")), tag });
+  const [tags, setTags] = useState<readonly string[]>([]);
+  if (shelf.data !== undefined && shelf.data.tags !== tags) {
+    setTags(shelf.data.tags);
+  }
 
   return (
     <Sheet label="SHEET A-103 — LIBRARY / 本棚" back="home" title={roomHeading("library", "記事の一覧")}>
-      <TagChips chips={tagChipsOf(shelf.data?.tags ?? [], tag)} />
+      <TagChips chips={tagChipsOf(tags, tag)} />
       {shelf.isPending ? (
         <p className={styles.status}>読み込んでいます</p>
       ) : shelf.isError ? (

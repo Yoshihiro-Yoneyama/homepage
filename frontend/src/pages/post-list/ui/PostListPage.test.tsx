@@ -286,6 +286,42 @@ test("URL のタグで絞り込み、棚を移ってもタグを残す", async (
   expect(shelfNav().getByRole("link", { name: "前の棚" })).toHaveAttribute("href", "/posts?tag=java&shelf=1");
 });
 
+test("タグを替えたら、新しいタグの棚が届くまで前のタグの本を出さない", async () => {
+  let deliverInfra: () => void = () => {};
+  const infraArrived = new Promise<void>((resolve) => {
+    deliverInfra = resolve;
+  });
+  apiServer.use(
+    http.get("*/api/shelf", async ({ request }) => {
+      const tag = new URL(request.url).searchParams.get("tag");
+      if (tag === "infra") {
+        await infraArrived;
+      }
+      return HttpResponse.json({
+        number: 2,
+        count: 2,
+        books: tag === "infra" ? [book(40, { title: "infra の記事", tags: ["infra"] })] : books(25, 34),
+        tags: ["java", "infra"],
+      } satisfies Shelf);
+    }),
+  );
+
+  renderPostList("/posts?tag=java");
+  await screen.findByText("棚 2 / 2");
+  const filter = within(screen.getByRole("navigation", { name: "タグで絞り込む" }));
+  await userEvent.click(filter.getByRole("link", { name: "#infra" }));
+
+  expect(await screen.findByText("読み込んでいます")).toBeVisible();
+  expect(screen.queryByRole("region", { name: "本棚" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("navigation", { name: "棚を移る" })).not.toBeInTheDocument();
+  expect(filter.getAllByRole("link").map((chip) => chip.textContent)).toEqual(["すべて", "#java", "#infra"]);
+  expect(filter.getByRole("link", { name: "#infra" })).toHaveAttribute("aria-current", "page");
+
+  deliverInfra();
+  expect(await screen.findByRole("region", { name: "本棚" })).toBeVisible();
+  expect(spines().map((spine) => spine.getAttribute("href"))).toEqual(["/posts/post-40"]);
+});
+
 test("記事がなければ、空の棚を出してそう表示する", async () => {
   serveShelves([[]], []);
 

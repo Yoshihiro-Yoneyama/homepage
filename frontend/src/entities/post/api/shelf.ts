@@ -1,4 +1,3 @@
-import { keepPreviousData } from "@tanstack/react-query";
 import { $api, type components } from "@/shared/api";
 
 export type Shelf = components["schemas"]["ShelfResponse"];
@@ -8,5 +7,13 @@ export type ShelfChoice = { readonly number: number | undefined; readonly tag: s
 
 export function useShelf({ number, tag }: ShelfChoice) {
   const query = { ...(number === undefined ? {} : { number }), ...(tag === undefined ? {} : { tag }) };
-  return $api.useQuery("get", "/api/shelf", { params: { query } }, { placeholderData: keepPreviousData });
+  return $api.useQuery(
+    "get",
+    "/api/shelf",
+    { params: { query } },
+    {
+      placeholderData: (previous, previousQuery) =>
+        previousQuery?.queryKey[2]?.params?.query?.tag === tag ? previous : undefined,
+    },
+  );
 }
