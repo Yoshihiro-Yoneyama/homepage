@@ -9,5 +9,6 @@ afterEach(() => {
   cleanup();
   apiServer.resetHandlers();
   forgetCsrfToken();
+  localStorage.clear();
 });
 afterAll(() => apiServer.close());

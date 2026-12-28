@@ -1,13 +1,30 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import {
+  forgetUnsavedPost,
+  keepUnsavedPost,
+  newUnsavedPostKey,
+  type UnsavedPost,
+  unsavedPostsOf,
+} from "@/entities/admin-post";
 import { commandErrorMessage } from "@/shared/api";
 import { Button, Markdown, Notice, TextAreaField, TextField } from "@/shared/ui";
 import { IMAGE_TYPES, ImageUploadError, uploadImage } from "../api/uploadImage";
-import { fieldErrorsOf, type PostFormValues, type PostRequest, postFormSchema, toPostRequest } from "../model/postForm";
+import {
+  EMPTY_POST,
+  fieldErrorsOf,
+  isSamePost,
+  type PostFormValues,
+  type PostRequest,
+  postFormSchema,
+  toPostRequest,
+} from "../model/postForm";
 import * as styles from "./PostForm.css";
+import { UnsavedPostNotice } from "./UnsavedPostNotice";
 
 type Props = {
+  readonly postId: string | null;
   readonly initialValues: PostFormValues;
   readonly submitLabel: string;
   readonly onSubmit: (request: PostRequest) => Promise<unknown>;
@@ -15,16 +32,63 @@ type Props = {
   readonly onDirtyChange?: (dirty: boolean) => void;
 };
 
-export function PostForm({ initialValues, submitLabel, onSubmit, onError, onDirtyChange }: Props) {
+function unsavedPostsExcept(ownKey: string | undefined, postId: string | null): readonly UnsavedPost[] {
+  return unsavedPostsOf(postId).filter(({ key }) => key !== ownKey);
+}
+
+export function PostForm({ postId, initialValues, submitLabel, onSubmit, onError, onDirtyChange }: Props) {
   const form = useForm<PostFormValues>({ resolver: valibotResolver(postFormSchema), defaultValues: initialValues });
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [failure, setFailure] = useState<string | undefined>();
   const { errors, isDirty, isSubmitting } = form.formState;
+  const saved = { ...EMPTY_POST, ...form.formState.defaultValues };
   const bodyField = form.register("body");
   const bodyElement = useRef<HTMLTextAreaElement | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadFailure, setUploadFailure] = useState<string | undefined>();
+  const ownKey = useRef<string | undefined>(undefined);
+  const [kept, setKept] = useState(true);
+  const [unsavedPosts, setUnsavedPosts] = useState(() => unsavedPostsOf(postId));
+  const offers = unsavedPosts.filter((unsaved) => !isSamePost(unsaved.values, saved));
+
+  useEffect(
+    () =>
+      form.subscribe({
+        formState: { values: true },
+        callback: ({ values, defaultValues }) => {
+          const basedOn = { ...EMPTY_POST, ...defaultValues };
+          if (!isSamePost(values, basedOn)) {
+            ownKey.current ??= newUnsavedPostKey();
+            setKept(keepUnsavedPost(ownKey.current, { postId, values, basedOn }));
+          } else if (ownKey.current !== undefined) {
+            forgetUnsavedPost(ownKey.current);
+          }
+        },
+      }),
+    [form.subscribe, postId],
+  );
+
+  useEffect(() => {
+    const readAgain = () => setUnsavedPosts(unsavedPostsExcept(ownKey.current, postId));
+    window.addEventListener("storage", readAgain);
+    return () => window.removeEventListener("storage", readAgain);
+  }, [postId]);
+
+  const continueFrom = (unsaved: UnsavedPost) => {
+    ownKey.current = undefined;
+    forgetUnsavedPost(unsaved.key);
+    form.reset(unsaved.values, { keepDefaultValues: true });
+    setMode("write");
+    setUnsavedPosts(unsavedPostsExcept(ownKey.current, postId));
+  };
+  const discard = (unsaved: UnsavedPost) => {
+    if (!window.confirm("書きかけを捨てます。捨てた書きかけは元に戻せません。")) {
+      return;
+    }
+    forgetUnsavedPost(unsaved.key);
+    setUnsavedPosts(unsavedPostsExcept(ownKey.current, postId));
+  };
 
   const insertImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -54,6 +118,9 @@ export function PostForm({ initialValues, submitLabel, onSubmit, onError, onDirt
       setFailure(undefined);
       try {
         await onSubmit(toPostRequest(values));
+        if (ownKey.current !== undefined) {
+          forgetUnsavedPost(ownKey.current);
+        }
         form.reset(values);
       } catch (error) {
         for (const { field, message } of fieldErrorsOf(error)) {
@@ -68,13 +135,24 @@ export function PostForm({ initialValues, submitLabel, onSubmit, onError, onDirt
 
   return (
     <form noValidate onSubmit={submit}>
+      {offers.map((unsaved) => (
+        <UnsavedPostNotice
+          key={unsaved.key}
+          unsaved={unsaved}
+          overtaken={!isSamePost(unsaved.basedOn, saved)}
+          disabled={isSubmitting}
+          onContinue={() => continueFrom(unsaved)}
+          onDiscard={() => discard(unsaved)}
+        />
+      ))}
       {failure !== undefined && <Notice tone="error">{failure}</Notice>}
-      <TextField label="タイトル" error={errors.title?.message} {...form.register("title")} />
+      <TextField label="タイトル" error={errors.title?.message} readOnly={isSubmitting} {...form.register("title")} />
       <TextField
         label="slug"
         hint="記事の URL（/posts/slug）になります。公開したあとは変えられません。"
         error={errors.slug?.message}
         spellCheck={false}
+        readOnly={isSubmitting}
         {...form.register("slug")}
       />
       <TextField
@@ -82,6 +160,7 @@ export function PostForm({ initialValues, submitLabel, onSubmit, onError, onDirt
         hint="空白かカンマで区切って、5 個まで"
         error={errors.tags?.message}
         spellCheck={false}
+        readOnly={isSubmitting}
         {...form.register("tags")}
       />
       <div className={styles.tabs}>
@@ -117,6 +196,7 @@ export function PostForm({ initialValues, submitLabel, onSubmit, onError, onDirt
           label="本文（Markdown）"
           rows={24}
           error={errors.body?.message}
+          readOnly={isSubmitting}
           {...bodyField}
           ref={(element) => {
             bodyField.ref(element);
@@ -128,11 +208,15 @@ export function PostForm({ initialValues, submitLabel, onSubmit, onError, onDirt
           <Markdown source={form.getValues("body")} />
         </section>
       )}
+      {isDirty && !kept && (
+        <Notice tone="error">書きかけをこのブラウザに残せませんでした。画面を閉じる前に保存してください。</Notice>
+      )}
       <div className={styles.actions}>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "保存しています" : submitLabel}
         </Button>
         {isDirty && <span className={styles.unsaved}>保存していない変更があります</span>}
+        {isDirty && kept && <span className={styles.unsaved}>書きかけは、このブラウザに残しています</span>}
       </div>
     </form>
   );

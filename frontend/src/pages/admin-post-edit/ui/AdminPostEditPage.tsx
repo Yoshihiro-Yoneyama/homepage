@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   type AdminPost,
+  forgetUnsavedPostsOf,
   type PostStatus,
   PostStatusLabel,
   ReadModelNotice,
@@ -80,6 +81,7 @@ function PostEditor({ post, onReload }: { readonly post: AdminPost; readonly onR
     try {
       const result = await remove.mutateAsync({ params });
       rememberPosition(result.position);
+      forgetUnsavedPostsOf(post.id);
       navigate("/admin");
     } catch (error) {
       showFailure(error);
@@ -98,7 +100,7 @@ function PostEditor({ post, onReload }: { readonly post: AdminPost; readonly onR
       {failure !== undefined && <Notice tone="error">{failure}</Notice>}
       {conflict && (
         <Notice tone="info">
-          保存していない変更は、読み込み直すと消えます。{" "}
+          読み込み直したあと、残っている書きかけは「続きから書く」で戻せます。{" "}
           <Button variant="secondary" onClick={() => onReload()}>
             最新の内容を読み込み直す
           </Button>
@@ -109,6 +111,7 @@ function PostEditor({ post, onReload }: { readonly post: AdminPost; readonly onR
       ) : (
         <>
           <PostForm
+            postId={post.id}
             initialValues={toPostFormValues(post)}
             submitLabel="保存する"
             onDirtyChange={setDirty}

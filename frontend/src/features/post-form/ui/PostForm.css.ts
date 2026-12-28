@@ -24,4 +24,8 @@ export const actions = style({
 
 export const unsaved = style({ fontSize: "0.875rem", color: vars.color.muted });
 
+export const unsavedText = style({ margin: "0 0 8px" });
+
+export const unsavedActions = style({ display: "flex", flexWrap: "wrap", gap: "8px" });
+
 export const fileInput = style({ display: "none" });

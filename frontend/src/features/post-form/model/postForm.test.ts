@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { expect, test } from "vitest";
-import { postFormSchema, splitTags, toPostRequest } from "./postForm";
+import { isSamePost, postFormSchema, splitTags, toPostRequest } from "./postForm";
 
 const valid = { title: "はじめての記事", slug: "first-post", tags: "java spring", body: "本文" };
 
@@ -28,4 +28,17 @@ test.each([
 
 test("絵文字は 1 文字として数える", () => {
   expect(v.safeParse(postFormSchema, { ...valid, title: "😀".repeat(100) }).success).toBe(true);
+});
+
+test("タグの区切り方と大文字、小文字の違いだけなら、同じ記事とみなす", () => {
+  expect(isSamePost({ ...valid, tags: "Java, spring " }, { ...valid, tags: "java spring" })).toBe(true);
+});
+
+test.each([
+  ["タイトル", { title: "はじめての記事！" }],
+  ["slug", { slug: "second-post" }],
+  ["タグ", { tags: "java" }],
+  ["本文", { body: "本文。" }],
+])("%s が違えば、違う記事とみなす", (_, change) => {
+  expect(isSamePost({ ...valid, ...change }, valid)).toBe(false);
 });
