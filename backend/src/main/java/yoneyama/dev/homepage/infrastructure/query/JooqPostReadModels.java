@@ -11,18 +11,21 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
+import org.jooq.Field;
 import org.jooq.impl.DSL;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import yoneyama.dev.homepage.application.post.query.AdminPost;
 import yoneyama.dev.homepage.application.post.query.AdminPostCursor;
 import yoneyama.dev.homepage.application.post.query.AdminPostSummary;
+import yoneyama.dev.homepage.application.post.query.Book;
 import yoneyama.dev.homepage.application.post.query.PageRequest;
 import yoneyama.dev.homepage.application.post.query.PostReadModelProgress;
 import yoneyama.dev.homepage.application.post.query.PostReadModels;
 import yoneyama.dev.homepage.application.post.query.PublishedPost;
 import yoneyama.dev.homepage.application.post.query.PublishedPostCursor;
 import yoneyama.dev.homepage.application.post.query.PublishedPostSummary;
+import yoneyama.dev.homepage.application.post.query.Shelf;
 import yoneyama.dev.homepage.domain.Id;
 import yoneyama.dev.homepage.domain.post.Post;
 import yoneyama.dev.homepage.domain.post.PostStatus;
@@ -46,8 +49,7 @@ public class JooqPostReadModels implements PostReadModels {
   @Override
   public List<PublishedPostSummary> listPublishedByTag(
       Tag tag, PageRequest<PublishedPostCursor> request) {
-    return listPublishedWhere(
-        PUBLISHED.and(POSTS_V2.TAGS.contains(new String[] {tag.value()})), request);
+    return listPublishedWhere(publishedWith(tag), request);
   }
 
   @Override
@@ -62,6 +64,37 @@ public class JooqPostReadModels implements PostReadModels {
                 List.of(row.getTags()),
                 requirePublishedAt(row.getFirstPublishedAt()),
                 row.getUpdatedAt().toInstant()));
+  }
+
+  @Override
+  public int countPublished() {
+    return dsl.fetchCount(POSTS_V2, PUBLISHED);
+  }
+
+  @Override
+  public int countPublishedByTag(Tag tag) {
+    return dsl.fetchCount(POSTS_V2, publishedWith(tag));
+  }
+
+  @Override
+  public List<Book> listBooks(Shelf shelf) {
+    return listBooksWhere(PUBLISHED, shelf);
+  }
+
+  @Override
+  public List<Book> listBooksByTag(Tag tag, Shelf shelf) {
+    return listBooksWhere(publishedWith(tag), shelf);
+  }
+
+  @Override
+  public List<String> listPublishedTags() {
+    Field<String> tag = DSL.field(DSL.name("tag", "value"), String.class);
+    return dsl.select(tag)
+        .from(POSTS_V2, DSL.unnest(POSTS_V2.TAGS).as("tag", "value"))
+        .where(PUBLISHED)
+        .groupBy(tag)
+        .orderBy(DSL.count().desc(), tag)
+        .fetch(row -> row.value1());
   }
 
   @Override
@@ -130,6 +163,31 @@ public class JooqPostReadModels implements PostReadModels {
         .orderBy(POSTS_V2.FIRST_PUBLISHED_AT.desc(), POSTS_V2.SLUG.desc())
         .limit(request.limit())
         .fetch(JooqPostReadModels::toPublishedSummary);
+  }
+
+  private List<Book> listBooksWhere(Condition condition, Shelf shelf) {
+    return dsl.select(
+            POSTS_V2.SLUG,
+            POSTS_V2.TITLE,
+            POSTS_V2.TAGS,
+            POSTS_V2.FIRST_PUBLISHED_AT,
+            DSL.charLength(POSTS_V2.BODY))
+        .from(POSTS_V2)
+        .where(condition)
+        .orderBy(POSTS_V2.FIRST_PUBLISHED_AT.asc(), POSTS_V2.SLUG.asc())
+        .limit(Shelf.SIZE)
+        .offset(shelf.offset())
+        .fetch(row ->
+            new Book(
+                row.value1(),
+                row.value2(),
+                List.of(row.value3()),
+                requirePublishedAt(row.value4()),
+                row.value5()));
+  }
+
+  private static Condition publishedWith(Tag tag) {
+    return PUBLISHED.and(POSTS_V2.TAGS.contains(new String[] {tag.value()}));
   }
 
   private static PublishedPostSummary toPublishedSummary(PostsV2Record row) {

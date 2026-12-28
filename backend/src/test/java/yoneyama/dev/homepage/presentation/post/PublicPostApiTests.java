@@ -137,6 +137,50 @@ class PublicPostApiTests {
   }
 
   @Test
+  void ログインしなくても棚を1つ取得でき共有キャッシュとETagが付く() throws Exception {
+    String tag = uniqueTag();
+    String slug = "shelf-" + tag;
+    DraftPostOutput drafted =
+        draftPost.execute(new DraftPostInput(slug, "棚の記事", "本文です", List.of(tag)));
+    publishPost.execute(new PublishPostInput(drafted.postId(), 1));
+    await()
+        .atMost(TIMEOUT)
+        .until(() ->
+            mockMvc.perform(get("/api/posts/" + slug)).andReturn().getResponse().getStatus()
+                == 200);
+
+    mockMvc
+        .perform(get("/api/shelf").param("number", "1").param("tag", tag))
+        .andExpect(status().isOk())
+        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "max-age=0, public, s-maxage=60"))
+        .andExpect(header().exists(HttpHeaders.ETAG))
+        .andExpect(jsonPath("$.number").value(1))
+        .andExpect(jsonPath("$.count").value(1))
+        .andExpect(jsonPath("$.books.length()").value(1))
+        .andExpect(jsonPath("$.books[0].slug").value(slug))
+        .andExpect(jsonPath("$.books[0].title").value("棚の記事"))
+        .andExpect(jsonPath("$.books[0].tags[0]").value(tag))
+        .andExpect(jsonPath("$.books[0].firstPublishedAt").isNotEmpty())
+        .andExpect(jsonPath("$.books[0].length").value(4))
+        .andExpect(jsonPath("$.books[0].body").doesNotExist())
+        .andExpect(jsonPath("$.books[0].id").doesNotExist())
+        .andExpect(jsonPath("$.tags").isArray());
+  }
+
+  @Test
+  void 棚の番号が正しくなければ400を返す() throws Exception {
+    mockMvc
+        .perform(get("/api/shelf").param("number", "0"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.errors[0].field").value("number"));
+    mockMvc
+        .perform(get("/api/shelf").param("number", "first"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
+
+  @Test
   void タグの形式が正しくなければ400を返す() throws Exception {
     mockMvc
         .perform(get("/api/posts").param("tag", "two words"))
