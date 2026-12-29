@@ -50,6 +50,22 @@ test("名前を作れないとき（読み込みが失敗したときなど）�
   ]);
 });
 
+test("フッターのページでは、ナビで選ぶ部屋はなく、1F PLAN のあとに今いるページを並べる", () => {
+  expect(siteLocationOf([matchOf("/legal", { footerPage: "legal" })])).toEqual({
+    section: undefined,
+    crumbs: [
+      { label: "1F PLAN", path: "/", current: false },
+      { label: "運営者情報 — Mentions légales", path: "/legal", current: true },
+    ],
+  });
+});
+
+test("フッターの表にないページの宣言は、宣言がないものとして扱う", () => {
+  expect(siteLocationOf([matchOf("/terms", { footerPage: "terms" })]).crumbs).toEqual([
+    { label: "1F PLAN", path: "/", current: false },
+  ]);
+});
+
 test("部屋の表にない部屋の宣言は、宣言がないものとして扱う", () => {
   expect(siteLocationOf([matchOf("/attic", { section: "attic" })]).section).toBeUndefined();
 });

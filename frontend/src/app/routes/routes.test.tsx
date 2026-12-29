@@ -35,8 +35,8 @@ function renderSite(url: string) {
         { path: "/profile", Component: profile.default, loader: profile.clientLoader, handle: profile.handle },
         { path: "/work", Component: work.default, handle: work.handle },
         { path: "/contact", Component: contact.default, loader: contact.clientLoader, handle: contact.handle },
-        { path: "/legal", Component: legal.default, loader: legal.clientLoader },
-        { path: "/privacy", Component: privacy.default, loader: privacy.clientLoader },
+        { path: "/legal", Component: legal.default, loader: legal.clientLoader, handle: legal.handle },
+        { path: "/privacy", Component: privacy.default, loader: privacy.clientLoader, handle: privacy.handle },
         { path: "*", Component: notFound.default },
       ],
     },
@@ -390,6 +390,22 @@ test.each([
     "aria-current",
     "page",
   );
+});
+
+test.each([
+  ["/legal", "運営者情報 — Mentions légales"],
+  ["/privacy", "プライバシーポリシー — Confidentialité"],
+])("%s では、パンくずに 1F PLAN とページの名前を並べ、ナビのどれも今いる場所にしない", async (url, title) => {
+  servePublisherNotFound();
+
+  renderSite(url);
+
+  expect(await screen.findByRole("heading", { level: 1, name: title })).toBeVisible();
+  expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN", title]);
+  const breadcrumb = within(screen.getByRole("navigation", { name: "現在地" }));
+  expect(breadcrumb.getByRole("link", { name: "1F PLAN" })).toHaveAttribute("href", "/");
+  expect(breadcrumb.getByText(title)).toHaveAttribute("aria-current", "page");
+  expect(currentTabs()).toHaveLength(0);
 });
 
 test("ホームでは、パンくずは今いる 1F PLAN だけになる", async () => {
