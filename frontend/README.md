@@ -12,7 +12,7 @@ homepage の画面です。React と TypeScript で作り、Vite でビルドし
 | API の呼び出し | openapi-fetch と、openapi-typescript で生成した型 | backend の API と型がずれないようにするため。パス、パラメーター、応答の型が、仕様書とそのままつながる |
 | サーバーのデータ | TanStack Query と openapi-react-query | 読み込み、キャッシュ、保存のあとの読み込み直し、定期的な状態の確認（更新のバナー）を素直に書けるため。openapi-react-query で、仕様書の型が TanStack Query まで通る |
 | 入力フォーム | React Hook Form と Valibot | 入力の制約を、backend の値オブジェクトとそろえて書けるため。Valibot は使う関数だけがビルドに入るので、Zod より管理画面のコードが小さくなる（圧縮して 35 KB → 15 KB） |
-| Markdown の表示 | react-markdown、remark-gfm、rehype-sanitize、shiki | 本文を HTML にするときにサニタイズし、コードを色分けするため。remark-gfm で表、打ち消し線、脚注を書ける |
+| Markdown の表示 | react-markdown、remark-gfm、remark-breaks、rehype-sanitize、shiki | 本文を HTML にするときにサニタイズし、コードを色分けするため。remark-gfm で表、打ち消し線、脚注を書ける。remark-breaks で、1 回の改行をそのまま改行として表示する（Markdown の決まりでは空白になり、書いた見た目と変わるため）。段落を分けるときは空行をはさむ |
 | 文字 | JetBrains Mono、Noto Sans JP（@fontsource） | 自分のサーバーから配り、外部のフォント配信に頼らないため |
 | CSS | vanilla-extract | CSS を TypeScript で書き、ビルドのときに通常の CSS に変えるため。画面を表示するときに JS で CSS を作らない |
 | 構成図 | Mermaid（ビルドのときだけ） | 直下の README の構成図と同じ書き方で書き、読者には絵だけを配るため |
