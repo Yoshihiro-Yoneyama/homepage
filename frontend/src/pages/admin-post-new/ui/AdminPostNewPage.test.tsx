@@ -78,6 +78,16 @@ test("ほかの記事と slug が重なれば、slug の項目で知らせる", 
   expect(await screen.findByText("この slug は、ほかの記事で使っています")).toBeVisible();
 });
 
+test("本文の文字数を、絵文字も 1 文字として、上限と並べて表示する", async () => {
+  renderNew();
+  const body = screen.getByLabelText("本文（Markdown）");
+  expect(body).toHaveAccessibleDescription("0 / 100,000 文字");
+
+  await userEvent.type(body, "猫😺\nです");
+
+  expect(body).toHaveAccessibleDescription("5 / 100,000 文字");
+});
+
 test("プレビューで本文を Markdown として表示する", async () => {
   renderNew();
   await userEvent.type(screen.getByLabelText("本文（Markdown）"), "## 見出し");

@@ -1,6 +1,6 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import {
   forgetUnsavedPost,
   keepUnsavedPost,
@@ -9,9 +9,11 @@ import {
   unsavedPostsOf,
 } from "@/entities/admin-post";
 import { commandErrorMessage } from "@/shared/api";
+import { codePointLength } from "@/shared/lib";
 import { Button, Markdown, Notice, TextAreaField, TextField } from "@/shared/ui";
 import { IMAGE_TYPES, ImageUploadError, uploadImage } from "../api/uploadImage";
 import {
+  BODY_MAX_LENGTH,
   EMPTY_POST,
   fieldErrorsOf,
   isSamePost,
@@ -43,6 +45,7 @@ export function PostForm({ postId, initialValues, submitLabel, onSubmit, onError
   const { errors, isDirty, isSubmitting } = form.formState;
   const saved = { ...EMPTY_POST, ...form.formState.defaultValues };
   const bodyField = form.register("body");
+  const bodyValue = useWatch({ control: form.control, name: "body" });
   const bodyElement = useRef<HTMLTextAreaElement | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -195,6 +198,7 @@ export function PostForm({ postId, initialValues, submitLabel, onSubmit, onError
         <TextAreaField
           label="本文（Markdown）"
           rows={24}
+          hint={`${codePointLength(bodyValue).toLocaleString("ja-JP")} / ${BODY_MAX_LENGTH.toLocaleString("ja-JP")} 文字`}
           error={errors.body?.message}
           readOnly={isSubmitting}
           {...bodyField}
