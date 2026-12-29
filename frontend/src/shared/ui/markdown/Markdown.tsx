@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { MarkdownHooks } from "react-markdown";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { rehypeHighlightCode } from "./highlight";
 import * as styles from "./Markdown.css";
@@ -9,7 +10,7 @@ export function Markdown({ source }: { readonly source: string }) {
   return (
     <div className={styles.prose}>
       <MarkdownHooks
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkBreaks]}
         remarkRehypeOptions={{ clobberPrefix: "" }}
         rehypePlugins={[rehypeSanitize, rehypeHighlightCode]}
         components={{ a: Link, img: Image }}

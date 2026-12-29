@@ -9,6 +9,24 @@ test("見出しと段落を表示する", async () => {
   expect(screen.getByText("本文です。")).toBeVisible();
 });
 
+test("1 回の改行は、段落を分けずに改行として表示する", async () => {
+  const { container } = render(<Markdown source={"1 行目です。\n2 行目です。\n\n次の段落です。"} />);
+
+  await screen.findByText("次の段落です。");
+  const paragraphs = container.querySelectorAll("p");
+  expect(paragraphs).toHaveLength(2);
+  expect(paragraphs[0]?.querySelectorAll("br")).toHaveLength(1);
+  expect(paragraphs[0]).toHaveTextContent("1 行目です。 2 行目です。");
+});
+
+test("コードブロックの中の改行は、そのまま残す", async () => {
+  const { container } = render(<Markdown source={"```\n1 行目\n2 行目\n```"} />);
+
+  await screen.findByText(/1 行目/);
+  expect(container.querySelector("pre")?.textContent).toBe("1 行目\n2 行目\n");
+  expect(container.querySelector("pre br")).toBeNull();
+});
+
 test("コードブロックを言語に合わせて色分けする", async () => {
   const { container } = render(<Markdown source={"```java\npublic record Post(String title) {}\n```"} />);
 
