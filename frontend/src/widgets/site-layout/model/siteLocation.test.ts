@@ -55,7 +55,7 @@ test("フッターのページでは、ナビで選ぶ部屋はなく、1F PLAN 
     section: undefined,
     crumbs: [
       { label: "1F PLAN", path: "/", current: false },
-      { label: "運営者情報 — Mentions légales", path: "/legal", current: true },
+      { label: "運営者情報", french: "Mentions légales", path: "/legal", current: true },
     ],
   });
 });

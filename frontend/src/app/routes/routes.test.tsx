@@ -393,9 +393,9 @@ test.each([
 });
 
 test.each([
-  ["/legal", "運営者情報 — Mentions légales"],
-  ["/privacy", "プライバシーポリシー — Confidentialité"],
-])("%s では、パンくずに 1F PLAN とページの名前を並べ、ナビのどれも今いる場所にしない", async (url, title) => {
+  ["/legal", "運営者情報 — Mentions légales", "Mentions légales"],
+  ["/privacy", "プライバシーポリシー — Confidentialité", "Confidentialité"],
+])("%s では、パンくずに 1F PLAN とページの名前を並べ、ナビのどれも今いる場所にしない", async (url, title, french) => {
   servePublisherNotFound();
 
   renderSite(url);
@@ -404,7 +404,11 @@ test.each([
   expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN", title]);
   const breadcrumb = within(screen.getByRole("navigation", { name: "現在地" }));
   expect(breadcrumb.getByRole("link", { name: "1F PLAN" })).toHaveAttribute("href", "/");
-  expect(breadcrumb.getByText(title)).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("navigation", { name: "現在地" }).querySelector('[aria-current="page"]')).toHaveTextContent(
+    title,
+  );
+  expect(breadcrumb.getByText(french)).toHaveAttribute("lang", "fr");
+  expect(within(screen.getByRole("heading", { level: 1 })).getByText(french)).toHaveAttribute("lang", "fr");
   expect(currentTabs()).toHaveLength(0);
 });
 

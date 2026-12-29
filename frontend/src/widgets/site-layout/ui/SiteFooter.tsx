@@ -8,8 +8,8 @@ export function SiteFooter() {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <nav className={styles.nav} aria-label="サイトについて">
-          {footerPages.map((page) => (
-            <NavLink key={page.id} className={styles.link} to={page.path}>
+          {Object.values(footerPages).map((page) => (
+            <NavLink key={page.path} className={styles.link} to={page.path}>
               {page.label}
               <span lang="fr">{page.french}</span>
             </NavLink>
