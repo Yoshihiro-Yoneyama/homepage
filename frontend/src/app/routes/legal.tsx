@@ -1,7 +1,10 @@
 import { loadPublisher } from "@/entities/publisher";
 import { LegalPage } from "@/pages/legal";
 import { SITE_NAME } from "@/shared/config";
+import type { SiteHandle } from "@/widgets/site-layout";
 import type { Route } from "./+types/legal";
+
+export const handle = { footerPage: "legal" } satisfies SiteHandle;
 
 export async function clientLoader() {
   return await loadPublisher();

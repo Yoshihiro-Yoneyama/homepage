@@ -9,15 +9,27 @@ export function Breadcrumb({ crumbs }: { readonly crumbs: readonly Crumb[] }) {
         {crumbs.map((crumb) => (
           <li key={crumb.path} className={styles.item}>
             {crumb.current ? (
-              <span aria-current="page">{crumb.label}</span>
+              <span aria-current="page">
+                <CrumbLabel crumb={crumb} />
+              </span>
             ) : (
               <Link className={styles.link} to={crumb.path}>
-                {crumb.label}
+                <CrumbLabel crumb={crumb} />
               </Link>
             )}
           </li>
         ))}
       </ol>
     </nav>
+  );
+}
+
+function CrumbLabel({ crumb }: { readonly crumb: Crumb }) {
+  return crumb.french === undefined ? (
+    crumb.label
+  ) : (
+    <>
+      {crumb.label} — <span lang="fr">{crumb.french}</span>
+    </>
   );
 }

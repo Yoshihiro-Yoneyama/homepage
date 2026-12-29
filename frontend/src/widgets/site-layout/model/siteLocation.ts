@@ -1,13 +1,21 @@
 import type { UIMatch } from "react-router";
+import { type FooterPageId, footerPages, isFooterPageId } from "./footerPages";
 import { roomTitle, type Section, type SectionId, sectionOf, sections } from "./sections";
 
-export type SiteHandle = {
+type RoomHandle = {
   readonly section: SectionId;
   readonly crumb?: (loaderData: unknown) => string | undefined;
 };
 
+type FooterPageHandle = {
+  readonly footerPage: FooterPageId;
+};
+
+export type SiteHandle = RoomHandle | FooterPageHandle;
+
 export type Crumb = {
   readonly label: string;
+  readonly french?: string;
   readonly path: string;
   readonly current: boolean;
 };
@@ -26,6 +34,15 @@ export function siteLocationOf(matches: readonly UIMatch[]): SiteLocation {
     return { section: undefined, crumbs: [{ label: home.room, path: home.path, current: false }] };
   }
   const { match, handle } = located;
+  if ("footerPage" in handle) {
+    return {
+      section: undefined,
+      crumbs: [
+        { label: home.room, path: home.path, current: false },
+        { ...footerPages[handle.footerPage], current: true },
+      ],
+    };
+  }
   const leaf = handle.crumb?.(match.loaderData);
   const rooms = handle.section === "home" ? [home] : [home, sectionOf(handle.section)];
   const crumbs = [
@@ -43,6 +60,14 @@ function crumbLabel(section: Section): string {
 }
 
 function isSiteHandle(handle: unknown): handle is SiteHandle {
+  return isRoomHandle(handle) || isFooterPageHandle(handle);
+}
+
+function isFooterPageHandle(handle: unknown): handle is FooterPageHandle {
+  return typeof handle === "object" && handle !== null && "footerPage" in handle && isFooterPageId(handle.footerPage);
+}
+
+function isRoomHandle(handle: unknown): handle is RoomHandle {
   return (
     typeof handle === "object" &&
     handle !== null &&
