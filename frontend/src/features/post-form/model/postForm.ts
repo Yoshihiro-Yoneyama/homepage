@@ -6,6 +6,8 @@ export type PostRequest = components["schemas"]["DraftPostRequest"];
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+export const BODY_MAX_LENGTH = 100_000;
+
 export function splitTags(value: string): string[] {
   return value.split(/[\s,、]+/u).filter((tag) => tag !== "");
 }
@@ -35,7 +37,10 @@ export const postFormSchema = v.object({
   body: v.pipe(
     v.string(),
     v.check((value) => value.trim() !== "", "本文を入力してください"),
-    v.check((value) => codePointLength(value) <= 100_000, "本文は 100,000 文字までにします"),
+    v.check(
+      (value) => codePointLength(value) <= BODY_MAX_LENGTH,
+      `本文は ${BODY_MAX_LENGTH.toLocaleString("ja-JP")} 文字までにします`,
+    ),
   ),
 });
 
