@@ -1,4 +1,4 @@
-import { mailHrefOf, type Publisher } from "@/entities/publisher";
+import type { Publisher } from "@/entities/publisher";
 import type { LegalSection, LegalVersion } from "@/widgets/legal-document";
 
 export function legalNoticeOf(publisher: Publisher | null): readonly LegalVersion[] {
@@ -28,7 +28,7 @@ function french(publisher: Publisher | null): readonly LegalSection[] {
         { label: "Statut", value: "Entrepreneur individuel (EI)" },
         ...(publisher.address === null ? [] : [{ label: "Adresse", value: publisher.address }]),
         { label: "Téléphone", value: publisher.phone, href: phoneHrefOf(publisher.phone) },
-        { label: "E-mail", value: publisher.email, href: mailHrefOf(publisher.email) },
+        { label: "E-mail", email: publisher.email },
         { label: "SIREN", value: groupedSirenOf(publisher.siren) },
         ...(publisher.vatNumber === null
           ? []
@@ -63,7 +63,7 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
         { label: "事業の形", value: "個人事業主（EI）" },
         ...(publisher.address === null ? [] : [{ label: "住所", value: publisher.address }]),
         { label: "電話番号", value: publisher.phone, href: phoneHrefOf(publisher.phone) },
-        { label: "メールアドレス", value: publisher.email, href: mailHrefOf(publisher.email) },
+        { label: "メールアドレス", email: publisher.email },
         { label: "SIREN", value: groupedSirenOf(publisher.siren) },
         ...(publisher.vatNumber === null
           ? []

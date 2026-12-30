@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { createRoutesStub } from "react-router";
 import { afterEach, expect, test } from "vitest";
@@ -200,6 +201,8 @@ test("郵便受けは、運営者情報のメールを連絡先にし、自己�
   renderSite("/contact");
 
   expect(await screen.findByText("お仕事のご相談は、メールでお送りください。")).toBeVisible();
+  expect(screen.getByRole("main")).not.toHaveTextContent("contact@example.com");
+  await userEvent.click(within(screen.getByRole("main")).getByRole("button", { name: "メールアドレスを表示" }));
   expect(linkInMain("contact@example.com")).toHaveAttribute("href", "mailto:contact@example.com");
   expect(linkInMain("運営者情報")).toHaveAttribute("href", "/legal");
   expect(linkInMain("登壇資料")).not.toBeInTheDocument();
@@ -252,10 +255,15 @@ test("運営者情報は、フランス語の原文と日本語訳を並べ、�
   expect(await screen.findByRole("heading", { level: 1, name: "運営者情報 — Mentions légales" })).toBeVisible();
   expect(versionIn("fr").getByRole("heading", { name: "Éditeur du site" })).toBeVisible();
   expect(versionIn("ja").getByRole("heading", { name: "サイトの運営者" })).toBeVisible();
-  for (const lang of ["fr", "ja"]) {
+  for (const [lang, revealLabel] of [
+    ["fr", "Afficher l’adresse e-mail"],
+    ["ja", "メールアドレスを表示"],
+  ] as const) {
     const version = versionIn(lang);
     expect(version.getByText("練習 太郎 EI")).toBeVisible();
     expect(version.getByRole("link", { name: "+33 1 99 00 00 00" })).toHaveAttribute("href", "tel:+33199000000");
+    expect(version.queryByText("contact@example.com")).not.toBeInTheDocument();
+    await userEvent.click(version.getByRole("button", { name: revealLabel }));
     expect(version.getByRole("link", { name: "contact@example.com" })).toHaveAttribute(
       "href",
       "mailto:contact@example.com",

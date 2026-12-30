@@ -14,7 +14,9 @@ const publisher: Publisher = {
 
 function valuesOf(source: Publisher) {
   return legalNoticeOf(source).map((version) =>
-    version.sections.flatMap((section) => section.facts ?? []).map((fact) => fact.value),
+    version.sections
+      .flatMap((section) => section.facts ?? [])
+      .map((fact) => ("email" in fact ? fact.email : fact.value)),
   );
 }
 
