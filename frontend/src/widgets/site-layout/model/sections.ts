@@ -5,10 +5,11 @@ export type Section = {
   readonly path: string;
   readonly label: string;
   readonly room: string;
+  readonly compactRoom?: string;
 };
 
 export const sections = [
-  { id: "home", path: "/", label: "Home", room: "1F PLAN" },
+  { id: "home", path: "/", label: "Home", room: "1F PLAN", compactRoom: "ホーム" },
   { id: "entrance", path: "/profile", label: "Profile", room: "玄関" },
   { id: "atelier", path: "/work", label: "Works", room: "アトリエ" },
   { id: "library", path: "/posts", label: "Blog", room: "書庫" },
@@ -23,8 +24,8 @@ export function roomHeading(id: SectionId, subject: string): string {
   return `${sectionOf(id).room} — ${subject}`;
 }
 
-export function backLinkLabel(section: Section): string {
-  return /[!-~]$/.test(section.room) ? `${section.room} に戻る` : `${section.room}に戻る`;
+export function backLinkLabel(roomName: string): string {
+  return /[!-~]$/.test(roomName) ? `${roomName} に戻る` : `${roomName}に戻る`;
 }
 
 export function sectionOf(id: SectionId): Section {

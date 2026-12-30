@@ -63,6 +63,8 @@ function serveFirstPost() {
   );
 }
 
+const homeCrumb = "1F PLANホーム";
+
 function crumbs() {
   return within(screen.getByRole("navigation", { name: "現在地" })).getAllByRole("listitem");
 }
@@ -354,9 +356,9 @@ test("記事では、パンくずに 1F PLAN、書庫、記事のタイトルを
   renderSite("/posts/first-post");
 
   await screen.findByRole("heading", { level: 1, name: "はじめての記事" });
-  expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN", "書庫 — Blog", "はじめての記事"]);
+  expect(crumbs().map((item) => item.textContent)).toEqual([homeCrumb, "書庫 — Blog", "はじめての記事"]);
   const breadcrumb = within(screen.getByRole("navigation", { name: "現在地" }));
-  expect(breadcrumb.getByRole("link", { name: "1F PLAN" })).toHaveAttribute("href", "/");
+  expect(breadcrumb.getByRole("link", { name: /^1F PLAN/ })).toHaveAttribute("href", "/");
   expect(breadcrumb.getByRole("link", { name: "書庫 — Blog" })).toHaveAttribute("href", "/posts");
   expect(breadcrumb.getAllByRole("link")).toHaveLength(2);
   expect(breadcrumb.getByText("はじめての記事")).toHaveAttribute("aria-current", "page");
@@ -385,7 +387,7 @@ test.each([
   renderSite(url);
 
   expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeVisible();
-  expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN", room]);
+  expect(crumbs().map((item) => item.textContent)).toEqual([homeCrumb, room]);
   expect(within(screen.getByRole("navigation", { name: "現在地" })).getByText(room)).toHaveAttribute(
     "aria-current",
     "page",
@@ -401,9 +403,9 @@ test.each([
   renderSite(url);
 
   expect(await screen.findByRole("heading", { level: 1, name: title })).toBeVisible();
-  expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN", title]);
+  expect(crumbs().map((item) => item.textContent)).toEqual([homeCrumb, title]);
   const breadcrumb = within(screen.getByRole("navigation", { name: "現在地" }));
-  expect(breadcrumb.getByRole("link", { name: "1F PLAN" })).toHaveAttribute("href", "/");
+  expect(breadcrumb.getByRole("link", { name: /^1F PLAN/ })).toHaveAttribute("href", "/");
   expect(screen.getByRole("navigation", { name: "現在地" }).querySelector('[aria-current="page"]')).toHaveTextContent(
     title,
   );
@@ -420,7 +422,7 @@ test("ホームでは、パンくずは今いる 1F PLAN だけになる", async
   renderSite("/");
 
   expect(await screen.findByText("まだ記事はありません")).toBeVisible();
-  expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN"]);
+  expect(crumbs().map((item) => item.textContent)).toEqual([homeCrumb]);
   expect(within(screen.getByRole("navigation", { name: "現在地" })).queryByRole("link")).not.toBeInTheDocument();
 });
 
@@ -428,9 +430,9 @@ test("どの部屋にも当たらない URL では、パンくずは 1F PLAN だ
   renderSite("/no/such/page");
 
   await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" });
-  expect(crumbs().map((item) => item.textContent)).toEqual(["1F PLAN"]);
+  expect(crumbs().map((item) => item.textContent)).toEqual([homeCrumb]);
   expect(
-    within(screen.getByRole("navigation", { name: "現在地" })).getByRole("link", { name: "1F PLAN" }),
+    within(screen.getByRole("navigation", { name: "現在地" })).getByRole("link", { name: /^1F PLAN/ }),
   ).toHaveAttribute("href", "/");
   expect(currentTabs()).toHaveLength(0);
 });

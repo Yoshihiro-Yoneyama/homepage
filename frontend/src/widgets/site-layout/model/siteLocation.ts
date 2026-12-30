@@ -15,6 +15,7 @@ export type SiteHandle = RoomHandle | FooterPageHandle;
 
 export type Crumb = {
   readonly label: string;
+  readonly compactLabel?: string;
   readonly french?: string;
   readonly path: string;
   readonly current: boolean;
@@ -31,22 +32,22 @@ export function siteLocationOf(matches: readonly UIMatch[]): SiteLocation {
     .at(-1);
   const home = sectionOf("home");
   if (located === undefined) {
-    return { section: undefined, crumbs: [{ label: home.room, path: home.path, current: false }] };
+    return { section: undefined, crumbs: [{ ...roomCrumb(home), current: false }] };
   }
   const { match, handle } = located;
   if ("footerPage" in handle) {
     return {
       section: undefined,
       crumbs: [
-        { label: home.room, path: home.path, current: false },
+        { ...roomCrumb(home), current: false },
         { ...footerPages[handle.footerPage], current: true },
       ],
     };
   }
   const leaf = handle.crumb?.(match.loaderData);
   const rooms = handle.section === "home" ? [home] : [home, sectionOf(handle.section)];
-  const crumbs = [
-    ...rooms.map((section) => ({ label: crumbLabel(section), path: section.path })),
+  const crumbs: readonly Omit<Crumb, "current">[] = [
+    ...rooms.map(roomCrumb),
     ...(leaf === undefined ? [] : [{ label: leaf, path: match.pathname }]),
   ];
   return {
@@ -55,8 +56,13 @@ export function siteLocationOf(matches: readonly UIMatch[]): SiteLocation {
   };
 }
 
-function crumbLabel(section: Section): string {
-  return section.id === "home" ? section.room : roomTitle(section);
+function roomCrumb(section: Section): Omit<Crumb, "current"> {
+  const label = section.id === "home" ? section.room : roomTitle(section);
+  return {
+    label,
+    path: section.path,
+    ...(section.compactRoom === undefined ? {} : { compactLabel: section.compactRoom }),
+  };
 }
 
 function isSiteHandle(handle: unknown): handle is SiteHandle {

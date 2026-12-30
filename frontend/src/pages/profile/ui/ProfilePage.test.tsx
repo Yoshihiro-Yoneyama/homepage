@@ -30,7 +30,7 @@ test("玄関の図面に、名前、自己紹介、リンク、経歴を表示�
   renderProfile(profile);
 
   expect(screen.getByRole("heading", { level: 1, name: "玄関 — プロフィール" })).toBeVisible();
-  expect(screen.getByRole("link", { name: "1F PLAN に戻る" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: /^1F PLAN に戻る/ })).toHaveAttribute("href", "/");
   expect(screen.getByText("練習 太郎")).toBeVisible();
   expect(await screen.findByText("練習用の自己紹介です。")).toBeVisible();
   const github = screen.getByRole("link", { name: "GitHub" });

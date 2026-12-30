@@ -1,5 +1,5 @@
 import { style, styleVariants } from "@vanilla-extract/css";
-import { narrowScreen, roomyScreen, vars } from "@/shared/theme";
+import { compactScreen, roomyScreen, vars } from "@/shared/theme";
 
 const frameLine = `1px solid ${vars.color.accent}`;
 
@@ -18,7 +18,6 @@ export const bar = style({
   fontFamily: vars.font.code,
   fontSize: "0.75rem",
   letterSpacing: "0.1em",
-  "@media": { [narrowScreen]: { flexDirection: "column", alignItems: "stretch" } },
 });
 
 export const lead = style({
@@ -26,7 +25,7 @@ export const lead = style({
   alignItems: "center",
   minHeight: "44px",
   borderRight: frameLine,
-  "@media": { [narrowScreen]: { borderRight: "none", borderBottom: frameLine } },
+  "@media": { [compactScreen]: { borderRight: "none" } },
 });
 
 export const back = style({
@@ -44,6 +43,7 @@ export const label = style({
   padding: "12px 20px",
   color: vars.color.muted,
   overflowWrap: "anywhere",
+  "@media": { [compactScreen]: { display: "none" } },
 });
 
 export const body = style({

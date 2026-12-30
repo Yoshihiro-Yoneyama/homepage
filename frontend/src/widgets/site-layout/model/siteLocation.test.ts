@@ -9,20 +9,20 @@ function matchOf(pathname: string, handle: unknown, loaderData?: unknown): UIMat
 test("部屋を宣言したルートがなければ、ナビで選ぶ部屋はなく、パンくずは 1F PLAN だけにする", () => {
   expect(siteLocationOf([matchOf("/", undefined), matchOf("/nowhere", { crumb: () => "x" })])).toEqual({
     section: undefined,
-    crumbs: [{ label: "1F PLAN", path: "/", current: false }],
+    crumbs: [{ label: "1F PLAN", compactLabel: "ホーム", path: "/", current: false }],
   });
 });
 
 test("ホームでは、パンくずは今いる 1F PLAN だけにする", () => {
   expect(siteLocationOf([matchOf("/", { section: "home" })])).toEqual({
     section: "home",
-    crumbs: [{ label: "1F PLAN", path: "/", current: true }],
+    crumbs: [{ label: "1F PLAN", compactLabel: "ホーム", path: "/", current: true }],
   });
 });
 
 test("部屋のページでは、1F PLAN のあとに今いる部屋を並べる", () => {
   expect(siteLocationOf([matchOf("/work", { section: "atelier" })]).crumbs).toEqual([
-    { label: "1F PLAN", path: "/", current: false },
+    { label: "1F PLAN", compactLabel: "ホーム", path: "/", current: false },
     { label: "アトリエ — Works", path: "/work", current: true },
   ]);
 });
@@ -35,7 +35,7 @@ test("いちばん深い宣言の部屋を使い、パンくずの最後にそ�
 
   expect(location.section).toBe("library");
   expect(location.crumbs).toEqual([
-    { label: "1F PLAN", path: "/", current: false },
+    { label: "1F PLAN", compactLabel: "ホーム", path: "/", current: false },
     { label: "書庫 — Blog", path: "/posts", current: false },
     { label: "はじめての記事", path: "/posts/first", current: true },
   ]);
@@ -54,7 +54,7 @@ test("フッターのページでは、ナビで選ぶ部屋はなく、1F PLAN 
   expect(siteLocationOf([matchOf("/legal", { footerPage: "legal" })])).toEqual({
     section: undefined,
     crumbs: [
-      { label: "1F PLAN", path: "/", current: false },
+      { label: "1F PLAN", compactLabel: "ホーム", path: "/", current: false },
       { label: "運営者情報", french: "Mentions légales", path: "/legal", current: true },
     ],
   });
@@ -62,7 +62,7 @@ test("フッターのページでは、ナビで選ぶ部屋はなく、1F PLAN 
 
 test("フッターの表にないページの宣言は、宣言がないものとして扱う", () => {
   expect(siteLocationOf([matchOf("/terms", { footerPage: "terms" })]).crumbs).toEqual([
-    { label: "1F PLAN", path: "/", current: false },
+    { label: "1F PLAN", compactLabel: "ホーム", path: "/", current: false },
   ]);
 });
 

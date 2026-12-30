@@ -35,7 +35,7 @@ test("アトリエの図面に、見出しと 1F PLAN への戻り道を出す",
   renderWork();
 
   expect(screen.getByRole("heading", { level: 1, name: "アトリエ — 実績" })).toBeVisible();
-  expect(screen.getByRole("link", { name: "1F PLAN に戻る" })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("link", { name: /^1F PLAN に戻る/ })).toHaveAttribute("href", "/");
   expect(screen.getByText("SHEET A-102 — ATELIER / 実績")).toBeVisible();
 });
 
