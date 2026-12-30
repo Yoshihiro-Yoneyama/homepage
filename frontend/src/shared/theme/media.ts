@@ -1,3 +1,4 @@
+export const roomyScreen = "screen and (min-width: 1220px)";
 export const narrowScreen = "screen and (max-width: 560px)";
 export const compactScreen = "screen and (max-width: 760px)";
 export const stackedScreen = "screen and (max-width: 1000px)";

@@ -30,6 +30,7 @@ globalStyle(`${prose} h2`, {
   borderBottom: `1px solid ${vars.color.line}`,
 });
 globalStyle(`${prose} h3`, { fontSize: "1.125rem", lineHeight: 1.6, margin: "1.75rem 0 0.5rem" });
+globalStyle(`${prose} :is(h2, h3)`, { scrollMarginTop: "24px" });
 globalStyle(`${prose} a`, { color: vars.color.accent, textUnderlineOffset: "4px" });
 globalStyle(`${prose} :not(pre) > code`, {
   fontFamily: vars.font.code,

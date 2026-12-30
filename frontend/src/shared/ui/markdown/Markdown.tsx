@@ -3,6 +3,7 @@ import { MarkdownHooks } from "react-markdown";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
+import { rehypeHeadingIds } from "./headings";
 import { rehypeHighlightCode } from "./highlight";
 import * as styles from "./Markdown.css";
 
@@ -12,7 +13,7 @@ export function Markdown({ source }: { readonly source: string }) {
       <MarkdownHooks
         remarkPlugins={[remarkGfm, remarkBreaks]}
         remarkRehypeOptions={{ clobberPrefix: "" }}
-        rehypePlugins={[rehypeSanitize, rehypeHighlightCode]}
+        rehypePlugins={[rehypeSanitize, rehypeHeadingIds, rehypeHighlightCode]}
         components={{ a: Link, img: Image }}
         fallback={<p>本文を表示しています</p>}
       >
