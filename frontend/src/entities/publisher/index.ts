@@ -1,2 +1,2 @@
-export { loadPublisher, type Publisher } from "./api/publisher";
+export { loadPublisher, type Publisher, usePublisher } from "./api/publisher";
 export { mailHrefOf } from "./model/mail";

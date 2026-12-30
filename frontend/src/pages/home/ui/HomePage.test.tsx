@@ -7,6 +7,8 @@ import { apiServer, renderRoutes } from "@/shared/testing";
 import { motionAllowed } from "@/shared/theme";
 import { navigateBeforeZoomEndsMs } from "../model/zoom";
 import { HomePage } from "./HomePage";
+import { introduction } from "./Introduction.css";
+import { request } from "./WorkRequest.css";
 
 type PublishedPostList = components["schemas"]["PublishedPostListResponse"];
 type PublishedPostSummary = components["schemas"]["PublishedPostSummaryResponse"];
@@ -25,7 +27,30 @@ function serveShelf(shelf: Shelf) {
   apiServer.use(http.get("*/api/shelf", () => HttpResponse.json(shelf)));
 }
 
+type ProblemBody = components["schemas"]["Problem"];
+
+function servePublisher(email: string) {
+  apiServer.use(
+    http.get("*/api/publisher", () =>
+      HttpResponse.json({
+        name: "練習 太郎",
+        address: null,
+        phone: "+33 1 99 00 00 00",
+        email,
+        siren: "123456782",
+        vatNumber: null,
+        updatedAt: "2026-12-26T00:00:00Z",
+      } satisfies components["schemas"]["PublisherResponse"]),
+    ),
+  );
+}
+
+function servePublisherProblem(problem: ProblemBody) {
+  apiServer.use(http.get("*/api/publisher", () => HttpResponse.json(problem, { status: problem.status })));
+}
+
 beforeEach(() => {
+  servePublisher("contact@example.com");
   servePosts({ posts: [], nextCursor: null });
   serveShelf({ number: 1, count: 1, books: [], tags: [] });
 });
@@ -108,16 +133,55 @@ const rooms = [
   { plate: "04 郵便受け", title: "Contact", path: "/contact" },
 ];
 
-test("狭い画面の一覧では、4 つの部屋を番号の順に、行き先の中身を添えて並べ、それぞれの部屋へ移れる", () => {
+test("紹介文、最新の記事、お仕事のご相談の順に並べる", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  const listed = within(screen.getByRole("navigation", { name: "部屋の一覧" })).getAllByRole("link");
-  expect(listed.map((room) => [room.textContent, room.getAttribute("href")])).toEqual([
-    ["01 玄関 Profile 経歴と技術スタック", "/profile"],
-    ["02 アトリエ Works 実績を見る", "/work"],
-    ["03 書庫 Blog 記事の一覧", "/posts"],
-    ["04 郵便受け Contact お仕事のご相談", "/contact"],
-  ]);
+  const regions = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label") ?? headingOf(region));
+  expect(regions).toEqual(["平面図", "はじめに", "最新の記事", "お仕事のご相談"]);
+  expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+});
+
+function headingOf(region: HTMLElement) {
+  return within(region).getByRole("heading", { level: 2 }).lastChild?.textContent;
+}
+
+test("紹介文と、お仕事のご相談は、狭い画面だけに出す", () => {
+  renderRoutes([{ path: "/", Component: HomePage }], "/");
+
+  expect(screen.getByRole("region", { name: "はじめに" })).toHaveClass(introduction);
+  expect(workRequest()).toHaveClass(request);
+});
+
+function workRequest() {
+  return screen.getByRole("region", { name: "お仕事のご相談" });
+}
+
+test("お仕事のご相談には、運営者情報のメールアドレスを、そのままメールを書けるリンクで出す", async () => {
+  servePublisher("work@example.com");
+
+  renderRoutes([{ path: "/", Component: HomePage }], "/");
+
+  expect(await within(workRequest()).findByRole("link", { name: "work@example.com" })).toHaveAttribute(
+    "href",
+    "mailto:work@example.com",
+  );
+});
+
+test("運営者情報がまだなければ、連絡先は準備中だと表示する", async () => {
+  servePublisherProblem({ title: "Not Found", status: 404, code: "PUBLISHER_NOT_FOUND" });
+
+  renderRoutes([{ path: "/", Component: HomePage }], "/");
+
+  expect(await within(workRequest()).findByText("連絡先は準備中です")).toBeVisible();
+});
+
+test("運営者情報を読み込めなければ、ホームはそのままで、相談の欄だけで伝える", async () => {
+  servePublisherProblem({ title: "Too Many Requests", status: 429, code: "TOO_MANY_REQUESTS" });
+
+  renderRoutes([{ path: "/", Component: HomePage }], "/");
+
+  expect(await within(workRequest()).findByRole("alert")).toHaveTextContent("連絡先を読み込めませんでした");
+  expect(await latest().findByText("まだ記事はありません")).toBeVisible();
 });
 
 test("平面図には、4 つの部屋だけを描き、どれもリンクにする", () => {
@@ -159,7 +223,7 @@ function drawnBooks(region: HTMLElement) {
   return Array.from(region.querySelectorAll("[data-book]"), (drawn) => drawn.getAttribute("data-book"));
 }
 
-test("いちばん新しい棚の本を、平面図の書庫と部屋の一覧の小さな棚に、古い順に並べる", async () => {
+test("いちばん新しい棚の本を、平面図の書庫に、古い順に並べる", async () => {
   serveShelf({ number: 3, count: 3, books: [book("older"), book("newer")], tags: ["java"] });
 
   renderRoutes([{ path: "/", Component: HomePage }], "/");
@@ -167,7 +231,6 @@ test("いちばん新しい棚の本を、平面図の書庫と部屋の一覧�
   const drawing = screen.getByRole("region", { name: "平面図" });
   await waitFor(() => expect(drawnBooks(drawing)).toEqual(["older", "newer"]));
   expect(drawing.querySelectorAll("[data-full-shelf]")).toHaveLength(2);
-  expect(drawnBooks(screen.getByRole("navigation", { name: "部屋の一覧" }))).toEqual(["older", "newer"]);
   expect(plan().getAllByRole("link")).toHaveLength(rooms.length);
 });
 
@@ -192,7 +255,7 @@ test("棚を読み込めなくても、空の棚で平面図を出す", async ()
   expect(drawnBooks(screen.getByRole("region", { name: "平面図" }))).toEqual([]);
 });
 
-test("平面図と部屋の一覧を切り替えるボタンは出さない", () => {
+test("平面図を切り替えるボタンは出さない", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
   expect(screen.queryByRole("button")).not.toBeInTheDocument();

@@ -1,9 +1,8 @@
 import { style } from "@vanilla-extract/css";
-import { narrowScreen, vars } from "@/shared/theme";
+import { compactScreen, narrowScreen, vars } from "@/shared/theme";
+import { inset } from "./homeSection.css";
 
 const columnTemplate = "7rem minmax(0, 1fr) minmax(0, 8rem)";
-
-const inset = "clamp(20px, 4vw, 48px)";
 
 export const latest = style({
   marginTop: "28px",
@@ -20,24 +19,12 @@ export const head = style({
   marginBottom: "12px",
 });
 
-export const heading = style({
-  display: "flex",
-  flexWrap: "wrap",
-  alignItems: "baseline",
-  gap: "4px 14px",
-  margin: 0,
-  fontFamily: vars.font.body,
-  fontSize: "1.375rem",
-  fontWeight: 400,
-  letterSpacing: "0.04em",
-  color: vars.color.text,
-});
-
 export const plate = style({
   fontFamily: vars.font.code,
   fontSize: "0.6875rem",
   letterSpacing: "0.14em",
   color: vars.color.accent,
+  "@media": { [compactScreen]: { display: "none" } },
 });
 
 export const all = style({
