@@ -17,4 +17,8 @@ public record Tag(String value) {
       throw new InvalidValueException("tags", "タグは空白を含まない 1〜30 文字にします");
     }
   }
+
+  public String key() {
+    return value.toLowerCase(Locale.ROOT);
+  }
 }

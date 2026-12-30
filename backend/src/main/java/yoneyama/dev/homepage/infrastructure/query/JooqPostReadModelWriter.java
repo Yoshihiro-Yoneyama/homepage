@@ -39,7 +39,8 @@ public class JooqPostReadModelWriter implements PostReadModelWriter {
         .set(POSTS_V2.SLUG, slug.value())
         .set(POSTS_V2.TITLE, title.value())
         .set(POSTS_V2.BODY, body.markdown())
-        .set(POSTS_V2.TAGS, toArray(tags))
+        .set(POSTS_V2.TAGS, values(tags))
+        .set(POSTS_V2.TAG_KEYS, keys(tags))
         .set(POSTS_V2.CREATED_AT, toOffset(draftedAt))
         .set(POSTS_V2.UPDATED_AT, toOffset(draftedAt))
         .execute();
@@ -54,7 +55,8 @@ public class JooqPostReadModelWriter implements PostReadModelWriter {
             .set(POSTS_V2.SLUG, slug.value())
             .set(POSTS_V2.TITLE, title.value())
             .set(POSTS_V2.BODY, body.markdown())
-            .set(POSTS_V2.TAGS, toArray(tags))
+            .set(POSTS_V2.TAGS, values(tags))
+            .set(POSTS_V2.TAG_KEYS, keys(tags))
             .set(POSTS_V2.UPDATED_AT, toOffset(editedAt))
             .where(isPreviousVersion(id, version))
             .execute();
@@ -103,8 +105,12 @@ public class JooqPostReadModelWriter implements PostReadModelWriter {
     }
   }
 
-  private static String[] toArray(Tags tags) {
+  private static String[] values(Tags tags) {
     return tags.values().stream().map(Tag::value).toArray(String[]::new);
+  }
+
+  private static String[] keys(Tags tags) {
+    return tags.values().stream().map(Tag::key).toArray(String[]::new);
   }
 
   private static OffsetDateTime toOffset(Instant instant) {

@@ -88,12 +88,18 @@ public class JooqPostReadModels implements PostReadModels {
 
   @Override
   public List<String> listPublishedTags() {
-    Field<String> tag = DSL.field(DSL.name("tag", "value"), String.class);
-    return dsl.select(tag)
-        .from(POSTS_V2, DSL.unnest(POSTS_V2.TAGS).as("tag", "value"))
+    Field<String> value = DSL.field(DSL.name("tag", "value"), String.class);
+    Field<String> key = DSL.field(DSL.name("tag", "key"), String.class);
+    Field<String[]> valuesByNewest =
+        DSL.arrayAgg(value).orderBy(POSTS_V2.FIRST_PUBLISHED_AT.desc(), POSTS_V2.SLUG.desc());
+    return dsl.select(DSL.arrayGet(valuesByNewest, 1))
+        .from(
+            POSTS_V2,
+            DSL.table("unnest({0}, {1})", POSTS_V2.TAGS, POSTS_V2.TAG_KEYS)
+                .as("tag", "value", "key"))
         .where(PUBLISHED)
-        .groupBy(tag)
-        .orderBy(DSL.count().desc(), tag)
+        .groupBy(key)
+        .orderBy(DSL.count().desc(), key)
         .fetch(row -> row.value1());
   }
 
@@ -187,7 +193,7 @@ public class JooqPostReadModels implements PostReadModels {
   }
 
   private static Condition publishedWith(Tag tag) {
-    return PUBLISHED.and(POSTS_V2.TAGS.contains(new String[] {tag.value()}));
+    return PUBLISHED.and(POSTS_V2.TAG_KEYS.contains(new String[] {tag.key()}));
   }
 
   private static PublishedPostSummary toPublishedSummary(PostsV2Record row) {
