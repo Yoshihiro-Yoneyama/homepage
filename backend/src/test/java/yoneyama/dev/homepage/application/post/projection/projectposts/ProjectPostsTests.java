@@ -102,7 +102,7 @@ class ProjectPostsTests {
     assertThat(row.getSlug()).isEqualTo(slugOf(id).value());
     assertThat(row.getTitle()).isEqualTo("はじめての記事");
     assertThat(row.getBody()).isEqualTo("# Hello");
-    assertThat(row.getTags()).containsExactly("java", "spring");
+    assertThat(row.getTags()).containsExactly("Java", "spring");
     assertThat(row.getTagKeys()).containsExactly("java", "spring");
     assertThat(row.getCreatedAt().toInstant()).isEqualTo(DRAFTED_AT);
     assertThat(row.getUpdatedAt().toInstant()).isEqualTo(DRAFTED_AT);
@@ -131,7 +131,7 @@ class ProjectPostsTests {
     assertThat(row.getSlug()).isEqualTo(newSlug.value());
     assertThat(row.getTitle()).isEqualTo("改訂版");
     assertThat(row.getBody()).isEqualTo("# Revised");
-    assertThat(row.getTags()).containsExactly("kotlin");
+    assertThat(row.getTags()).containsExactly("Kotlin");
     assertThat(row.getTagKeys()).containsExactly("kotlin");
     assertThat(row.getCreatedAt().toInstant()).isEqualTo(DRAFTED_AT);
     assertThat(row.getUpdatedAt().toInstant()).isEqualTo(EDITED_AT);

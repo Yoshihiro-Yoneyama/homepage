@@ -10,7 +10,7 @@ public record Tag(String value) {
 
   public Tag {
     Objects.requireNonNull(value, "value");
-    value = value.strip().toLowerCase(Locale.ROOT);
+    value = value.strip();
     if (value.isEmpty()
         || value.codePointCount(0, value.length()) > MAX_LENGTH
         || value.codePoints().anyMatch(Character::isWhitespace)) {

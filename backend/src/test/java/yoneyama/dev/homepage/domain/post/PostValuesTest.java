@@ -76,8 +76,13 @@ class PostValuesTest {
   }
 
   @Test
-  void タグは前後の空白を除いて小文字にそろえる() {
-    assertThat(new Tag("  Java ")).isEqualTo(new Tag("java"));
+  void タグは前後の空白だけを除いて書いたとおりに持つ() {
+    assertThat(new Tag("  Spring-Boot ").value()).isEqualTo("Spring-Boot");
+  }
+
+  @Test
+  void タグのキーは小文字にそろえる() {
+    assertThat(new Tag("Spring-Boot").key()).isEqualTo(new Tag("spring-boot").key());
   }
 
   @ParameterizedTest

@@ -121,20 +121,61 @@ class PostQueriesTests {
   }
 
   @Test
-  void タグを付けると大文字と小文字を区別せずにそのタグの記事だけを返す() {
-    String tag = uniqueTag();
-    Id<Post> tagged = publishedPost(tag, DRAFTED_AT);
+  void タグを付けると大文字と小文字を区別せずにそのタグの記事だけを書いたとおりのタグで返す() {
+    String key = uniqueTag();
+    String written = "AI-" + key;
+    Id<Post> tagged = publishedPost(written, DRAFTED_AT);
     publishedPost(uniqueTag(), DRAFTED_AT);
     drain();
 
     ListPublishedPostsOutput output =
         listPublishedPosts.execute(
-            new ListPublishedPostsInput(Optional.empty(), Optional.of(tag.toUpperCase())));
+            new ListPublishedPostsInput(Optional.empty(), Optional.of("aI-" + key)));
 
     assertThat(output.posts())
         .extracting(PublishedPostSummary::slug)
         .containsExactly(slugOf(tagged));
-    assertThat(output.posts().getFirst().tags()).containsExactly(tag);
+    assertThat(output.posts().getFirst().tags()).containsExactly(written);
+  }
+
+  @Test
+  void 棚もタグの大文字と小文字を区別せずに絞り書いたとおりのタグで返す() {
+    String key = uniqueTag();
+    String written = "AI-" + key;
+    Id<Post> tagged = publishedPost(written, DRAFTED_AT);
+    drain();
+
+    FindShelfOutput shelf = findShelf.execute(newestShelf("aI-" + key));
+
+    assertThat(shelf.count()).isEqualTo(1);
+    assertThat(shelf.books()).extracting(Book::slug).containsExactly(slugOf(tagged));
+    assertThat(shelf.books().getFirst().tags()).containsExactly(written);
+  }
+
+  @Test
+  void 大文字と小文字だけが違うタグは一覧で1つにまとめ最後に公開した記事の書き方で返す() {
+    String key = uniqueTag();
+    String older = "AI-" + key;
+    String newer = "Ai-" + key;
+    publishedPost(older, Instant.parse("2026-12-02T00:00:00Z"));
+    publishedPost(newer, Instant.parse("2026-12-03T00:00:00Z"));
+    publishedPost(older, Instant.parse("2026-12-01T00:00:00Z"));
+    drain();
+
+    List<String> tags = findShelf.execute(newestUntaggedShelf()).tags();
+
+    assertThat(tags).contains(newer).doesNotContain(older, "ai-" + key);
+  }
+
+  @Test
+  void 管理用の1件はタグを書いたとおりに返す() {
+    String written = "Spring-" + uniqueTag();
+    Id<Post> id = draftedPost(written);
+    drain();
+
+    FindAdminPostOutput output = findAdminPost.execute(new FindAdminPostInput(idOf(id), 0));
+
+    assertThat(output.post().tags()).containsExactly(written);
   }
 
   @Test

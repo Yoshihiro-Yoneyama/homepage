@@ -41,7 +41,7 @@ class PublicPostApiTests {
     String tag = uniqueTag();
     String slug = "public-" + tag;
     DraftPostOutput drafted =
-        draftPost.execute(new DraftPostInput(slug, "公開の記事", "# Public", List.of(tag)));
+        draftPost.execute(new DraftPostInput(slug, "公開の記事", "# Public", List.of("AI-" + tag)));
     publishPost.execute(new PublishPostInput(drafted.postId(), 1));
     await()
         .atMost(TIMEOUT)
@@ -50,12 +50,12 @@ class PublicPostApiTests {
                 == 200);
 
     mockMvc
-        .perform(get("/api/posts").param("tag", tag))
+        .perform(get("/api/posts").param("tag", "ai-" + tag))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.posts.length()").value(1))
         .andExpect(jsonPath("$.posts[0].slug").value(slug))
         .andExpect(jsonPath("$.posts[0].title").value("公開の記事"))
-        .andExpect(jsonPath("$.posts[0].tags[0]").value(tag))
+        .andExpect(jsonPath("$.posts[0].tags[0]").value("AI-" + tag))
         .andExpect(jsonPath("$.posts[0].firstPublishedAt").isNotEmpty())
         .andExpect(jsonPath("$.posts[0].body").doesNotExist())
         .andExpect(jsonPath("$.nextCursor").value(org.hamcrest.Matchers.nullValue()));

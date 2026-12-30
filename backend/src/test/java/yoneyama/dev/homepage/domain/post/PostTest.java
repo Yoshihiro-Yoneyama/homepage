@@ -105,6 +105,14 @@ class PostTest {
   }
 
   @Test
+  void 大文字と小文字だけを変えたタグの編集はイベントにする() {
+    Tags capitalized = new Tags(List.of(new Tag("Java")));
+
+    assertThat(post(DRAFTED).edit(SLUG, TITLE, BODY, capitalized, NOW))
+        .containsExactly(new PostEdited(ID, SLUG, TITLE, BODY, capitalized, NOW));
+  }
+
+  @Test
   void 下書きを削除するとPostDeletedを返す() {
     assertThat(post(DRAFTED).delete(NOW)).containsExactly(DELETED);
   }
