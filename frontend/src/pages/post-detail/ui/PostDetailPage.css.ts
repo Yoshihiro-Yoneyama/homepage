@@ -19,5 +19,3 @@ export const time = style({
   fontFamily: vars.font.code,
   fontVariantNumeric: "tabular-nums",
 });
-
-export const body = style({ maxWidth: "46em" });

@@ -1,4 +1,4 @@
-import { style } from "@vanilla-extract/css";
+import { style, styleVariants } from "@vanilla-extract/css";
 import { narrowScreen, vars } from "@/shared/theme";
 
 const frameLine = `1px solid ${vars.color.accent}`;
@@ -46,8 +46,11 @@ export const label = style({
   overflowWrap: "anywhere",
 });
 
-export const body = style({
-  padding: "40px clamp(20px, 4vw, 48px) 48px",
+const bodyBase = style({ padding: "40px clamp(20px, 4vw, 48px) 48px" });
+
+export const body = styleVariants({
+  wide: [bodyBase],
+  reading: [bodyBase, { boxSizing: "content-box", maxWidth: "46em", marginInline: "auto" }],
 });
 
 export const title = style({

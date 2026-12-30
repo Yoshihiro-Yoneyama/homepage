@@ -9,7 +9,13 @@ export function PostDetailPage({ post }: { readonly post: PublishedPost }) {
   const { state } = useLocation();
   const updated = formatDate(post.updatedAt) > formatDate(post.firstPublishedAt);
   return (
-    <Sheet label={`${post.slug} — DETAIL`} back="library" backSearch={librarySearchOf(state)} title={post.title}>
+    <Sheet
+      label={`${post.slug} — DETAIL`}
+      back="library"
+      backSearch={librarySearchOf(state)}
+      title={post.title}
+      column="reading"
+    >
       <div className={styles.meta}>
         <span>
           <time className={styles.time} dateTime={post.firstPublishedAt}>
@@ -31,9 +37,7 @@ export function PostDetailPage({ post }: { readonly post: PublishedPost }) {
           </div>
         )}
       </div>
-      <div className={styles.body}>
-        <Markdown source={post.body} />
-      </div>
+      <Markdown source={post.body} />
     </Sheet>
   );
 }

@@ -26,10 +26,11 @@ export type SheetProps = {
   readonly back: SectionId;
   readonly backSearch?: string;
   readonly title: ReactNode;
+  readonly column?: keyof typeof styles.body;
   readonly children: ReactNode;
 };
 
-export function Sheet({ label, back, backSearch = "", title, children }: SheetProps) {
+export function Sheet({ label, back, backSearch = "", title, column = "wide", children }: SheetProps) {
   const backTo = sectionOf(back);
   return (
     <SheetFrame
@@ -41,7 +42,7 @@ export function Sheet({ label, back, backSearch = "", title, children }: SheetPr
         </Link>
       }
     >
-      <div className={styles.body}>
+      <div className={styles.body[column]}>
         <h1 className={styles.title}>{title}</h1>
         {children}
       </div>
