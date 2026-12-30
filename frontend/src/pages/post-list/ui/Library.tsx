@@ -1,6 +1,6 @@
 import { type FocusEvent, type PointerEvent, type ReactNode, useCallback, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { type Book, bookInkOf, rememberLibrary, type Shelf, useShelf } from "@/entities/post";
+import { type Book, bookInkOf, bookSizeOf, rememberLibrary, type Shelf, useShelf } from "@/entities/post";
 import { formatDate } from "@/shared/lib";
 import { visuallyHidden } from "@/shared/ui";
 import { sectionOf } from "@/widgets/site-layout";
@@ -152,7 +152,11 @@ function Bookcase({ books, selection }: BooksProps) {
       {tiersOf(books).map((tier) => (
         <ul key={tier.label} className={styles.tier} aria-label={tier.label}>
           {tier.books.map((book) => (
-            <li key={book.slug} className={styles.slot} style={{ width: spineWidthOf(book.length) }}>
+            <li
+              key={book.slug}
+              className={styles.slot[bookSizeOf(book.slug)]}
+              style={{ width: spineWidthOf(book.length) }}
+            >
               <BookLink book={book} selection={selection} className={styles.spine} label={book.title}>
                 <span className={coverOf(book, selection)}>
                   <span className={styles.spineTitle}>{spineTitleOf(book.title)}</span>

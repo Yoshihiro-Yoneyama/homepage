@@ -1,7 +1,7 @@
 import { bookThicknessOf } from "@/entities/post";
 import { booksPerTier, spineGap } from "./shelfSize";
 
-const longestTitle = 10;
+export const longestTitle = 10;
 const halfWidth = /^[\u0020-\u024f\uff61-\uff9f]/;
 const graphemes = new Intl.Segmenter("ja", { granularity: "grapheme" });
 

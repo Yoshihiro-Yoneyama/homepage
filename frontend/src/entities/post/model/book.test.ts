@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { bookInkOf, bookThicknessOf } from "./book";
+import { bookInkOf, bookSizeOf, bookThicknessOf } from "./book";
 
 test("本の色は 1 つ目のタグだけで決まり、同じタグならいつも同じ色になる", () => {
   expect(bookInkOf(["java", "ddd"])).toBe(bookInkOf(["java"]));
@@ -8,6 +8,13 @@ test("本の色は 1 つ目のタグだけで決まり、同じタグならい�
 
 test("タグのない本は、紙の色にする", () => {
   expect(bookInkOf([])).toBe("paper");
+});
+
+test("本の高さは slug だけで決まり、3 種類が混ざる", () => {
+  const sizes = Array.from({ length: 24 }, (_, index) => bookSizeOf(`post-${index + 1}`));
+
+  expect(bookSizeOf("post-1")).toBe(sizes[0]);
+  expect(new Set(sizes)).toEqual(new Set(["short", "medium", "tall"]));
 });
 
 test("本の厚みは、文字数が多いほど 1 に近づき、8,000 文字で止まる", () => {
