@@ -6,6 +6,7 @@ import { visuallyHidden } from "@/shared/ui";
 import { sectionOf } from "@/widgets/site-layout";
 import { latestPostsOf } from "../model/latestPosts";
 import { plateOf } from "../model/planRooms";
+import { heading } from "./homeSection.css";
 import * as styles from "./LatestPosts.css";
 
 const library = sectionOf("library");
@@ -17,7 +18,7 @@ export function LatestPosts() {
   return (
     <section className={styles.latest} aria-labelledby={headingId}>
       <div className={styles.head}>
-        <h2 id={headingId} className={styles.heading}>
+        <h2 id={headingId} className={heading}>
           <span className={styles.plate} aria-hidden="true">
             {plateOf("library")}
           </span>

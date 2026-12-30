@@ -413,6 +413,7 @@ test.each([
 });
 
 test("ホームでは、パンくずは今いる 1F PLAN だけになる", async () => {
+  servePublisherNotFound();
   apiServer.use(
     http.get("*/api/posts", () => HttpResponse.json({ posts: [], nextCursor: null })),
     http.get("*/api/shelf", () => HttpResponse.json({ number: 1, count: 1, books: [], tags: [] })),

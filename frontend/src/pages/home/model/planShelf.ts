@@ -17,10 +17,6 @@ function planBookWidth(length: number): number {
   return 4 + 8 * bookThicknessOf(length);
 }
 
-export function smallShelfBookWidth(length: number): number {
-  return 3 + 8 * bookThicknessOf(length);
-}
-
 export function planBooksOf(books: readonly Book[]): readonly PlanBook[] {
   return books.reduce<readonly PlanBook[]>((placed, book) => {
     const last = placed.at(-1)?.box;

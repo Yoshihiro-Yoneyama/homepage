@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Book } from "@/entities/post";
-import { newestShelfFrame, planBooksOf, smallShelfBookWidth, storageOf } from "./planShelf";
+import { newestShelfFrame, planBooksOf, storageOf } from "./planShelf";
 
 function books(count: number, length: number): readonly Book[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -33,13 +33,6 @@ test("いちばん厚い本が 24 冊並んでも、棚からはみ出さない"
   const last = planBooksOf(books(24, 100_000)).at(-1)?.box;
 
   expect(rightOf(last ?? newestShelfFrame)).toBeLessThan(rightOf(newestShelfFrame));
-});
-
-test("小さな棚は、いちばん厚い本が 24 冊並んでも、幅 375px の一覧（295px）に収まる", () => {
-  const gap = 1;
-  const width = books(24, 100_000).reduce((sum, book) => sum + smallShelfBookWidth(book.length), 0) + 23 * gap;
-
-  expect(width).toBeLessThanOrEqual(295);
 });
 
 function filledCells(shelfCount: number) {
