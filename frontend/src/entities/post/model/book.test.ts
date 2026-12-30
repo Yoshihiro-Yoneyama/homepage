@@ -6,6 +6,11 @@ test("本の色は 1 つ目のタグだけで決まり、同じタグならい�
   expect(bookInkOf(["java"])).not.toBe("paper");
 });
 
+test("タグの大文字と小文字を書き換えても、本の色は変わらない", () => {
+  expect(bookInkOf(["AI"])).toBe(bookInkOf(["ai"]));
+  expect(bookInkOf(["Java", "ddd"])).toBe(bookInkOf(["java"]));
+});
+
 test("タグのない本は、紙の色にする", () => {
   expect(bookInkOf([])).toBe("paper");
 });

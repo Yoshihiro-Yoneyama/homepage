@@ -14,7 +14,7 @@ function numberFrom(text: string): number {
 
 export function bookInkOf(tags: readonly string[]): BookInk {
   const [first] = tags;
-  return first === undefined ? "paper" : (tagInks[numberFrom(first) % tagInks.length] ?? "paper");
+  return first === undefined ? "paper" : (tagInks[numberFrom(first.toLowerCase()) % tagInks.length] ?? "paper");
 }
 
 export function bookSizeOf(slug: string): BookSize {

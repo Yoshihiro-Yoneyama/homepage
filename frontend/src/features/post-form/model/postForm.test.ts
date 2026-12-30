@@ -30,14 +30,15 @@ test("絵文字は 1 文字として数える", () => {
   expect(v.safeParse(postFormSchema, { ...valid, title: "😀".repeat(100) }).success).toBe(true);
 });
 
-test("タグの区切り方と大文字、小文字の違いだけなら、同じ記事とみなす", () => {
-  expect(isSamePost({ ...valid, tags: "Java, spring " }, { ...valid, tags: "java spring" })).toBe(true);
+test("タグの区切り方の違いだけなら、同じ記事とみなす", () => {
+  expect(isSamePost({ ...valid, tags: "java, spring " }, { ...valid, tags: "java spring" })).toBe(true);
 });
 
 test.each([
   ["タイトル", { title: "はじめての記事！" }],
   ["slug", { slug: "second-post" }],
   ["タグ", { tags: "java" }],
+  ["タグの大文字と小文字", { tags: "Java spring" }],
   ["本文", { body: "本文。" }],
 ])("%s が違えば、違う記事とみなす", (_, change) => {
   expect(isSamePost({ ...valid, ...change }, valid)).toBe(false);
