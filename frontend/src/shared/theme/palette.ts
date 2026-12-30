@@ -1,7 +1,9 @@
+const darkest = "#1b1c4a";
+
 export const palette = {
   background: "#262865",
   raised: "#323270",
-  codeBackground: "#1b1c4a",
+  codeBackground: darkest,
   line: "#3f408a",
   text: "#fafafa",
   muted: "#a9aacc",
@@ -9,7 +11,7 @@ export const palette = {
   heading: "#fec93b",
   trace: "#4c4c6c",
   grid: "#2d2e6c",
-  drawing: { axis: "#4c4c8c", furniture: "#6b6ca8", wall: "#e8e9f5", roomText: "#c9cae6" },
+  drawing: { axis: "#4c4c8c", furniture: "#6b6ca8", wall: "#e8e9f5", roomText: "#c9cae6", shadow: darkest },
   book: {
     mint: "#9ddfd3",
     sky: "#8fb8ff",

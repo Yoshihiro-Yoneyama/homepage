@@ -2,6 +2,10 @@ const tagInks = ["mint", "sky", "coral", "lilac", "sand"] as const;
 
 export type BookInk = (typeof tagInks)[number] | "paper";
 
+const bookSizes = ["short", "medium", "tall"] as const;
+
+export type BookSize = (typeof bookSizes)[number];
+
 const thickestLength = 8000;
 
 function numberFrom(text: string): number {
@@ -11,6 +15,10 @@ function numberFrom(text: string): number {
 export function bookInkOf(tags: readonly string[]): BookInk {
   const [first] = tags;
   return first === undefined ? "paper" : (tagInks[numberFrom(first) % tagInks.length] ?? "paper");
+}
+
+export function bookSizeOf(slug: string): BookSize {
+  return bookSizes[numberFrom(slug) % bookSizes.length] ?? "medium";
 }
 
 export function bookThicknessOf(length: number): number {
