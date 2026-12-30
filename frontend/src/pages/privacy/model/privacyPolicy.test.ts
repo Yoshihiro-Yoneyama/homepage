@@ -6,7 +6,7 @@ function shapeOf(section: LegalSection) {
   return {
     paragraphs: section.paragraphs?.length ?? 0,
     facts: section.facts?.length ?? 0,
-    links: section.links?.map((link) => link.href) ?? [],
+    links: section.links?.map((link) => ("email" in link ? "email" : link.href)) ?? [],
   };
 }
 

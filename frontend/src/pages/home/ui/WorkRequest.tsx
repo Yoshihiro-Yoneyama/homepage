@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { mailHrefOf, usePublisher } from "@/entities/publisher";
+import { EmailReveal, usePublisher } from "@/entities/publisher";
 import { hasProblemCode } from "@/shared/api";
 import { heading } from "./homeSection.css";
 import * as styles from "./WorkRequest.css";
@@ -18,9 +18,7 @@ export function WorkRequest() {
       ) : publisher.isSuccess ? (
         <>
           <p className={styles.note}>メールでお送りください。</p>
-          <a className={styles.mail} href={mailHrefOf(publisher.data.email)}>
-            {publisher.data.email}
-          </a>
+          <EmailReveal email={publisher.data.email} label="メールアドレスを表示" className={styles.mail} />
         </>
       ) : hasProblemCode(publisher.error, "PUBLISHER_NOT_FOUND") ? (
         <p className={styles.note}>連絡先は準備中です</p>

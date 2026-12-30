@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { mailHrefOf, type Publisher } from "@/entities/publisher";
+import { EmailReveal, type Publisher } from "@/entities/publisher";
 import { roomHeading, Sheet } from "@/widgets/site-layout";
 import * as styles from "./ContactPage.css";
 
@@ -13,9 +13,7 @@ export function ContactPage({ publisher }: { readonly publisher: Publisher | nul
           <>
             <p className={styles.paragraph}>お仕事のご相談は、メールでお送りください。</p>
             <p className={styles.paragraph}>
-              <a className={styles.mail} href={mailHrefOf(publisher.email)}>
-                {publisher.email}
-              </a>
+              <EmailReveal email={publisher.email} label="メールアドレスを表示" className={styles.mail} />
             </p>
             <p className={styles.paragraph}>
               電話番号は、

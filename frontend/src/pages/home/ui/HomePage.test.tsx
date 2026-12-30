@@ -156,12 +156,15 @@ function workRequest() {
   return screen.getByRole("region", { name: "お仕事のご相談" });
 }
 
-test("お仕事のご相談には、運営者情報のメールアドレスを、そのままメールを書けるリンクで出す", async () => {
+test("お仕事のご相談のメールアドレスは、押すまで出さず、押すとメールを書けるリンクで出す", async () => {
   servePublisher("work@example.com");
 
   renderRoutes([{ path: "/", Component: HomePage }], "/");
+  const reveal = await within(workRequest()).findByRole("button", { name: "メールアドレスを表示" });
+  expect(workRequest()).not.toHaveTextContent("work@example.com");
+  await userEvent.click(reveal);
 
-  expect(await within(workRequest()).findByRole("link", { name: "work@example.com" })).toHaveAttribute(
+  expect(within(workRequest()).getByRole("link", { name: "work@example.com" })).toHaveAttribute(
     "href",
     "mailto:work@example.com",
   );

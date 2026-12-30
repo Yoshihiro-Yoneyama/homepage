@@ -1,4 +1,4 @@
-import { mailHrefOf, type Publisher } from "@/entities/publisher";
+import type { Publisher } from "@/entities/publisher";
 import type { LegalLink, LegalSection, LegalVersion } from "@/widgets/legal-document";
 
 const CLOUDFLARE_POLICY_URL = "https://www.cloudflare.com/privacypolicy/";
@@ -15,7 +15,7 @@ export function privacyPolicyOf(publisher: Publisher | null): readonly LegalVers
 
 function contactLinksOf(publisher: Publisher | null, legalNotice: string): readonly LegalLink[] {
   const legal = { label: legalNotice, href: "/legal" };
-  return publisher === null ? [legal] : [{ label: publisher.email, href: mailHrefOf(publisher.email) }, legal];
+  return publisher === null ? [legal] : [{ email: publisher.email }, legal];
 }
 
 function french(publisher: Publisher | null): readonly LegalSection[] {
