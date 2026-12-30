@@ -22,7 +22,7 @@ function isSafeHttpsUrl(value: string): boolean {
 }
 
 const linkSchema = v.object({
-  label: v.pipe(v.string(), maxLength(30, "表示名は 30 文字までにします"), required("表示名を入力してください")),
+  label: v.pipe(v.string(), maxLength(50, "表示名は 50 文字までにします"), required("表示名を入力してください")),
   url: v.pipe(
     v.string(),
     v.check((value) => value.length <= 2000 && isSafeHttpsUrl(value), "https:// で始まる URL を入力してください"),
