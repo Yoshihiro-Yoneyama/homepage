@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { type PublishedPost, rememberLibrary } from "@/entities/post";
 import { PostDetailPage } from "./PostDetailPage";
 
@@ -60,4 +61,52 @@ test("棚から開いた記事では、書庫に戻るリンクが元の棚と�
   renderPost(post, rememberLibrary("?tag=java&shelf=2"));
 
   expect(screen.getByRole("link", { name: "書庫に戻る" })).toHaveAttribute("href", "/posts?tag=java&shelf=2");
+});
+
+const longPost: PublishedPost = { ...post, body: "## はじめに\n\n本文です。\n\n### 補足\n\n補足です。\n\n## おわりに" };
+
+function contents() {
+  return within(screen.getByRole("navigation", { name: "目次" }));
+}
+
+test("見出しが 2 つ以上ある記事には、見出しへのリンクを並べた目次を出す", () => {
+  renderPost(longPost);
+
+  const links = contents().getAllByRole("link");
+  expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["はじめに", "/posts/first-post#section-1"],
+    ["補足", "/posts/first-post#section-2"],
+    ["おわりに", "/posts/first-post#section-3"],
+  ]);
+});
+
+test("見出しが 1 つの記事には、目次を出さない", () => {
+  renderPost(post);
+
+  expect(screen.queryByRole("navigation", { name: "目次" })).not.toBeInTheDocument();
+});
+
+test("目次で見出しへ移ると、フォーカスも移り、書庫に戻るリンクは元の棚のまま変わらない", async () => {
+  renderPost(longPost, rememberLibrary("?tag=java&shelf=2"));
+  const heading = await screen.findByRole("heading", { level: 2, name: "おわりに" });
+
+  await userEvent.click(contents().getByRole("link", { name: "おわりに" }));
+
+  expect(heading).toHaveFocus();
+  expect(screen.getByRole("link", { name: "書庫に戻る" })).toHaveAttribute("href", "/posts?tag=java&shelf=2");
+});
+
+test("読み進めると、今読んでいる見出しが目次で変わる", async () => {
+  renderPost(longPost);
+  await screen.findByRole("heading", { level: 2, name: "おわりに" });
+  expect(contents().getByRole("link", { current: "location" })).toHaveTextContent("はじめに");
+
+  vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(10_000);
+  ["section-1", "section-2", "section-3"].forEach((id, index) => {
+    const heading = document.getElementById(id) ?? document.body;
+    vi.spyOn(heading, "getBoundingClientRect").mockReturnValue(new DOMRect(0, index * 600 - 600, 0, 0));
+  });
+  fireEvent.scroll(window);
+
+  expect(contents().getByRole("link", { current: "location" })).toHaveTextContent("補足");
 });

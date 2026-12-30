@@ -1,5 +1,5 @@
 import { style, styleVariants } from "@vanilla-extract/css";
-import { narrowScreen, vars } from "@/shared/theme";
+import { narrowScreen, roomyScreen, vars } from "@/shared/theme";
 
 const frameLine = `1px solid ${vars.color.accent}`;
 
@@ -46,11 +46,38 @@ export const label = style({
   overflowWrap: "anywhere",
 });
 
-const bodyBase = style({ padding: "40px clamp(20px, 4vw, 48px) 48px" });
+export const body = style({
+  padding: "40px clamp(20px, 4vw, 48px) 48px",
+});
 
-export const body = styleVariants({
-  wide: [bodyBase],
-  reading: [bodyBase, { boxSizing: "content-box", maxWidth: "46em", marginInline: "auto" }],
+const readingColumn = "minmax(0, 46em)";
+
+const readingBase = style([
+  body,
+  { display: "grid", gridTemplateColumns: readingColumn, columnGap: "44px", justifyContent: "center" },
+]);
+
+export const reading = styleVariants({
+  alone: [readingBase],
+  besideAside: [readingBase, { "@media": { [roomyScreen]: { gridTemplateColumns: `${readingColumn} 13rem` } } }],
+});
+
+export const readingText = style({ minWidth: 0 });
+
+export const aside = style({
+  display: "none",
+  "@media": {
+    [roomyScreen]: {
+      display: "block",
+      gridColumn: 2,
+      gridRow: 2,
+      alignSelf: "start",
+      position: "sticky",
+      top: "24px",
+      maxHeight: "calc(100vh - 48px)",
+      overflowY: "auto",
+    },
+  },
 });
 
 export const title = style({

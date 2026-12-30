@@ -1,31 +1,31 @@
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
-import { Sheet, type SheetProps } from "./Sheet";
+import { ReadingSheet } from "./Sheet";
 import * as styles from "./Sheet.css";
 
-function renderSheet(props: Pick<SheetProps, "column"> = {}) {
+function renderReadingSheet(aside?: ReactNode) {
   render(
     <MemoryRouter>
-      <Sheet label="SHEET" back="home" title="見出し" {...props}>
+      <ReadingSheet label="SHEET" back="library" title="見出し" aside={aside}>
         <p>本文</p>
-      </Sheet>
+      </ReadingSheet>
     </MemoryRouter>,
   );
+  return screen.getByRole("heading", { level: 1, name: "見出し" }).parentElement;
 }
 
-test("読みもののページでは、見出しと本文を、中央に寄せた同じ列に入れる", () => {
-  renderSheet({ column: "reading" });
+test("読みもののページでは、見出しと本文を、真ん中に置いた同じ列に入れる", () => {
+  const column = renderReadingSheet();
 
-  const column = screen.getByRole("heading", { level: 1, name: "見出し" }).parentElement;
-  expect(column).toHaveClass(styles.body.reading);
+  expect(column).toHaveClass(styles.reading.alone);
   expect(column).toContainElement(screen.getByText("本文"));
 });
 
-test("列を指定しないページでは、枠の幅いっぱいを使う", () => {
-  renderSheet();
+test("本文の横に置くものがあれば、見出しと本文の列の隣に並べる", () => {
+  const column = renderReadingSheet(<p>目次</p>);
 
-  const column = screen.getByRole("heading", { level: 1, name: "見出し" }).parentElement;
-  expect(column).toHaveClass(styles.body.wide);
-  expect(column).not.toHaveClass(styles.body.reading);
+  expect(column).toHaveClass(styles.reading.besideAside);
+  expect(screen.getByText("目次").parentElement).toHaveClass(styles.aside);
 });

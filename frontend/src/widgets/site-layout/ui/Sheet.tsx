@@ -26,26 +26,40 @@ export type SheetProps = {
   readonly back: SectionId;
   readonly backSearch?: string;
   readonly title: ReactNode;
-  readonly column?: keyof typeof styles.body;
   readonly children: ReactNode;
 };
 
-export function Sheet({ label, back, backSearch = "", title, column = "wide", children }: SheetProps) {
-  const backTo = sectionOf(back);
+export function Sheet({ label, back, backSearch = "", title, children }: SheetProps) {
   return (
-    <SheetFrame
-      label={label}
-      lead={
-        <Link className={styles.back} to={`${backTo.path}${backSearch}`}>
-          <span aria-hidden="true">←</span>
-          {backLinkLabel(backTo)}
-        </Link>
-      }
-    >
-      <div className={styles.body[column]}>
+    <SheetFrame label={label} lead={<BackLink to={back} search={backSearch} />}>
+      <div className={styles.body}>
         <h1 className={styles.title}>{title}</h1>
         {children}
       </div>
     </SheetFrame>
+  );
+}
+
+export type ReadingSheetProps = SheetProps & { readonly aside?: ReactNode };
+
+export function ReadingSheet({ label, back, backSearch = "", title, aside, children }: ReadingSheetProps) {
+  return (
+    <SheetFrame label={label} lead={<BackLink to={back} search={backSearch} />}>
+      <div className={aside === undefined ? styles.reading.alone : styles.reading.besideAside}>
+        <h1 className={styles.title}>{title}</h1>
+        <div className={styles.readingText}>{children}</div>
+        {aside !== undefined && <div className={styles.aside}>{aside}</div>}
+      </div>
+    </SheetFrame>
+  );
+}
+
+function BackLink({ to, search }: { readonly to: SectionId; readonly search: string }) {
+  const section = sectionOf(to);
+  return (
+    <Link className={styles.back} to={`${section.path}${search}`}>
+      <span aria-hidden="true">←</span>
+      {backLinkLabel(section)}
+    </Link>
   );
 }
