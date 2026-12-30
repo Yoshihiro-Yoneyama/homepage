@@ -7,7 +7,7 @@ import yoneyama.dev.homepage.domain.InvalidValueException;
 
 public record ProfileLink(String label, URI url) {
 
-  private static final int LABEL_MAX_LENGTH = 30;
+  private static final int LABEL_MAX_LENGTH = 50;
   private static final int URL_MAX_LENGTH = 2_000;
 
   public ProfileLink {
@@ -15,7 +15,7 @@ public record ProfileLink(String label, URI url) {
     Objects.requireNonNull(url, "url");
     label = label.strip();
     if (label.isEmpty() || label.codePointCount(0, label.length()) > LABEL_MAX_LENGTH) {
-      throw new InvalidValueException("links", "リンクの表示名は 1〜30 文字にします");
+      throw new InvalidValueException("links", "リンクの表示名は 1〜50 文字にします");
     }
     if (!isSafeHttpsUrl(url)) {
       throw new InvalidValueException("links", "リンクの URL は https:// で始まる 2000 文字までの URL にします");

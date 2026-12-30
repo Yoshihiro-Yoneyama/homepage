@@ -70,9 +70,10 @@ class ProfileValuesTest {
   }
 
   @Test
-  void リンクの表示名は1から30文字() {
+  void リンクの表示名は1から50文字() {
     assertInvalid("links", () -> ProfileLink.of(" ", "https://example.com"));
-    assertInvalid("links", () -> ProfileLink.of("a".repeat(31), "https://example.com"));
+    assertThat(ProfileLink.of("あ".repeat(50), "https://example.com").label()).hasSize(50);
+    assertInvalid("links", () -> ProfileLink.of("a".repeat(51), "https://example.com"));
   }
 
   @Test
