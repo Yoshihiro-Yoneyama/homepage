@@ -61,7 +61,7 @@ export function isSamePost(a: PostFormValues, b: PostFormValues): boolean {
 }
 
 function tagsKeyOf(values: PostFormValues): string {
-  return splitTags(values.tags).join(" ").toLowerCase();
+  return splitTags(values.tags).join(" ");
 }
 
 const FIELDS: ReadonlySet<string> = new Set(["title", "slug", "tags", "body"]);

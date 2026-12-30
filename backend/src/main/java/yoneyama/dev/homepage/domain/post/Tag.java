@@ -10,11 +10,15 @@ public record Tag(String value) {
 
   public Tag {
     Objects.requireNonNull(value, "value");
-    value = value.strip().toLowerCase(Locale.ROOT);
+    value = value.strip();
     if (value.isEmpty()
         || value.codePointCount(0, value.length()) > MAX_LENGTH
         || value.codePoints().anyMatch(Character::isWhitespace)) {
       throw new InvalidValueException("tags", "タグは空白を含まない 1〜30 文字にします");
     }
+  }
+
+  public String key() {
+    return value.toLowerCase(Locale.ROOT);
   }
 }

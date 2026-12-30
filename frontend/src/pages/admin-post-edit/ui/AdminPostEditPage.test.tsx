@@ -227,7 +227,7 @@ test("ほかの記事と、新しい記事の書きかけは出さない", async
 });
 
 test("保存済みの内容と同じ書きかけは出さない", async () => {
-  const values = { title: draft.title, slug: draft.slug, tags: "Java,", body: draft.body };
+  const values = { title: draft.title, slug: draft.slug, tags: "java,", body: draft.body };
   keepUnsavedPost(newUnsavedPostKey(), { postId: "post-1", values, basedOn: { ...values, body: "前の本文" } });
   apiServer.use(serve(draft));
 
@@ -235,6 +235,16 @@ test("保存済みの内容と同じ書きかけは出さない", async () => {
 
   expect(await screen.findByLabelText("タイトル")).toBeVisible();
   expect(screen.queryByRole("button", { name: "続きから書く" })).not.toBeInTheDocument();
+});
+
+test("タグの大文字と小文字だけを書き換えた書きかけも出す", async () => {
+  const values = { title: draft.title, slug: draft.slug, tags: "Java", body: draft.body };
+  keepUnsavedPost(newUnsavedPostKey(), { postId: "post-1", values, basedOn: values });
+  apiServer.use(serve(draft));
+
+  renderEdit();
+
+  expect(await screen.findByRole("button", { name: "続きから書く" })).toBeVisible();
 });
 
 test("保存して書き続けているあいだに別の画面から戻っても、入力欄は書いたまま残る", async () => {
