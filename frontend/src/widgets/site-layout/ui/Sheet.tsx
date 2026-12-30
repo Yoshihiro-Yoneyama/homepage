@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { backLinkLabel, type SectionId, sectionOf } from "../model/sections";
+import { ScreenText } from "./ScreenText";
 import * as styles from "./Sheet.css";
 
 export type SheetFrameProps = {
@@ -59,7 +60,10 @@ function BackLink({ to, search }: { readonly to: SectionId; readonly search: str
   return (
     <Link className={styles.back} to={`${section.path}${search}`}>
       <span aria-hidden="true">←</span>
-      {backLinkLabel(section)}
+      <ScreenText
+        wide={backLinkLabel(section.room)}
+        compact={section.compactRoom === undefined ? undefined : backLinkLabel(section.compactRoom)}
+      />
     </Link>
   );
 }
