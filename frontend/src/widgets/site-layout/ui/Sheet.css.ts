@@ -62,7 +62,7 @@ export const reading = styleVariants({
   besideAside: [readingBase, { "@media": { [roomyScreen]: { gridTemplateColumns: `${readingColumn} 13rem` } } }],
 });
 
-export const readingText = style({ minWidth: 0 });
+export const readingText = style({ gridColumn: 1, gridRow: 2, minWidth: 0 });
 
 export const aside = style({
   display: "none",
