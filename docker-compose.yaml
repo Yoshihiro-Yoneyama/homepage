@@ -64,7 +64,7 @@ services:
 
   access-log:
     logging: *logging
-    image: alpine:3.23
+    image: alpine:3.25
     command: ["sh", "-c", "while true; do sh /opt/access-log/rotate.sh && printf 'access_log_rotated_timestamp_seconds %s\\n' \"$$(date +%s)\" > /var/lib/access-log/rotated.prom.tmp && mv /var/lib/access-log/rotated.prom.tmp /var/lib/access-log/rotated.prom; sleep 60; done"]
     volumes:
       - ./traefik/access-log:/opt/access-log:ro
