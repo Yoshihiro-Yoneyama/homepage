@@ -98,7 +98,7 @@ export const title = styleVariants({
     titleBase,
     {
       margin: "0 0 20px",
-      fontSize: "clamp(1.875rem, 3.6vw, 2.375rem)",
+      fontSize: "1.875rem",
       fontWeight: 700,
       lineHeight: 1.35,
       letterSpacing: "0.06em",
