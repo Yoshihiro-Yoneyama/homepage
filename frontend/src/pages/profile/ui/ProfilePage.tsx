@@ -11,18 +11,30 @@ export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
   const links = httpsLinksOf(profile);
   const career = profile?.career ?? [];
   return (
-    <Sheet label="SHEET A-101 — ENTRANCE / S=1:100" back="home" title="プロフィール" titleStyle="room">
+    <Sheet label="SHEET A-101 — ENTRANCE / S=1:100" back="home" {...headingOf(profile)}>
       {profile === null ? (
         <p className={styles.status}>自己紹介はまだありません</p>
       ) : (
-        <div className={styles.summary}>
-          <p className={styles.name}>{profile.name}</p>
+        <div className={styles.bio}>
           <Markdown source={profile.bio} />
         </div>
       )}
-      <div className={styles.columns}>
+      <div className={styles.details}>
+        <section aria-labelledby="profile-stack">
+          <h2 id="profile-stack" className={styles.heading}>
+            SKILLS — 技術スタック
+          </h2>
+          <dl className={styles.stack}>
+            {techStack.map((row) => (
+              <div key={row.label} className={styles.stackRow}>
+                <dt className={styles.stackLabel}>{row.label}</dt>
+                <dd className={styles.stackValue}>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
         {career.length > 0 && (
-          <section className={styles.column} aria-labelledby="profile-career">
+          <section aria-labelledby="profile-career">
             <h2 id="profile-career" className={styles.heading}>
               CAREER — 経歴
             </h2>
@@ -38,38 +50,31 @@ export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
             </ol>
           </section>
         )}
-        <section className={styles.column} aria-labelledby="profile-stack">
-          <h2 id="profile-stack" className={styles.heading}>
-            SKILLS — 技術スタック
-          </h2>
-          <dl className={styles.stack}>
-            {techStack.map((row) => (
-              <div key={row.label} className={styles.stackRow}>
-                <dt className={styles.stackLabel}>{row.label}</dt>
-                <dd className={styles.stackValue}>{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        {links.length > 0 && (
+          <section aria-labelledby="profile-links">
+            <h2 id="profile-links" className={styles.heading}>
+              LINKS — リンク
+            </h2>
+            <ul className={styles.linkList}>
+              {links.map((link) => (
+                <li key={link.url}>
+                  <a className={styles.link} href={link.url} target="_blank" rel="noopener noreferrer">
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
-      {links.length > 0 && (
-        <section className={styles.links} aria-labelledby="profile-links">
-          <h2 id="profile-links" className={styles.heading}>
-            LINKS — リンク
-          </h2>
-          <ul className={styles.linkList}>
-            {links.map((link) => (
-              <li key={link.url}>
-                <a className={styles.link} href={link.url} target="_blank" rel="noopener noreferrer">
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </Sheet>
   );
+}
+
+function headingOf(profile: Profile | null) {
+  return profile === null
+    ? ({ title: "プロフィール", titleStyle: "room" } as const)
+    : ({ eyebrow: "プロフィール", title: profile.name, titleStyle: "person" } as const);
 }
 
 function Period({ entry }: { readonly entry: CareerEntry }) {

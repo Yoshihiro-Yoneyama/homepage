@@ -1,30 +1,21 @@
-import { style } from "@vanilla-extract/css";
+import { globalStyle, style } from "@vanilla-extract/css";
 import { vars } from "@/shared/theme";
 
 const noteColor = `color-mix(in srgb, ${vars.color.text} 40%, ${vars.color.muted})`;
 const dashed = `1px dashed ${vars.color.line}`;
 
-export const summary = style({
-  maxWidth: "46em",
-  margin: "-12px 0 40px",
-  padding: "16px 20px",
-  borderLeft: `3px solid ${vars.color.heading}`,
-  backgroundColor: `color-mix(in srgb, ${vars.color.codeBackground} 60%, transparent)`,
-});
+export const bio = style({ maxWidth: "47em", marginBottom: "56px" });
 
-export const name = style({
-  margin: "0 0 8px",
-  fontSize: "1.0625rem",
-  fontWeight: 700,
-});
+globalStyle(`${bio} > div`, { fontSize: "1.125rem", lineHeight: 2.1 });
+globalStyle(`${bio} > div > p:first-child`, { fontSize: "1.25rem" });
 
-export const columns = style({
-  display: "flex",
-  flexWrap: "wrap",
-  gap: "40px 64px",
+export const details = style({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  gap: "44px",
+  paddingTop: "36px",
+  borderTop: `1px solid ${vars.color.line}`,
 });
-
-export const column = style({ flex: "1 1 420px", minWidth: 0 });
 
 export const heading = style({
   margin: "0 0 12px",
@@ -95,8 +86,6 @@ export const stackLabel = style({
 });
 
 export const stackValue = style({ margin: 0, padding: "12px 0", fontFamily: vars.font.code });
-
-export const links = style({ marginTop: "40px" });
 
 export const linkList = style({
   display: "flex",
