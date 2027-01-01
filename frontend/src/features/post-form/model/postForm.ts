@@ -78,7 +78,7 @@ export function fieldErrorsOf(error: unknown): FieldError[] {
     case "VALIDATION_FAILED":
       return (problem.errors ?? []).flatMap((invalid) =>
         FIELDS.has(invalid.field)
-          ? [{ field: invalid.field as keyof PostFormValues, message: "この項目を確かめてください" }]
+          ? [{ field: invalid.field as keyof PostFormValues, message: "この項目を確認してください" }]
           : [],
       );
     default:

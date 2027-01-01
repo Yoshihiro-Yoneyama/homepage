@@ -99,7 +99,7 @@ test("打ち間違えた SIREN は、送らずに知らせる", async () => {
   await userEvent.type(siren, "123456789");
   await userEvent.click(screen.getByRole("button", { name: "保存する" }));
 
-  expect(await screen.findByText("9 桁の SIREN を確かめてください")).toBeVisible();
+  expect(await screen.findByText("9 桁の SIREN を確認してください")).toBeVisible();
 });
 
 test("ほかの画面で変わっていたら、読み込み直すボタンを出す", async () => {

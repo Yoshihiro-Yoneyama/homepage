@@ -22,7 +22,7 @@ test("TVA 番号は空でも、SIREN と同じ事業者のものでも保存で�
 });
 
 test.each(["FR00123456782", "FRZZ123456782"])("検査用の 2 桁が合わない TVA 番号 %s は受け付けない", (vatNumber) => {
-  expect(messagesOf({ ...valid, vatNumber })).toEqual([["vatNumber", "TVA 番号の FR のあとの 2 桁を確かめてください"]]);
+  expect(messagesOf({ ...valid, vatNumber })).toEqual([["vatNumber", "TVA 番号の FR のあとの 2 桁を確認してください"]]);
 });
 
 test("TVA 番号の終わりの 9 桁が SIREN と違えば知らせる", () => {

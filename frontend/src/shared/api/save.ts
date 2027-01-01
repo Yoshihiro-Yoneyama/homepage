@@ -26,7 +26,7 @@ export function fieldErrorOf<Field extends string>(
   failure: SaveFailure<Field> | undefined,
   field: Field,
 ): string | undefined {
-  return failure?.invalidFields.includes(field) ? "この項目を確かめてください" : undefined;
+  return failure?.invalidFields.includes(field) ? "この項目を確認してください" : undefined;
 }
 
 function invalidFieldsOf<Field extends string>(error: unknown, fields: readonly Field[]): readonly Field[] {

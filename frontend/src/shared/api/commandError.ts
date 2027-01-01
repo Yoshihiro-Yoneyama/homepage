@@ -10,7 +10,7 @@ export function commandErrorMessage(error: unknown): string {
       return "ほかの画面で変更されました。読み込み直してから、もう一度保存してください。";
     case "VALIDATION_FAILED":
     case "MALFORMED_REQUEST":
-      return "入力を確かめてください。";
+      return "入力を確認してください。";
     default:
       return "保存できませんでした。時間をおいて、もう一度試してください。";
   }

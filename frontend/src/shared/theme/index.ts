@@ -1,6 +1,5 @@
 export {
   compactScreen,
-  hoverNone,
   motionAllowed,
   narrowScreen,
   roomyScreen,

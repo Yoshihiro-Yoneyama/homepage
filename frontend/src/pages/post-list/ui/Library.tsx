@@ -62,39 +62,46 @@ export function Library({ shelf, tag }: { readonly shelf: Shelf; readonly tag: s
   }
   const previous = shelf.number > 1 ? shelf.number - 1 : undefined;
   const next = shelf.number < shelf.count ? shelf.number + 1 : undefined;
+  const hasOtherShelves = shelf.count > 1;
 
   return (
     <div className={styles.library}>
       <div className={styles.shelfColumn}>
-        <nav className={styles.shelfNav} aria-label="棚を移る">
-          {previous !== undefined && (
-            <Link className={styles.previousShelf} to={pathOf(previous)} preventScrollReset>
-              <span ref={keepFocusOnShelf} aria-hidden="true">
-                ←
-              </span>
-              前の棚
-            </Link>
-          )}
-          <span ref={shelfNumber} className={styles.shelfNumber} tabIndex={-1}>
-            棚 {shelf.number} / {shelf.count}
-          </span>
-          {next !== undefined && (
-            <Link className={styles.nextShelf} to={pathOf(next)} preventScrollReset>
-              次の棚
-              <span ref={keepFocusOnShelf} aria-hidden="true">
-                →
-              </span>
-            </Link>
-          )}
-        </nav>
+        {hasOtherShelves && (
+          <nav className={styles.shelfNav} aria-label="棚を移る">
+            {previous !== undefined && (
+              <Link className={styles.previousShelf} to={pathOf(previous)} preventScrollReset>
+                <span ref={keepFocusOnShelf} aria-hidden="true">
+                  ←
+                </span>
+                前の棚
+              </Link>
+            )}
+            <span ref={shelfNumber} className={styles.shelfNumber} tabIndex={-1}>
+              棚 {shelf.number} / {shelf.count}
+            </span>
+            {next !== undefined && (
+              <Link className={styles.nextShelf} to={pathOf(next)} preventScrollReset>
+                次の棚
+                <span ref={keepFocusOnShelf} aria-hidden="true">
+                  →
+                </span>
+              </Link>
+            )}
+          </nav>
+        )}
         <Bookcase books={shelf.books} selection={selection} />
-        <PulledBook books={shelf.books} selection={selection} />
       </div>
       <div>
         {shelf.books.length === 0 ? (
           <p className={styles.status}>まだ記事はありません</p>
         ) : (
-          <BookList heading="この棚の本" books={shelf.books.toReversed()} selection={selection} />
+          <BookList
+            name="この棚の本"
+            showsName={hasOtherShelves}
+            books={shelf.books.toReversed()}
+            selection={selection}
+          />
         )}
         {previous !== undefined && hasFewBooks(shelf.books) && (
           <PreviousBooks number={previous} tag={tag} selection={selection} />
@@ -170,29 +177,13 @@ function Bookcase({ books, selection }: BooksProps) {
   );
 }
 
-function PulledBook({ books, selection }: BooksProps) {
-  const selected = books.find((book) => book.slug === selection.slug);
-  const shown = selected ?? books.at(-1);
-  return (
-    <div className={styles.pulledBook} aria-hidden="true">
-      {shown !== undefined && (
-        <>
-          <p className={styles.caption}>{selected === undefined ? "この棚でいちばん新しい本" : "引き出した本"}</p>
-          <p className={styles.pulledTitle}>{shown.title}</p>
-          <p className={styles.caption}>
-            {[formatDate(shown.firstPublishedAt), ...shown.tags.map((tag) => `#${tag}`)].join("　")}
-          </p>
-        </>
-      )}
-    </div>
-  );
-}
+type BookListProps = BooksProps & { readonly name: string; readonly showsName: boolean };
 
-function BookList({ heading, books, selection }: BooksProps & { readonly heading: string }) {
+function BookList({ name, showsName, books, selection }: BookListProps) {
   return (
     <>
-      <h2 className={styles.listHeading}>{heading}</h2>
-      <ol className={styles.rows} aria-label={heading}>
+      {showsName && <h2 className={styles.listHeading}>{name}</h2>}
+      <ol className={styles.rows} aria-label={name}>
         {books.map((book) => (
           <li key={book.slug} className={selection.slug === book.slug ? styles.rowSelected : styles.row}>
             <BookLink book={book} selection={selection} className={styles.rowTitle}>
@@ -202,10 +193,6 @@ function BookList({ heading, books, selection }: BooksProps & { readonly heading
               <span>
                 <span className={visuallyHidden}>公開日：</span>
                 <time dateTime={book.firstPublishedAt}>{formatDate(book.firstPublishedAt)}</time>
-              </span>
-              <span>
-                <span className={visuallyHidden}>slug：</span>
-                {book.slug}
               </span>
               {book.tags.length > 0 && (
                 <span className={styles.tags}>
@@ -233,7 +220,8 @@ function PreviousBooks({
   const shelf = useShelf({ number, tag });
   return shelf.data === undefined ? null : (
     <BookList
-      heading="前の棚の新しい本"
+      name="前の棚の新しい本"
+      showsName
       books={shelf.data.books.slice(-previousBookCount).toReversed()}
       selection={selection}
     />

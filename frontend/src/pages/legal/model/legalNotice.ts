@@ -60,7 +60,7 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
       heading: "サイトの運営者",
       facts: [
         { label: "氏名", value: `${publisher.name} EI` },
-        { label: "事業の形", value: "個人事業主（EI）" },
+        { label: "事業形態", value: "個人事業主（EI）" },
         ...(publisher.address === null ? [] : [{ label: "住所", value: publisher.address }]),
         { label: "電話番号", value: publisher.phone, href: phoneHrefOf(publisher.phone) },
         { label: "メールアドレス", email: publisher.email },
@@ -70,7 +70,7 @@ function japanese(publisher: Publisher | null): readonly LegalSection[] {
           : [{ label: "TVA 番号（付加価値税の番号）", value: publisher.vatNumber }]),
       ],
     },
-    { heading: "発行の責任者", paragraphs: [publisher.name] },
+    { heading: "発行責任者", paragraphs: [publisher.name] },
     {
       heading: "ホスティング（サーバーの運営）",
       paragraphs: [

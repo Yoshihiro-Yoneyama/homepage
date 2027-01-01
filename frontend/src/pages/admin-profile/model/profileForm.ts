@@ -34,7 +34,7 @@ const careerSchema = v.pipe(
     start: v.pipe(v.string(), v.regex(MONTH, "始まりの年月を入力してください")),
     end: v.pipe(
       v.string(),
-      v.check((value) => value === "" || MONTH.test(value), "終わりの年月を確かめてください"),
+      v.check((value) => value === "" || MONTH.test(value), "終わりの年月を確認してください"),
     ),
     organization: v.pipe(v.string(), maxLength(100, "組織は 100 文字までにします"), required("組織を入力してください")),
     role: v.pipe(v.string(), maxLength(100, "役割は 100 文字までにします")),

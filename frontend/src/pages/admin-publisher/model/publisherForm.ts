@@ -68,19 +68,19 @@ export const publisherFormSchema = v.pipe(
     ),
     email: v.pipe(
       v.string(),
-      v.check((value) => value.trim().length <= 254 && EMAIL.test(value.trim()), "メールアドレスを確かめてください"),
+      v.check((value) => value.trim().length <= 254 && EMAIL.test(value.trim()), "メールアドレスを確認してください"),
     ),
-    siren: v.pipe(v.string(), v.check(isSiren, "9 桁の SIREN を確かめてください")),
+    siren: v.pipe(v.string(), v.check(isSiren, "9 桁の SIREN を確認してください")),
     vatNumber: v.pipe(
       v.string(),
       v.check(
         (value) => value.trim() === "" || FRENCH_VAT_NUMBER.test(vatNumberOf(value)),
-        "FR で始まる TVA 番号を確かめてください",
+        "FR で始まる TVA 番号を確認してください",
       ),
       v.check((value) => {
         const vatNumber = vatNumberOf(value);
         return value.trim() === "" || !FRENCH_VAT_NUMBER.test(vatNumber) || hasValidVatKey(vatNumber);
-      }, "TVA 番号の FR のあとの 2 桁を確かめてください"),
+      }, "TVA 番号の FR のあとの 2 桁を確認してください"),
     ),
   }),
   v.forward(

@@ -35,7 +35,7 @@ test("入力のエラーは、項目の名前から欄ごとにまとめ、画�
 
   expect(failure.conflict).toBe(false);
   expect(failure.invalidFields).toEqual(["name", "links"]);
-  expect(fieldErrorOf(failure, "links")).toBe("この項目を確かめてください");
+  expect(fieldErrorOf(failure, "links")).toBe("この項目を確認してください");
   expect(fieldErrorOf(failure, "bio")).toBeUndefined();
 });
 

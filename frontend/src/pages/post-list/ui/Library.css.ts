@@ -1,5 +1,5 @@
 import { style, styleVariants } from "@vanilla-extract/css";
-import { hoverNone, motionAllowed, stackedScreen, tallWideScreen, vars } from "@/shared/theme";
+import { motionAllowed, stackedScreen, tallWideScreen, vars } from "@/shared/theme";
 import { pullDistance, spineGap, spineHeights, tierHeight, titleMargin, titleSize } from "../model/shelfSize";
 
 const shelfWidth = "478px";
@@ -75,7 +75,6 @@ export const olderShelf = style([shelfLink, { marginTop: "12px" }]);
 
 export const shelfNumber = style({
   gridArea: "number",
-  fontFamily: vars.font.code,
   fontSize: "0.9375rem",
   fontWeight: 700,
   color: vars.color.heading,
@@ -140,35 +139,6 @@ export const spineTitle = style({
   textOverflow: "ellipsis",
 });
 
-export const pulledBook = style({
-  height: "7.5rem",
-  paddingTop: "14px",
-  overflow: "hidden",
-  "@media": { [hoverNone]: { display: "none" } },
-});
-
-export const caption = style({
-  margin: 0,
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-  fontFamily: vars.font.code,
-  fontSize: "0.8125rem",
-  color: vars.color.muted,
-});
-
-export const pulledTitle = style({
-  display: "-webkit-box",
-  WebkitBoxOrient: "vertical",
-  WebkitLineClamp: 2,
-  overflow: "hidden",
-  margin: 0,
-  fontSize: "1.0625rem",
-  lineHeight: 1.55,
-  color: vars.color.text,
-  wordBreak: "auto-phrase",
-});
-
 export const listHeading = style({
   display: "flex",
   alignItems: "center",
@@ -215,8 +185,7 @@ export const details = style({
   display: "flex",
   flexWrap: "wrap",
   gap: "0 14px",
-  fontFamily: vars.font.code,
-  fontSize: "0.8125rem",
+  fontSize: "0.9375rem",
   fontVariantNumeric: "tabular-nums",
   color: vars.color.muted,
   overflowWrap: "anywhere",

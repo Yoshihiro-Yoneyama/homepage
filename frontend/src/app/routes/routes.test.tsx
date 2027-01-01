@@ -96,6 +96,8 @@ test("公開されていない記事は、ヘッダーの下にページが見�
   renderSite("/posts/missing");
 
   expect(await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" })).toBeVisible();
+  expect(linkInMain("記事の一覧")).toHaveAttribute("href", "/posts");
+  expect(linkInMain("ホーム")).toHaveAttribute("href", "/");
   expect(screen.getByRole("navigation", { name: "サイト" })).toBeVisible();
 });
 

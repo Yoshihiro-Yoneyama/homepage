@@ -88,7 +88,7 @@ test("背表紙の題名は 10 字で省略し、読み上げには全部の題�
   expect(spines()[0]).toHaveAccessibleName("1台ずつ入れ替えて、止めずに更新する");
 });
 
-test("一覧には、出ている棚と同じ本を新しい順に、公開日、slug、タグと一緒に並べる", async () => {
+test("一覧には、出ている棚と同じ本を新しい順に、公開日、タグと一緒に並べる", async () => {
   serveShelves([[book(1), book(2, { title: "新しい記事", tags: ["java", "ddd"] })]]);
 
   renderPostList();
@@ -100,9 +100,9 @@ test("一覧には、出ている棚と同じ本を新しい順に、公開日�
     "/posts/post-2",
   );
   expect(newest).toHaveTextContent("公開日：2026-12-01");
-  expect(newest).toHaveTextContent("slug：post-2");
   expect(newest).toHaveTextContent("タグ：#java #ddd");
-  expect(oldest).toHaveTextContent("slug：post-1");
+  expect(within(oldest as HTMLElement).getByRole("link", { name: "1 番目に公開した記事の題名" })).toBeVisible();
+  expect(screen.queryByText(/post-1/)).not.toBeInTheDocument();
 });
 
 test("前の棚と次の棚へ移れ、端の棚ではその向きのリンクを出さない", async () => {
@@ -165,7 +165,26 @@ test("まだない棚の URL では、いちばん新しい棚へ案内する", 
 
   expect(await screen.findByText("この棚はまだありません。")).toBeVisible();
   await userEvent.click(screen.getByRole("link", { name: "いちばん新しい棚を見る" }));
-  expect(await screen.findByText("棚 1 / 1")).toBeVisible();
+  expect(await screen.findByRole("region", { name: "本棚" })).toBeVisible();
+});
+
+test("棚が 1 つのうちは、棚の番号も、一覧の見出しも出さない", async () => {
+  serveShelves([books(1, 3)]);
+
+  renderPostList();
+
+  expect(await screen.findByRole("list", { name: "この棚の本" })).toBeVisible();
+  expect(screen.queryByRole("navigation", { name: "棚を移る" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "この棚の本" })).not.toBeInTheDocument();
+});
+
+test("棚が 2 つになったら、一覧に見出しを付けて、どの棚の本かを示す", async () => {
+  serveShelves([books(1, 24), books(25, 25)]);
+
+  renderPostList();
+
+  expect(await screen.findByRole("heading", { level: 2, name: "この棚の本" })).toBeVisible();
+  expect(await screen.findByRole("heading", { level: 2, name: "前の棚の新しい本" })).toBeVisible();
 });
 
 test("棚の番号として読めない URL では、いちばん新しい棚を出す", async () => {
@@ -196,7 +215,6 @@ function rowOf(title: string) {
 function expectPulled(title: string) {
   expect(spineOf(title).firstElementChild).toHaveClass(styles.pulled);
   expect(rowOf(title).closest("li")).toHaveClass(styles.rowSelected);
-  expect(screen.getByText("引き出した本").parentElement).toHaveTextContent(title);
 }
 
 function expectNothingPulled() {
@@ -204,8 +222,6 @@ function expectNothingPulled() {
     expect(spineOf(title).firstElementChild).not.toHaveClass(styles.pulled);
     expect(rowOf(title).closest("li")).not.toHaveClass(styles.rowSelected);
   }
-  expect(screen.queryByText("引き出した本")).not.toBeInTheDocument();
-  expect(screen.getByText("この棚でいちばん新しい本").parentElement).toHaveTextContent(second);
 }
 
 test.each([

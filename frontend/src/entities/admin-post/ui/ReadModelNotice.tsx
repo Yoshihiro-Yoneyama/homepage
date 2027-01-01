@@ -15,7 +15,7 @@ export function ReadModelNotice({
     return null;
   }
   if (current === "HALTED") {
-    return <Notice tone="error">記事の一覧への反映が止まっています。サーバーのログを確かめてください。</Notice>;
+    return <Notice tone="error">記事の一覧への反映が止まっています。サーバーのログを確認してください。</Notice>;
   }
   if (current === "CAUGHT_UP") {
     return (
