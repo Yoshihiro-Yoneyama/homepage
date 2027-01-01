@@ -109,7 +109,7 @@ src/
 | `/posts` | 書庫（24 冊ずつの本棚と、その棚の一覧。`?shelf=` で棚、`?tag=` でタグの絞り込み） | 画面の中で `useShelf` |
 | `/posts/:slug` | 記事の詳細 | `clientLoader` で `queryClient.ensureQueryData` |
 | `/profile` | 玄関（自己紹介、経歴、使っている技術、登壇） | `clientLoader` で `queryClient.ensureQueryData` |
-| `/work` | アトリエ（実績。1 件目はこのサイトの構成） | ― |
+| `/work` | アトリエ（実績。1 件目はこのホームページ） | ― |
 | `/contact` | 郵便受け（仕事の相談の連絡先） | `clientLoader` で `loadPublisher`（メールアドレスを使う） |
 | `/legal` | 運営者情報（フランス語の原文と日本語訳） | `clientLoader` で `loadPublisher` |
 | `/privacy` | プライバシーポリシー（フランス語の原文と日本語訳） | `clientLoader` で `loadPublisher`（連絡先に使う） |
