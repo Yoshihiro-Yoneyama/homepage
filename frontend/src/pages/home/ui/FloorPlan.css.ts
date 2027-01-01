@@ -2,6 +2,7 @@ import { globalStyle, keyframes, style, styleVariants } from "@vanilla-extract/c
 import { compactScreen, motionAllowed, vars } from "@/shared/theme";
 import { planSize } from "../model/planSize";
 import { zoomTransitionMs } from "../model/zoom";
+import { inset } from "./homeSection.css";
 
 const planWidthForTextSizes = 1000;
 
@@ -33,8 +34,8 @@ export const zooming = style({
 
 export const legend = style({
   margin: "12px 0 0",
-  paddingInline: "clamp(20px, 4vw, 48px)",
-  fontSize: "0.75rem",
+  paddingInline: inset,
+  fontSize: "0.875rem",
   color: vars.color.muted,
 });
 
@@ -44,7 +45,6 @@ export const drawing = style({
   display: "block",
   width: "100%",
   height: "100%",
-  fontFamily: vars.font.code,
 });
 
 export const axis = style({ stroke: vars.color.drawing.axis, strokeDasharray: "12 4 2 4" });
@@ -96,7 +96,6 @@ export const room = style({
   alignItems: "flex-start",
   gap: scaledWithPlan(6),
   padding: `${scaledWithPlan(14)} ${scaledWithPlan(16)}`,
-  fontFamily: vars.font.code,
   fontSize: scaledWithPlan(13),
   lineHeight: 1.6,
   color: vars.color.muted,
@@ -106,14 +105,9 @@ export const room = style({
   ":focus-visible": { outlineOffset: "-3px" },
 });
 
-export const plate = style({ fontSize: scaledWithPlan(11), letterSpacing: "0.14em", color: vars.color.accent });
+export const plate = style({ letterSpacing: "0.04em", color: vars.color.drawing.roomText });
 
-export const title = style({
-  fontFamily: vars.font.body,
-  fontSize: scaledWithPlan(15),
-  fontWeight: 700,
-  color: vars.color.heading,
-});
+export const title = style({ fontSize: scaledWithPlan(15), fontWeight: 700, color: vars.color.heading });
 
 export const body = style({ color: vars.color.drawing.roomText, whiteSpace: "nowrap" });
 

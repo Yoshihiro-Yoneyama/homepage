@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { compactScreen, narrowScreen, vars } from "@/shared/theme";
+import { narrowScreen, vars } from "@/shared/theme";
 import { inset } from "./homeSection.css";
 
 const columnTemplate = "7rem minmax(0, 1fr) minmax(0, 8rem)";
@@ -19,44 +19,22 @@ export const head = style({
   marginBottom: "12px",
 });
 
-export const plate = style({
-  fontFamily: vars.font.code,
-  fontSize: "0.6875rem",
-  letterSpacing: "0.14em",
-  color: vars.color.accent,
-  "@media": { [compactScreen]: { display: "none" } },
-});
-
 export const all = style({
   display: "inline-flex",
   alignItems: "center",
   gap: "0.5em",
   minHeight: "44px",
-  fontFamily: vars.font.code,
-  fontSize: "0.8125rem",
+  fontSize: "0.9375rem",
   color: vars.color.accent,
   textDecoration: "none",
   ":hover": { textDecoration: "underline", textUnderlineOffset: "4px" },
-});
-
-export const columns = style({
-  display: "grid",
-  gridTemplateColumns: columnTemplate,
-  gap: "12px",
-  padding: "10px 0",
-  borderBottom: `1px solid ${vars.color.text}`,
-  fontFamily: vars.font.code,
-  fontSize: "0.6875rem",
-  letterSpacing: "0.14em",
-  color: vars.color.muted,
-  "@media": { [narrowScreen]: { display: "none" } },
 });
 
 export const rows = style({
   listStyle: "none",
   margin: 0,
   padding: 0,
-  "@media": { [narrowScreen]: { borderTop: `1px solid ${vars.color.text}` } },
+  borderTop: `1px solid ${vars.color.text}`,
 });
 
 export const row = style({
@@ -78,12 +56,9 @@ export const row = style({
   },
 });
 
-const code = { fontFamily: vars.font.code, overflowWrap: "anywhere" } as const;
-
 export const date = style({
-  ...code,
   gridArea: "date",
-  fontSize: "0.8125rem",
+  fontSize: "0.875rem",
   fontVariantNumeric: "tabular-nums",
   color: vars.color.muted,
 });
@@ -103,6 +78,11 @@ export const title = style({
   },
 });
 
-export const tags = style({ ...code, gridArea: "tags", fontSize: "0.75rem", color: vars.color.accent });
+export const tags = style({
+  gridArea: "tags",
+  fontSize: "0.875rem",
+  overflowWrap: "anywhere",
+  color: vars.color.accent,
+});
 
 export const status = style({ margin: 0, color: vars.color.muted });

@@ -42,7 +42,7 @@ export function FloorPlan({ shelf }: { readonly shelf: Shelf | undefined }) {
           <RoomBox key={room.section} room={room} onEnter={enter} />
         ))}
       </div>
-      <p className={styles.legend}>凡例: 四角の部屋 = ページ(押すと中に入る) / 黄色の弧 = 扉(ページ同士のつながり)</p>
+      <p className={styles.legend}>部屋を押すと、そのページに入ります。</p>
     </section>
   );
 }
