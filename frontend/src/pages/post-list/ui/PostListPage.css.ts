@@ -18,7 +18,7 @@ export const chips = style({
   display: "flex",
   flexWrap: "wrap",
   gap: "8px",
-  margin: "-8px 0 24px",
+  margin: "0 0 24px",
   padding: 0,
   listStyle: "none",
 });

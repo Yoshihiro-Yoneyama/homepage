@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { backLinkLabel, type SectionId, sectionOf } from "../model/sections";
-import { ScreenText } from "./ScreenText";
+import { type SectionId, sectionOf } from "../model/sections";
 import * as styles from "./Sheet.css";
 
 export type SheetFrameProps = {
@@ -22,7 +21,7 @@ export function SheetFrame({ lead, label, children }: SheetFrameProps) {
   );
 }
 
-export type SheetProps = {
+type PageProps = {
   readonly label: string;
   readonly back: SectionId;
   readonly backSearch?: string;
@@ -30,24 +29,26 @@ export type SheetProps = {
   readonly children: ReactNode;
 };
 
-export function Sheet({ label, back, backSearch = "", title, children }: SheetProps) {
+export type SheetProps = PageProps & { readonly titleStyle?: keyof typeof styles.title };
+
+export function Sheet({ label, back, backSearch = "", title, titleStyle = "document", children }: SheetProps) {
   return (
     <SheetFrame label={label} lead={<BackLink to={back} search={backSearch} />}>
       <div className={styles.body}>
-        <h1 className={styles.title}>{title}</h1>
+        <h1 className={styles.title[titleStyle]}>{title}</h1>
         {children}
       </div>
     </SheetFrame>
   );
 }
 
-export type ReadingSheetProps = SheetProps & { readonly aside?: ReactNode };
+export type ReadingSheetProps = PageProps & { readonly aside?: ReactNode };
 
 export function ReadingSheet({ label, back, backSearch = "", title, aside, children }: ReadingSheetProps) {
   return (
     <SheetFrame label={label} lead={<BackLink to={back} search={backSearch} />}>
       <div className={aside === undefined ? styles.reading.alone : styles.reading.besideAside}>
-        <h1 className={styles.title}>{title}</h1>
+        <h1 className={styles.title.document}>{title}</h1>
         <div className={styles.readingText}>{children}</div>
         {aside !== undefined && <div className={styles.aside}>{aside}</div>}
       </div>
@@ -60,10 +61,7 @@ function BackLink({ to, search }: { readonly to: SectionId; readonly search: str
   return (
     <Link className={styles.back} to={`${section.path}${search}`}>
       <span aria-hidden="true">←</span>
-      <ScreenText
-        wide={backLinkLabel(section.room)}
-        compact={section.compactRoom === undefined ? undefined : backLinkLabel(section.compactRoom)}
-      />
+      {section.room}に戻る
     </Link>
   );
 }

@@ -80,14 +80,16 @@ export const aside = style({
   },
 });
 
-export const title = style({
-  margin: "0 0 28px",
+const titleBase = style({
   fontFamily: vars.font.body,
-  fontSize: "clamp(1.625rem, 5vw, 2.125rem)",
   fontWeight: 400,
   lineHeight: 1.5,
-  letterSpacing: "0.04em",
   color: vars.color.text,
   textWrap: "balance",
   wordBreak: "auto-phrase",
+});
+
+export const title = styleVariants({
+  document: [titleBase, { margin: "0 0 28px", fontSize: "clamp(1.625rem, 5vw, 2.125rem)", letterSpacing: "0.04em" }],
+  room: [titleBase, { margin: "0 0 22px", fontSize: "1.875rem", letterSpacing: "0.02em" }],
 });

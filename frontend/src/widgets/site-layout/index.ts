@@ -1,4 +1,4 @@
-export { roomHeading, roomTitle, type SectionId, sectionOf, sections } from "./model/sections";
+export { type SectionId, sectionOf, sections } from "./model/sections";
 export type { SiteHandle } from "./model/siteLocation";
 export { FooterPageTitle } from "./ui/FooterPageTitle";
 export {

@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
 import type { SectionId } from "../model/sections";
-import * as screenText from "./ScreenText.css";
 import { ReadingSheet } from "./Sheet";
 import * as styles from "./Sheet.css";
 
@@ -32,15 +31,11 @@ test("本文の横に置くものがあれば、見出しと本文の列の隣�
   expect(screen.getByText("目次").parentElement).toHaveClass(styles.aside);
 });
 
-test("ホームに戻るリンクは、広い画面では 1F PLAN、狭い画面ではホームと呼ぶ", () => {
-  renderReadingSheet(undefined, "home");
+test.each([
+  ["home", "Homeに戻る", "/"],
+  ["library", "書庫に戻る", "/posts"],
+] as const)("%s に戻るリンクを、「%s」と呼ぶ", (back, name, path) => {
+  renderReadingSheet(undefined, back);
 
-  expect(screen.getByText("1F PLAN に戻る")).toHaveClass(screenText.wide);
-  expect(screen.getByText("ホームに戻る")).toHaveClass(screenText.compact);
-});
-
-test("部屋に戻るリンクは、どの幅でも同じ名前で呼ぶ", () => {
-  renderReadingSheet(undefined, "library");
-
-  expect(screen.getByRole("link", { name: "書庫に戻る" })).toHaveAttribute("href", "/posts");
+  expect(screen.getByRole("link", { name })).toHaveAttribute("href", path);
 });

@@ -1,11 +1,11 @@
 import { Link } from "react-router";
 import { EmailReveal, type Publisher } from "@/entities/publisher";
-import { roomHeading, Sheet } from "@/widgets/site-layout";
+import { Sheet } from "@/widgets/site-layout";
 import * as styles from "./ContactPage.css";
 
 export function ContactPage({ publisher }: { readonly publisher: Publisher | null }) {
   return (
-    <Sheet label="SHEET A-104 — POST / お問い合わせ" back="home" title={roomHeading("contact", "Contact")}>
+    <Sheet label="SHEET A-104 — POST / S=1:100" back="home" title="お問い合わせ" titleStyle="room">
       <div className={styles.column}>
         {publisher === null ? (
           <p className={styles.status}>連絡先は準備中です</p>
