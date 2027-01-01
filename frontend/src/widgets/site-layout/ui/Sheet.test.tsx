@@ -32,7 +32,7 @@ test("本文の横に置くものがあれば、見出しと本文の列の隣�
 });
 
 test.each([
-  ["reading", styles.reading.alone],
+  ["centered", styles.centered],
   ["full", styles.body],
 ] as const)("部屋のページは、column が %s なら、見出しと中身をその幅の列に入れる", (column, expected) => {
   render(
