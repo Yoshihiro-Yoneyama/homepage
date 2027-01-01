@@ -2,7 +2,6 @@ import { globalStyle, style } from "@vanilla-extract/css";
 import { vars } from "@/shared/theme";
 
 const noteColor = `color-mix(in srgb, ${vars.color.text} 40%, ${vars.color.muted})`;
-const dashed = `1px dashed ${vars.color.line}`;
 
 export const bio = style({ maxWidth: "47em", marginBottom: "56px" });
 
@@ -64,28 +63,6 @@ export const organization = style({
 export const note = style({ margin: 0, fontSize: "0.875rem", color: noteColor });
 
 export const description = style([note, { marginTop: "4px", whiteSpace: "pre-line" }]);
-
-export const stack = style({
-  margin: 0,
-  borderTop: `1px solid ${vars.color.accent}`,
-  fontSize: "0.875rem",
-});
-
-export const stackRow = style({
-  display: "grid",
-  gridTemplateColumns: "7rem minmax(0, 1fr)",
-  borderBottom: dashed,
-});
-
-export const stackLabel = style({
-  padding: "12px 0",
-  fontFamily: vars.font.code,
-  fontSize: "0.75rem",
-  letterSpacing: "0.1em",
-  color: vars.color.muted,
-});
-
-export const stackValue = style({ margin: 0, padding: "12px 0", fontFamily: vars.font.code });
 
 export const linkList = style({
   display: "flex",

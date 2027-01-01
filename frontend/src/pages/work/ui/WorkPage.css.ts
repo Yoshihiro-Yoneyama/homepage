@@ -1,7 +1,10 @@
 import { style } from "@vanilla-extract/css";
 import { vars } from "@/shared/theme";
 
-export const work = style({ padding: "36px 0 44px", borderTop: `1px solid ${vars.color.text}` });
+export const work = style({
+  padding: "8px 0 44px",
+  selectors: { "& + &": { paddingTop: "36px", borderTop: `1px solid ${vars.color.text}` } },
+});
 
 export const title = style({
   display: "flex",
@@ -23,10 +26,6 @@ export const number = style({
   color: vars.color.accent,
 });
 
-export const columns = style({ display: "flex", flexWrap: "wrap", gap: "28px 64px", marginBottom: "36px" });
-
-export const column = style({ flex: "1 1 min(400px, 100%)", minWidth: 0 });
-
 export const lead = style({ margin: "0 0 22px", fontSize: "1.0625rem", lineHeight: 1.9 });
 
 export const source = style({
@@ -34,7 +33,7 @@ export const source = style({
   alignItems: "center",
   gap: "0.5em",
   minHeight: "44px",
-  marginTop: "24px",
+  margin: "28px 0 44px",
   padding: "0 20px",
   backgroundColor: vars.color.heading,
   color: vars.color.background,
@@ -53,7 +52,7 @@ export const label = style({
   color: vars.color.accent,
 });
 
-export const terms = style({ margin: 0, borderTop: `1px solid ${vars.color.accent}` });
+export const terms = style({ margin: "0 0 32px", borderTop: `1px solid ${vars.color.accent}` });
 
 export const term = style({
   display: "grid",

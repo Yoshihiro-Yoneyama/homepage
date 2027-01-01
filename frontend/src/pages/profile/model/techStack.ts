@@ -1,9 +1,6 @@
-export type StackRow = {
-  readonly label: string;
-  readonly value: string;
-};
+import type { TechStackRow } from "@/shared/ui";
 
-export const techStack: readonly StackRow[] = [
+export const techStack: readonly TechStackRow[] = [
   { label: "BACKEND", value: "Java, Kotlin, Spring Boot" },
   { label: "FRONTEND", value: "TypeScript, React" },
   { label: "DATA", value: "PostgreSQL, Flyway, jOOQ" },

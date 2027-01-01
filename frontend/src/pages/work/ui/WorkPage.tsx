@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { TechStackTable } from "@/shared/ui";
 import { Sheet } from "@/widgets/site-layout";
 import { type Term, type Work, works } from "../model/works";
 import { WorkFigure } from "./WorkFigure";
@@ -24,21 +25,15 @@ function WorkSection({ work }: { readonly work: Work }) {
         </span>
         {work.title}
       </h2>
-      <div className={styles.columns}>
-        <div className={styles.column}>
-          <p className={styles.lead}>{work.lead}</p>
-          <Terms terms={work.facts} />
-          <a className={styles.source} href={work.sourceUrl} target="_blank" rel="noopener noreferrer">
-            GitHub でコードを見る<span aria-hidden="true">↗</span>
-          </a>
-        </div>
-        <div className={styles.column}>
-          <h3 className={styles.label}>MATERIALS — 使ったもの</h3>
-          <Terms terms={work.materials} />
-        </div>
-      </div>
+      <p className={styles.lead}>{work.lead}</p>
+      <Terms terms={work.facts} />
+      <h3 className={styles.label}>STACK — 技術スタック</h3>
+      <TechStackTable rows={work.techStack} />
+      <a className={styles.source} href={work.sourceUrl} target="_blank" rel="noopener noreferrer">
+        GitHub でコードを見る<span aria-hidden="true">↗</span>
+      </a>
       <WorkFigure title={work.title} figure={work.figure} />
-      <h3 className={styles.label}>DETAILS — 工夫したところ</h3>
+      <h3 className={styles.label}>詳細</h3>
       <div className={styles.details}>
         {work.details.map((detail) => (
           <div key={detail.title}>
