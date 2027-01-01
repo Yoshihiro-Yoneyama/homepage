@@ -5,9 +5,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { components } from "@/shared/api";
 import { apiServer, renderRoutes } from "@/shared/testing";
 import { motionAllowed } from "@/shared/theme";
+import { introduction } from "../model/introduction";
 import { navigateBeforeZoomEndsMs } from "../model/zoom";
 import { HomePage } from "./HomePage";
-import { introduction } from "./Introduction.css";
+import { body } from "./Introduction.css";
 import { request } from "./WorkRequest.css";
 
 type PublishedPostList = components["schemas"]["PublishedPostListResponse"];
@@ -55,10 +56,10 @@ beforeEach(() => {
   serveShelf({ number: 1, count: 1, books: [], tags: [] });
 });
 
-test("平面図の上に、肩書きを出す", () => {
+test("平面図の上に、これまで設計してきたものを 1 文で出す", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  expect(screen.getByText("Software Engineer · Rennes, FR")).toBeVisible();
+  expect(screen.getByText(introduction.lead)).toBeVisible();
   expect(screen.queryByRole("link", { name: "最新の記事を読む" })).not.toBeInTheDocument();
 });
 
@@ -126,28 +127,28 @@ function plan() {
 }
 
 const rooms = [
-  { plate: "01 玄関", title: "Profile", path: "/profile" },
-  { plate: "02 アトリエ", title: "Works", path: "/work" },
-  { plate: "03 書庫", title: "Blog", path: "/posts" },
-  { plate: "04 郵便受け", title: "Contact", path: "/contact" },
+  { plate: "玄関", title: "Profile", path: "/profile" },
+  { plate: "アトリエ", title: "Works", path: "/work" },
+  { plate: "書庫", title: "Blog", path: "/posts" },
+  { plate: "郵便受け", title: "Contact", path: "/contact" },
 ];
 
-test("紹介文、最新の記事、お仕事のご相談の順に並べる", () => {
+test("紹介文、平面図、最新の記事、お仕事のご相談の順に並べる", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
   const regions = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label") ?? headingOf(region));
-  expect(regions).toEqual(["平面図", "はじめに", "最新の記事", "お仕事のご相談"]);
+  expect(regions).toEqual(["はじめに", "平面図", "最新の記事", "お仕事のご相談"]);
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
 });
 
 function headingOf(region: HTMLElement) {
-  return within(region).getByRole("heading", { level: 2 }).lastChild?.textContent;
+  return within(region).getByRole("heading", { level: 2 }).textContent;
 }
 
-test("紹介文と、お仕事のご相談は、狭い画面だけに出す", () => {
+test("紹介文の続きと、お仕事のご相談は、狭い画面だけに出す", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  expect(screen.getByRole("region", { name: "はじめに" })).toHaveClass(introduction);
+  expect(screen.getByText(introduction.body)).toHaveClass(body);
   expect(workRequest()).toHaveClass(request);
 });
 
@@ -210,10 +211,10 @@ test("どの部屋にも矢印のリンクを出し、説明の文は書庫だ�
       .getAllByRole("link")
       .map((room) => room.textContent),
   ).toEqual([
-    "01 玄関Profile→ 経歴と技術スタック",
-    "02 アトリエWorks→ 実績を見る",
-    "03 書庫Blog日々思っていること→ 記事の一覧",
-    "04 郵便受けContact→ お仕事のご相談",
+    "玄関Profile→ 経歴と技術スタック",
+    "アトリエWorks→ 実績を見る",
+    "書庫Blog日々思っていること→ 記事の一覧",
+    "郵便受けContact→ お仕事のご相談",
   ]);
 });
 
@@ -261,7 +262,7 @@ test("平面図を切り替えるボタンは出さない", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  expect(screen.getByText(/^凡例:/)).toBeVisible();
+  expect(screen.getByText("部屋を押すと、そのページに入ります。")).toBeVisible();
 });
 
 afterEach(() => {

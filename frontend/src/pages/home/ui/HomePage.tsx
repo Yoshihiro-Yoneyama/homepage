@@ -2,7 +2,6 @@ import { useShelf } from "@/entities/post";
 import { visuallyHidden } from "@/shared/ui";
 import { SheetFrame } from "@/widgets/site-layout";
 import { FloorPlan } from "./FloorPlan";
-import * as styles from "./HomePage.css";
 import { Introduction } from "./Introduction";
 import { LatestPosts } from "./LatestPosts";
 import { WorkRequest } from "./WorkRequest";
@@ -13,9 +12,8 @@ export function HomePage() {
     <>
       <h1 className={visuallyHidden}>ホーム</h1>
       <SheetFrame>
-        <p className={styles.tagline}>Software Engineer · Rennes, FR</p>
-        <FloorPlan shelf={shelf.data} />
         <Introduction />
+        <FloorPlan shelf={shelf.data} />
         <LatestPosts />
         <WorkRequest />
       </SheetFrame>
