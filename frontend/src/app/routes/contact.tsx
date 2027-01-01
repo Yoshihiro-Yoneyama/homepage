@@ -11,7 +11,7 @@ export async function clientLoader() {
 }
 
 export function meta(_: Route.MetaArgs) {
-  return [{ title: `お問い合わせ | ${SITE_NAME}` }];
+  return [{ title: `お仕事のご相談 | ${SITE_NAME}` }];
 }
 
 export default function Contact({ loaderData }: Route.ComponentProps) {

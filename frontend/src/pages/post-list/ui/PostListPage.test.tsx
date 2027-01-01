@@ -75,8 +75,7 @@ test("開くといちばん新しい棚を出し、本を古い順に 8 冊ず�
   expect(within(screen.getByRole("list", { name: "2 段目" })).getAllByRole("link")).toHaveLength(2);
   expect(within(screen.getByRole("list", { name: "3 段目" })).queryAllByRole("link")).toHaveLength(0);
   expect(spines()[0]).toHaveAttribute("href", "/posts/post-25");
-  expect(screen.getByRole("heading", { level: 1, name: "書庫 — 記事の一覧" })).toBeVisible();
-  expect(screen.getByRole("link", { name: /^1F PLAN に戻る/ })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("heading", { level: 1, name: "記事" })).toBeVisible();
 });
 
 test("背表紙の題名は 10 字で省略し、読み上げには全部の題名を渡す", async () => {

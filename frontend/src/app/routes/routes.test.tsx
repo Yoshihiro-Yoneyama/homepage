@@ -4,6 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { createRoutesStub } from "react-router";
 import { afterEach, expect, test } from "vitest";
+import { rememberLibrary } from "@/entities/post";
 import { type components, queryClient } from "@/shared/api";
 import { apiServer } from "@/shared/testing";
 import * as contact from "./contact";
@@ -19,7 +20,7 @@ import * as work from "./work";
 
 afterEach(() => queryClient.clear());
 
-function renderSite(url: string) {
+function renderSite(entry: string | { readonly pathname: string; readonly state: unknown }) {
   const Stub = createRoutesStub([
     {
       Component: site.default,
@@ -44,7 +45,7 @@ function renderSite(url: string) {
   ]);
   render(
     <QueryClientProvider client={queryClient}>
-      <Stub initialEntries={[url]} />
+      <Stub initialEntries={[entry]} />
     </QueryClientProvider>,
   );
 }
@@ -63,8 +64,6 @@ function serveFirstPost() {
     ),
   );
 }
-
-const homeCrumb = "1F PLANホーム";
 
 function crumbs() {
   return within(screen.getByRole("navigation", { name: "現在地" })).getAllByRole("listitem");
@@ -200,7 +199,7 @@ test("郵便受けは、運営者情報のメールを連絡先にし、自己�
 
   renderSite("/contact");
 
-  expect(await screen.findByText("お仕事のご相談は、メールでお送りください。")).toBeVisible();
+  expect(await screen.findByText("メールでお送りください。")).toBeVisible();
   expect(screen.getByRole("main")).not.toHaveTextContent("contact@example.com");
   await userEvent.click(within(screen.getByRole("main")).getByRole("button", { name: "メールアドレスを表示" }));
   expect(linkInMain("contact@example.com")).toHaveAttribute("href", "mailto:contact@example.com");
@@ -226,8 +225,8 @@ test("運営者情報がまだなければ、郵便受けは連絡先が準備�
   renderSite("/contact");
 
   expect(await screen.findByText("連絡先は準備中です")).toBeVisible();
-  expect(screen.getByRole("heading", { level: 1, name: "郵便受け — Contact" })).toBeVisible();
-  expect(screen.queryByText("お仕事のご相談は、メールでお送りください。")).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { level: 1, name: "お仕事のご相談" })).toBeVisible();
+  expect(screen.queryByText("メールでお送りください。")).not.toBeInTheDocument();
 });
 
 test("運営者情報を読み込めなければ、郵便受けは準備中とは言わずに知らせる", async () => {
@@ -252,7 +251,7 @@ test("運営者情報は、フランス語の原文と日本語訳を並べ、�
 
   renderSite("/legal");
 
-  expect(await screen.findByRole("heading", { level: 1, name: "運営者情報 — Mentions légales" })).toBeVisible();
+  expect(await screen.findByRole("heading", { level: 1, name: "運営者情報 Mentions légales" })).toBeVisible();
   expect(versionIn("fr").getByRole("heading", { name: "Éditeur du site" })).toBeVisible();
   expect(versionIn("ja").getByRole("heading", { name: "サイトの運営者" })).toBeVisible();
   for (const [lang, revealLabel] of [
@@ -358,18 +357,28 @@ test.each([
   expect(currentTabs()).toHaveLength(1);
 });
 
-test("記事では、パンくずに 1F PLAN、書庫、記事のタイトルを並べ、上の 2 つから戻れる", async () => {
+test("記事では、パンくずにホーム、書庫、記事のタイトルを並べ、上の 2 つから戻れる", async () => {
   serveFirstPost();
 
   renderSite("/posts/first-post");
 
   await screen.findByRole("heading", { level: 1, name: "はじめての記事" });
-  expect(crumbs().map((item) => item.textContent)).toEqual([homeCrumb, "書庫 — Blog", "はじめての記事"]);
+  expect(crumbs().map((item) => item.textContent)).toEqual(["ホーム", "書庫", "はじめての記事"]);
   const breadcrumb = within(screen.getByRole("navigation", { name: "現在地" }));
-  expect(breadcrumb.getByRole("link", { name: /^1F PLAN/ })).toHaveAttribute("href", "/");
-  expect(breadcrumb.getByRole("link", { name: "書庫 — Blog" })).toHaveAttribute("href", "/posts");
+  expect(breadcrumb.getByRole("link", { name: "ホーム" })).toHaveAttribute("href", "/");
+  expect(breadcrumb.getByRole("link", { name: "書庫" })).toHaveAttribute("href", "/posts");
   expect(breadcrumb.getAllByRole("link")).toHaveLength(2);
   expect(breadcrumb.getByText("はじめての記事")).toHaveAttribute("aria-current", "page");
+});
+
+test("棚から開いた記事では、パンくずの書庫から元の棚とタグに戻れる", async () => {
+  serveFirstPost();
+
+  renderSite({ pathname: "/posts/first-post", state: rememberLibrary("?tag=java&shelf=2") });
+
+  await screen.findByRole("heading", { level: 1, name: "はじめての記事" });
+  const breadcrumb = within(screen.getByRole("navigation", { name: "現在地" }));
+  expect(breadcrumb.getByRole("link", { name: "書庫" })).toHaveAttribute("href", "/posts?tag=java&shelf=2");
 });
 
 test("ナビには、Home、Profile、Works、Blog、Contact の順に部屋を並べる", async () => {
@@ -387,15 +396,15 @@ test("ナビには、Home、Profile、Works、Blog、Contact の順に部屋を�
 });
 
 test.each([
-  ["/work", "アトリエ — 実績", "アトリエ — Works"],
-  ["/contact", "郵便受け — Contact", "郵便受け — Contact"],
-])("%s では、パンくずに 1F PLAN と部屋の名前を並べる", async (url, heading, room) => {
+  ["/work", "実績", "アトリエ"],
+  ["/contact", "お仕事のご相談", "郵便受け"],
+])("%s では、見出しを %s にし、パンくずにホームと部屋の名前を並べる", async (url, heading, room) => {
   servePublisherNotFound();
 
   renderSite(url);
 
   expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeVisible();
-  expect(crumbs().map((item) => item.textContent)).toEqual([homeCrumb, room]);
+  expect(crumbs().map((item) => item.textContent)).toEqual(["ホーム", room]);
   expect(within(screen.getByRole("navigation", { name: "現在地" })).getByText(room)).toHaveAttribute(
     "aria-current",
     "page",
@@ -403,26 +412,23 @@ test.each([
 });
 
 test.each([
-  ["/legal", "運営者情報 — Mentions légales", "Mentions légales"],
-  ["/privacy", "プライバシーポリシー — Confidentialité", "Confidentialité"],
-])("%s では、パンくずに 1F PLAN とページの名前を並べ、ナビのどれも今いる場所にしない", async (url, title, french) => {
+  ["/legal", "運営者情報", "Mentions légales"],
+  ["/privacy", "プライバシーポリシー", "Confidentialité"],
+])("%s では、パンくずにホームとページの名前を並べ、ナビのどれも今いる場所にしない", async (url, title, french) => {
   servePublisherNotFound();
 
   renderSite(url);
 
-  expect(await screen.findByRole("heading", { level: 1, name: title })).toBeVisible();
-  expect(crumbs().map((item) => item.textContent)).toEqual([homeCrumb, title]);
+  expect(await screen.findByRole("heading", { level: 1, name: `${title} ${french}` })).toBeVisible();
+  expect(crumbs().map((item) => item.textContent)).toEqual(["ホーム", title]);
   const breadcrumb = within(screen.getByRole("navigation", { name: "現在地" }));
-  expect(breadcrumb.getByRole("link", { name: /^1F PLAN/ })).toHaveAttribute("href", "/");
-  expect(screen.getByRole("navigation", { name: "現在地" }).querySelector('[aria-current="page"]')).toHaveTextContent(
-    title,
-  );
-  expect(breadcrumb.getByText(french)).toHaveAttribute("lang", "fr");
+  expect(breadcrumb.getByRole("link", { name: "ホーム" })).toHaveAttribute("href", "/");
+  expect(breadcrumb.getByText(title)).toHaveAttribute("aria-current", "page");
   expect(within(screen.getByRole("heading", { level: 1 })).getByText(french)).toHaveAttribute("lang", "fr");
   expect(currentTabs()).toHaveLength(0);
 });
 
-test("ホームでは、パンくずは今いる 1F PLAN だけになる", async () => {
+test("ホームでは、パンくずは今いるホームだけになる", async () => {
   servePublisherNotFound();
   apiServer.use(
     http.get("*/api/posts", () => HttpResponse.json({ posts: [], nextCursor: null })),
@@ -431,17 +437,17 @@ test("ホームでは、パンくずは今いる 1F PLAN だけになる", async
   renderSite("/");
 
   expect(await screen.findByText("まだ記事はありません")).toBeVisible();
-  expect(crumbs().map((item) => item.textContent)).toEqual([homeCrumb]);
+  expect(crumbs().map((item) => item.textContent)).toEqual(["ホーム"]);
   expect(within(screen.getByRole("navigation", { name: "現在地" })).queryByRole("link")).not.toBeInTheDocument();
 });
 
-test("どの部屋にも当たらない URL では、パンくずは 1F PLAN だけで、ナビのどれも今いる場所にしない", async () => {
+test("どの部屋にも当たらない URL では、パンくずはホームだけで、ナビのどれも今いる場所にしない", async () => {
   renderSite("/no/such/page");
 
   await screen.findByRole("heading", { level: 1, name: "ページが見つかりません" });
-  expect(crumbs().map((item) => item.textContent)).toEqual([homeCrumb]);
+  expect(crumbs().map((item) => item.textContent)).toEqual(["ホーム"]);
   expect(
-    within(screen.getByRole("navigation", { name: "現在地" })).getByRole("link", { name: /^1F PLAN/ }),
+    within(screen.getByRole("navigation", { name: "現在地" })).getByRole("link", { name: "ホーム" }),
   ).toHaveAttribute("href", "/");
   expect(currentTabs()).toHaveLength(0);
 });

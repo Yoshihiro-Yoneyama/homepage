@@ -12,10 +12,8 @@ export function HomePage() {
   return (
     <>
       <h1 className={visuallyHidden}>ホーム</h1>
-      <SheetFrame
-        label="SHEET A-100 — 1F PLAN / S=1:100"
-        lead={<p className={styles.tagline}>Software Engineer · Rennes, FR</p>}
-      >
+      <SheetFrame>
+        <p className={styles.tagline}>Software Engineer · Rennes, FR</p>
         <FloorPlan shelf={shelf.data} />
         <Introduction />
         <LatestPosts />

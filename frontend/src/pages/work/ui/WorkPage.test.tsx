@@ -31,12 +31,10 @@ function thisSite() {
   return within(screen.getByRole("region", { name: "このサイトの構成" }));
 }
 
-test("アトリエの図面に、見出しと 1F PLAN への戻り道を出す", () => {
+test("見出しに、部屋の名前ではなく中身の名前を出す", () => {
   renderWork();
 
-  expect(screen.getByRole("heading", { level: 1, name: "アトリエ — 実績" })).toBeVisible();
-  expect(screen.getByRole("link", { name: /^1F PLAN に戻る/ })).toHaveAttribute("href", "/");
-  expect(screen.getByText("SHEET A-102 — ATELIER / 実績")).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1, name: "実績" })).toBeVisible();
 });
 
 test("1 件目の実績として、このサイトの期間、担当、使ったものを表で並べる", () => {

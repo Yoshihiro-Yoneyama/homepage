@@ -9,7 +9,6 @@ export const page = style({
 
 export const heading = style({
   margin: "0 0 32px",
-  fontFamily: vars.font.code,
   fontSize: "1.375rem",
-  color: vars.color.heading,
+  color: vars.color.text,
 });

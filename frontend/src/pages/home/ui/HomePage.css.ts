@@ -1,11 +1,10 @@
 import { style } from "@vanilla-extract/css";
 import { vars } from "@/shared/theme";
+import { inset } from "./homeSection.css";
 
 export const tagline = style({
   margin: 0,
-  padding: "12px 20px",
-  fontFamily: vars.font.code,
-  fontSize: "0.8125rem",
-  letterSpacing: "0.04em",
+  padding: `18px ${inset}`,
+  borderBottom: `1px solid ${vars.color.accent}`,
   color: vars.color.text,
 });

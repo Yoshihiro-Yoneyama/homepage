@@ -7,7 +7,7 @@ export const meta = style({
   alignItems: "baseline",
   gap: "4px 0.6em",
   margin: "-16px 0 32px",
-  fontSize: "0.8125rem",
+  fontSize: "0.875rem",
   color: vars.color.muted,
 });
 
@@ -15,7 +15,4 @@ globalStyle(`${meta} > * + *::before`, { content: '"·" / ""', marginRight: "0.6
 
 globalStyle(`${meta} > div`, { display: "inline-flex" });
 
-export const time = style({
-  fontFamily: vars.font.code,
-  fontVariantNumeric: "tabular-nums",
-});
+export const time = style({ fontVariantNumeric: "tabular-nums" });

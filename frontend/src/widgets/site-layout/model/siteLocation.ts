@@ -1,10 +1,11 @@
 import type { UIMatch } from "react-router";
 import { type FooterPageId, footerPages, isFooterPageId } from "./footerPages";
-import { roomTitle, type Section, type SectionId, sectionOf, sections } from "./sections";
+import { type Section, type SectionId, sectionOf, sections } from "./sections";
 
 type RoomHandle = {
   readonly section: SectionId;
   readonly crumb?: (loaderData: unknown) => string | undefined;
+  readonly roomSearch?: (historyState: unknown) => string;
 };
 
 type FooterPageHandle = {
@@ -15,8 +16,6 @@ export type SiteHandle = RoomHandle | FooterPageHandle;
 
 export type Crumb = {
   readonly label: string;
-  readonly compactLabel?: string;
-  readonly french?: string;
   readonly path: string;
   readonly current: boolean;
 };
@@ -26,7 +25,7 @@ export type SiteLocation = {
   readonly crumbs: readonly Crumb[];
 };
 
-export function siteLocationOf(matches: readonly UIMatch[]): SiteLocation {
+export function siteLocationOf(matches: readonly UIMatch[], historyState: unknown): SiteLocation {
   const located = matches
     .flatMap((match) => (isSiteHandle(match.handle) ? [{ match, handle: match.handle }] : []))
     .at(-1);
@@ -40,14 +39,15 @@ export function siteLocationOf(matches: readonly UIMatch[]): SiteLocation {
       section: undefined,
       crumbs: [
         { ...roomCrumb(home), current: false },
-        { ...footerPages[handle.footerPage], current: true },
+        { ...footerPageCrumb(handle.footerPage), current: true },
       ],
     };
   }
   const leaf = handle.crumb?.(match.loaderData);
-  const rooms = handle.section === "home" ? [home] : [home, sectionOf(handle.section)];
+  const room = roomCrumb(sectionOf(handle.section));
   const crumbs: readonly Omit<Crumb, "current">[] = [
-    ...rooms.map(roomCrumb),
+    ...(handle.section === "home" ? [] : [roomCrumb(home)]),
+    { ...room, path: `${room.path}${handle.roomSearch?.(historyState) ?? ""}` },
     ...(leaf === undefined ? [] : [{ label: leaf, path: match.pathname }]),
   ];
   return {
@@ -56,13 +56,13 @@ export function siteLocationOf(matches: readonly UIMatch[]): SiteLocation {
   };
 }
 
-function roomCrumb(section: Section): Omit<Crumb, "current"> {
-  const label = section.id === "home" ? section.room : roomTitle(section);
-  return {
-    label,
-    path: section.path,
-    ...(section.compactRoom === undefined ? {} : { compactLabel: section.compactRoom }),
-  };
+function roomCrumb({ room, path }: Section): Omit<Crumb, "current"> {
+  return { label: room, path };
+}
+
+function footerPageCrumb(id: FooterPageId): Omit<Crumb, "current"> {
+  const { label, path } = footerPages[id];
+  return { label, path };
 }
 
 function isSiteHandle(handle: unknown): handle is SiteHandle {

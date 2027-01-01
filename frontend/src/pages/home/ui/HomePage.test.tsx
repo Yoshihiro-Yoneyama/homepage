@@ -55,11 +55,10 @@ beforeEach(() => {
   serveShelf({ number: 1, count: 1, books: [], tags: [] });
 });
 
-test("図面の帯に、肩書きと図面の番号を出す", () => {
+test("平面図の上に、肩書きを出す", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
   expect(screen.getByText("Software Engineer · Rennes, FR")).toBeVisible();
-  expect(screen.getByText("SHEET A-100 — 1F PLAN / S=1:100")).toBeVisible();
   expect(screen.queryByRole("link", { name: "最新の記事を読む" })).not.toBeInTheDocument();
 });
 

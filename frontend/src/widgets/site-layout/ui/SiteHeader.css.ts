@@ -17,12 +17,9 @@ export const inner = style({
 });
 
 export const siteName = style({
-  fontFamily: vars.font.code,
   fontWeight: 700,
   fontSize: "1.125rem",
-  letterSpacing: "0.12em",
-  textTransform: "uppercase",
-  color: vars.color.heading,
+  color: vars.color.text,
   textDecoration: "none",
   paddingBottom: "12px",
 });

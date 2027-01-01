@@ -10,7 +10,6 @@ export const contents = style({
 
 export const label = style({
   margin: "0 0 4px",
-  fontFamily: vars.font.code,
   fontSize: "0.8125rem",
   color: vars.color.muted,
 });

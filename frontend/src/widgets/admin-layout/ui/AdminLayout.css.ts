@@ -13,10 +13,9 @@ export const header = style({
 });
 
 export const siteName = style({
-  fontFamily: vars.font.code,
   fontWeight: 700,
   fontSize: "1.125rem",
-  color: vars.color.heading,
+  color: vars.color.text,
   textDecoration: "none",
   "@media": { [narrowScreen]: { flexBasis: "100%" } },
 });

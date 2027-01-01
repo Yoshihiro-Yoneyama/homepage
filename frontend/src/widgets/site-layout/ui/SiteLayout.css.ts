@@ -19,6 +19,6 @@ export const main = style({
   width: "100%",
   maxWidth: vars.width.page,
   marginInline: "auto",
-  padding: "8px clamp(16px, 5vw, 56px) 64px",
+  padding: "0 clamp(16px, 5vw, 56px) 64px",
   "@media": { [motionAllowed]: { animation: `${enter} 0.7s cubic-bezier(0.16, 1, 0.3, 1)` } },
 });

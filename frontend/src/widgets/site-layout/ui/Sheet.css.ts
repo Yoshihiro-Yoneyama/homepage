@@ -1,49 +1,9 @@
 import { style, styleVariants } from "@vanilla-extract/css";
-import { compactScreen, roomyScreen, vars } from "@/shared/theme";
-
-const frameLine = `1px solid ${vars.color.accent}`;
+import { roomyScreen, vars } from "@/shared/theme";
 
 export const sheet = style({
-  border: frameLine,
+  border: `1px solid ${vars.color.accent}`,
   backgroundColor: `color-mix(in srgb, ${vars.color.background} 85%, transparent)`,
-});
-
-export const bar = style({
-  display: "flex",
-  flexWrap: "wrap",
-  justifyContent: "space-between",
-  alignItems: "center",
-  gap: "0 8px",
-  borderBottom: frameLine,
-  fontFamily: vars.font.code,
-  fontSize: "0.75rem",
-  letterSpacing: "0.1em",
-});
-
-export const lead = style({
-  display: "flex",
-  alignItems: "center",
-  minHeight: "44px",
-  borderRight: frameLine,
-  "@media": { [compactScreen]: { borderRight: "none" } },
-});
-
-export const back = style({
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "0.5em",
-  alignSelf: "stretch",
-  padding: "0 20px",
-  color: vars.color.heading,
-  textDecoration: "none",
-  ":hover": { textDecoration: "underline", textUnderlineOffset: "4px" },
-});
-
-export const label = style({
-  padding: "12px 20px",
-  color: vars.color.muted,
-  overflowWrap: "anywhere",
-  "@media": { [compactScreen]: { display: "none" } },
 });
 
 export const body = style({
@@ -86,7 +46,7 @@ export const title = style({
   fontSize: "clamp(1.625rem, 5vw, 2.125rem)",
   fontWeight: 400,
   lineHeight: 1.5,
-  letterSpacing: "0.04em",
+  letterSpacing: "0.02em",
   color: vars.color.text,
   textWrap: "balance",
   wordBreak: "auto-phrase",

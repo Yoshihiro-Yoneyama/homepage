@@ -8,8 +8,7 @@ export const list = style({
   margin: 0,
   padding: 0,
   listStyle: "none",
-  fontFamily: vars.font.code,
-  fontSize: "0.8125rem",
+  fontSize: "0.875rem",
 });
 
 export const link = style({

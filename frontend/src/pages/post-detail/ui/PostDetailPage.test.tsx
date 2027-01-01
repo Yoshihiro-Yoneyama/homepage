@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { expect, test, vi } from "vitest";
-import { type PublishedPost, rememberLibrary } from "@/entities/post";
+import { librarySearchOf, type PublishedPost, rememberLibrary } from "@/entities/post";
 import { PostDetailPage } from "./PostDetailPage";
 
 const post: PublishedPost = {
@@ -14,10 +14,15 @@ const post: PublishedPost = {
   updatedAt: "2026-12-01T09:00:00Z",
 };
 
+function RememberedLibrary() {
+  return <p>{`戻る先は「${librarySearchOf(useLocation().state)}」`}</p>;
+}
+
 function renderPost(value: PublishedPost, state: unknown = null) {
   render(
     <MemoryRouter initialEntries={[{ pathname: "/posts/first-post", state }]}>
       <PostDetailPage post={value} />
+      <RememberedLibrary />
     </MemoryRouter>,
   );
 }
@@ -49,18 +54,11 @@ test("公開した後の日に更新していれば更新日を表示する", ()
   expect(screen.getByText("2026-12-05").closest("span")).toHaveTextContent("2026-12-05 更新");
 });
 
-test("記事の図面には、書庫に戻るリンクと slug の図面番号が付く", () => {
+test("題名のまわりに、slug や前後の記事へのリンクを出さない", () => {
   renderPost(post);
 
-  expect(screen.getByRole("link", { name: "書庫に戻る" })).toHaveAttribute("href", "/posts");
-  expect(screen.getByText("first-post — DETAIL")).toBeVisible();
+  expect(screen.queryByText(/first-post/)).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /前の記事|次の記事/ })).not.toBeInTheDocument();
-});
-
-test("棚から開いた記事では、書庫に戻るリンクが元の棚とタグに戻る", () => {
-  renderPost(post, rememberLibrary("?tag=java&shelf=2"));
-
-  expect(screen.getByRole("link", { name: "書庫に戻る" })).toHaveAttribute("href", "/posts?tag=java&shelf=2");
 });
 
 const longPost: PublishedPost = { ...post, body: "## はじめに\n\n本文です。\n\n### 補足\n\n補足です。\n\n## おわりに" };
@@ -86,14 +84,14 @@ test("見出しが 1 つの記事には、目次を出さない", () => {
   expect(screen.queryByRole("navigation", { name: "目次" })).not.toBeInTheDocument();
 });
 
-test("目次で見出しへ移ると、フォーカスも移り、書庫に戻るリンクは元の棚のまま変わらない", async () => {
+test("目次で見出しへ移ると、フォーカスも移り、元の棚を覚えたままにする", async () => {
   renderPost(longPost, rememberLibrary("?tag=java&shelf=2"));
   const heading = await screen.findByRole("heading", { level: 2, name: "おわりに" });
 
   await userEvent.click(contents().getByRole("link", { name: "おわりに" }));
 
   expect(heading).toHaveFocus();
-  expect(screen.getByRole("link", { name: "書庫に戻る" })).toHaveAttribute("href", "/posts?tag=java&shelf=2");
+  expect(screen.getByText("戻る先は「?tag=java&shelf=2」")).toBeVisible();
 });
 
 test("読み進めると、今読んでいる見出しが目次で変わる", async () => {

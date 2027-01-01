@@ -19,7 +19,7 @@ export async function clientLoader() {
 }
 
 export function meta(_: Route.MetaArgs) {
-  return [{ title: `自己紹介 | ${SITE_NAME}` }];
+  return [{ title: `プロフィール | ${SITE_NAME}` }];
 }
 
 export default function Profile({ loaderData }: Route.ComponentProps) {

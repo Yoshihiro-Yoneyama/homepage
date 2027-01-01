@@ -1,6 +1,5 @@
 import { useMemo } from "react";
-import { useLocation } from "react-router";
-import { librarySearchOf, type PublishedPost, TagList } from "@/entities/post";
+import { type PublishedPost, TagList } from "@/entities/post";
 import { formatDate } from "@/shared/lib";
 import { headingsOf, Markdown } from "@/shared/ui";
 import { ReadingSheet } from "@/widgets/site-layout";
@@ -10,14 +9,10 @@ import { TableOfContents } from "./TableOfContents";
 const fewestHeadings = 2;
 
 export function PostDetailPage({ post }: { readonly post: PublishedPost }) {
-  const { state } = useLocation();
   const updated = formatDate(post.updatedAt) > formatDate(post.firstPublishedAt);
   const headings = useMemo(() => headingsOf(post.body), [post.body]);
   return (
     <ReadingSheet
-      label={`${post.slug} — DETAIL`}
-      back="library"
-      backSearch={librarySearchOf(state)}
       title={post.title}
       aside={headings.length < fewestHeadings ? undefined : <TableOfContents headings={headings} />}
     >

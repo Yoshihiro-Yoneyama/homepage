@@ -29,8 +29,7 @@ function renderProfile(value: Profile | null) {
 test("玄関の図面に、名前、自己紹介、リンク、経歴を表示する", async () => {
   renderProfile(profile);
 
-  expect(screen.getByRole("heading", { level: 1, name: "玄関 — プロフィール" })).toBeVisible();
-  expect(screen.getByRole("link", { name: /^1F PLAN に戻る/ })).toHaveAttribute("href", "/");
+  expect(screen.getByRole("heading", { level: 1, name: "プロフィール" })).toBeVisible();
   expect(screen.getByText("練習 太郎")).toBeVisible();
   expect(await screen.findByText("練習用の自己紹介です。")).toBeVisible();
   const github = screen.getByRole("link", { name: "GitHub" });
@@ -85,7 +84,7 @@ test("https 以外のリンクは表示しない", () => {
 test("自己紹介がまだなければそう表示する", () => {
   renderProfile(null);
 
-  expect(screen.getByRole("heading", { level: 1, name: "玄関 — プロフィール" })).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1, name: "プロフィール" })).toBeVisible();
   expect(screen.getByText("自己紹介はまだありません")).toBeVisible();
   expect(screen.queryByRole("region", { name: "CAREER — 経歴" })).not.toBeInTheDocument();
 });

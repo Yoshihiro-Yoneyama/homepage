@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useShelf } from "@/entities/post";
-import { roomHeading, Sheet, sectionOf } from "@/widgets/site-layout";
+import { Sheet, sectionOf } from "@/widgets/site-layout";
 import { shelfNumberOf } from "../model/shelfLocation";
 import { type TagChip, tagChipsOf } from "../model/tagChips";
 import { Library } from "./Library";
@@ -17,7 +17,7 @@ export function PostListPage() {
   }
 
   return (
-    <Sheet label="SHEET A-103 — LIBRARY / 本棚" back="home" title={roomHeading("library", "記事の一覧")}>
+    <Sheet title="記事">
       <TagChips chips={tagChipsOf(tags, tag)} />
       {shelf.isPending ? (
         <p className={styles.status}>読み込んでいます</p>

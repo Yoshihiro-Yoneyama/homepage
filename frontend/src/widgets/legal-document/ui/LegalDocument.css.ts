@@ -37,9 +37,7 @@ export const versionName = style({
   margin: 0,
   paddingBottom: "8px",
   borderBottom: `1px solid ${vars.color.accent}`,
-  fontFamily: vars.font.code,
-  fontSize: "0.75rem",
-  letterSpacing: "0.12em",
+  fontSize: "0.875rem",
   color: vars.color.accent,
 });
 

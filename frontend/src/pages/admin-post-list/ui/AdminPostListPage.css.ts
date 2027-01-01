@@ -74,8 +74,8 @@ export const cell = style({
 export const titleCell = style([cell, { "@media": { [narrowScreen]: { gridColumn: "1 / -1" } } }]);
 
 export const date = style({
-  fontFamily: vars.font.code,
-  fontSize: "0.8125rem",
+  fontVariantNumeric: "tabular-nums",
+  fontSize: "0.875rem",
   color: vars.color.muted,
   whiteSpace: "nowrap",
 });
