@@ -7,7 +7,7 @@ import * as styles from "./WorkPage.css";
 
 export function WorkPage() {
   return (
-    <Sheet label="SHEET A-102 — ATELIER / S=1:100" back="home" title="実績" titleStyle="room">
+    <Sheet label="SHEET A-102 — ATELIER / S=1:100" back="home" title="実績" titleStyle="room" column="reading">
       {works.map((work) => (
         <WorkSection key={work.number} work={work} />
       ))}

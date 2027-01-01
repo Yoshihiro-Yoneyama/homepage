@@ -11,7 +11,7 @@ export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
   const links = httpsLinksOf(profile);
   const career = profile?.career ?? [];
   return (
-    <Sheet label="SHEET A-101 — ENTRANCE / S=1:100" back="home" {...headingOf(profile)}>
+    <Sheet label="SHEET A-101 — ENTRANCE / S=1:100" back="home" column="reading" {...headingOf(profile)}>
       {profile === null ? (
         <p className={styles.status}>自己紹介はまだありません</p>
       ) : (

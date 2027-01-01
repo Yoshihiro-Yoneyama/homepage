@@ -3,7 +3,7 @@ import { vars, wideScreen } from "@/shared/theme";
 
 const noteColor = `color-mix(in srgb, ${vars.color.text} 40%, ${vars.color.muted})`;
 
-export const bio = style({ maxWidth: "47em", marginBottom: "56px" });
+export const bio = style({ marginBottom: "56px" });
 
 globalStyle(`${bio} > div`, { "@media": { [wideScreen]: { fontSize: "1.125rem", lineHeight: 2.1 } } });
 
