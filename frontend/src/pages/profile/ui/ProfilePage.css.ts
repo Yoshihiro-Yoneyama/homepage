@@ -6,7 +6,6 @@ const noteColor = `color-mix(in srgb, ${vars.color.text} 40%, ${vars.color.muted
 export const bio = style({ maxWidth: "47em", marginBottom: "56px" });
 
 globalStyle(`${bio} > div`, { fontSize: "1.125rem", lineHeight: 2.1 });
-globalStyle(`${bio} > div > p:first-child`, { fontSize: "1.25rem" });
 
 export const details = style({
   display: "grid",
