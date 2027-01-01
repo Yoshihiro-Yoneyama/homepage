@@ -1,6 +1,6 @@
 import type { UIMatch } from "react-router";
 import { type FooterPageId, footerPages, isFooterPageId } from "./footerPages";
-import { roomTitle, type Section, type SectionId, sectionOf, sections } from "./sections";
+import { type Section, type SectionId, sectionOf, sections } from "./sections";
 
 type RoomHandle = {
   readonly section: SectionId;
@@ -15,7 +15,6 @@ export type SiteHandle = RoomHandle | FooterPageHandle;
 
 export type Crumb = {
   readonly label: string;
-  readonly compactLabel?: string;
   readonly french?: string;
   readonly path: string;
   readonly current: boolean;
@@ -57,12 +56,7 @@ export function siteLocationOf(matches: readonly UIMatch[]): SiteLocation {
 }
 
 function roomCrumb(section: Section): Omit<Crumb, "current"> {
-  const label = section.id === "home" ? section.room : roomTitle(section);
-  return {
-    label,
-    path: section.path,
-    ...(section.compactRoom === undefined ? {} : { compactLabel: section.compactRoom }),
-  };
+  return { label: section.label, path: section.path };
 }
 
 function isSiteHandle(handle: unknown): handle is SiteHandle {

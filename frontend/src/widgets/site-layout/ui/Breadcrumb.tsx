@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 import type { Crumb } from "../model/siteLocation";
 import * as styles from "./Breadcrumb.css";
-import { ScreenText } from "./ScreenText";
 
 export function Breadcrumb({ crumbs }: { readonly crumbs: readonly Crumb[] }) {
   return (
@@ -27,7 +26,7 @@ export function Breadcrumb({ crumbs }: { readonly crumbs: readonly Crumb[] }) {
 
 function CrumbLabel({ crumb }: { readonly crumb: Crumb }) {
   return crumb.french === undefined ? (
-    <ScreenText wide={crumb.label} compact={crumb.compactLabel} />
+    crumb.label
   ) : (
     <>
       {crumb.label} — <span lang="fr">{crumb.french}</span>

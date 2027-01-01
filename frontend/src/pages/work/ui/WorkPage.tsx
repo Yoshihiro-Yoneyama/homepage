@@ -1,12 +1,12 @@
 import { useId } from "react";
-import { roomHeading, Sheet } from "@/widgets/site-layout";
+import { Sheet } from "@/widgets/site-layout";
 import { type Term, type Work, works } from "../model/works";
 import { WorkFigure } from "./WorkFigure";
 import * as styles from "./WorkPage.css";
 
 export function WorkPage() {
   return (
-    <Sheet label="SHEET A-102 — ATELIER / 実績" back="home" title={roomHeading("atelier", "実績")}>
+    <Sheet label="SHEET A-102 — ATELIER / S=1:100" back="home" title="実績" titleStyle="room">
       {works.map((work) => (
         <WorkSection key={work.number} work={work} />
       ))}
