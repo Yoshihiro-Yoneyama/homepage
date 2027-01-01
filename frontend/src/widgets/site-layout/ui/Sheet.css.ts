@@ -80,6 +80,8 @@ export const aside = style({
   },
 });
 
+export const eyebrow = style({ margin: "0 0 2px", color: vars.color.drawing.roomText });
+
 const titleBase = style({
   fontFamily: vars.font.body,
   fontWeight: 400,
@@ -92,4 +94,14 @@ const titleBase = style({
 export const title = styleVariants({
   document: [titleBase, { margin: "0 0 28px", fontSize: "clamp(1.625rem, 5vw, 2.125rem)", letterSpacing: "0.04em" }],
   room: [titleBase, { margin: "0 0 22px", fontSize: "1.875rem", letterSpacing: "0.02em" }],
+  person: [
+    titleBase,
+    {
+      margin: "0 0 20px",
+      fontSize: "clamp(1.875rem, 3.6vw, 2.375rem)",
+      fontWeight: 700,
+      lineHeight: 1.35,
+      letterSpacing: "0.06em",
+    },
+  ],
 });

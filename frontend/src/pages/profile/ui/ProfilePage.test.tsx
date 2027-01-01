@@ -26,12 +26,12 @@ function renderProfile(value: Profile | null) {
   );
 }
 
-test("玄関の図面に、名前、自己紹介、リンク、経歴を表示する", async () => {
+test("玄関の図面に、名前を見出しにして、自己紹介、リンク、経歴を表示する", async () => {
   renderProfile(profile);
 
-  expect(screen.getByRole("heading", { level: 1, name: "プロフィール" })).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1, name: "練習 太郎" })).toBeVisible();
+  expect(screen.getByText("プロフィール")).toBeVisible();
   expect(screen.getByRole("link", { name: "Homeに戻る" })).toHaveAttribute("href", "/");
-  expect(screen.getByText("練習 太郎")).toBeVisible();
   expect(await screen.findByText("練習用の自己紹介です。")).toBeVisible();
   const github = screen.getByRole("link", { name: "GitHub" });
   expect(github).toHaveAttribute("href", "https://github.com/example");
@@ -43,6 +43,13 @@ test("玄関の図面に、名前、自己紹介、リンク、経歴を表示�
     "2020-04 〜 現在練習株式会社バックエンドエンジニア",
     "2018-04 〜 2020-03見本合同会社エンジニア保守",
   ]);
+});
+
+test("自己紹介の下に、技術スタック、経歴、リンクの順に並べる", () => {
+  renderProfile(profile);
+
+  const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+  expect(headings).toEqual(["SKILLS — 技術スタック", "CAREER — 経歴", "LINKS — リンク"]);
 });
 
 test("技術スタックを、分野と使う技術の表にする", () => {
