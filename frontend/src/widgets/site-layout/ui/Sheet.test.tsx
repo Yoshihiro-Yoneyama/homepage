@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
 import type { SectionId } from "../model/sections";
-import { ReadingSheet } from "./Sheet";
+import { ReadingSheet, Sheet } from "./Sheet";
 import * as styles from "./Sheet.css";
 
 function renderReadingSheet(aside?: ReactNode, back: SectionId = "library") {
@@ -29,6 +29,23 @@ test("本文の横に置くものがあれば、見出しと本文の列の隣�
 
   expect(column).toHaveClass(styles.reading.besideAside);
   expect(screen.getByText("目次").parentElement).toHaveClass(styles.aside);
+});
+
+test.each([
+  ["reading", styles.reading.alone],
+  ["full", styles.body],
+] as const)("部屋のページは、column が %s なら、見出しと中身をその幅の列に入れる", (column, expected) => {
+  render(
+    <MemoryRouter>
+      <Sheet label="SHEET" back="home" title="見出し" column={column}>
+        <p>中身</p>
+      </Sheet>
+    </MemoryRouter>,
+  );
+
+  const container = screen.getByRole("heading", { level: 1, name: "見出し" }).parentElement;
+  expect(container).toHaveClass(expected, { exact: true });
+  expect(container).toContainElement(screen.getByText("中身"));
 });
 
 test.each([
