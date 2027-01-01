@@ -27,66 +27,49 @@ function renderWork() {
   renderRoutes([{ path: "/work", Component: WorkPage }], "/work");
 }
 
-function thisSite() {
-  return within(screen.getByRole("region", { name: "このサイトの構成" }));
-}
-
-test("見出しに、部屋の名前ではなく中身の名前を出す", () => {
+test("ページの名前、実績の名前、いちばん見せたい設計の判断の順に見出しを並べる", () => {
   renderWork();
 
-  expect(screen.getByRole("heading", { level: 1, name: "実績" })).toBeVisible();
-});
-
-test("1 件目の実績として、このサイトの期間、担当、使ったものを表で並べる", () => {
-  renderWork();
-
-  expect(thisSite().getByRole("heading", { level: 2, name: "このサイトの構成" })).toBeVisible();
-  const rows = thisSite()
-    .getAllByRole("term")
-    .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
-  expect(rows).toEqual([
-    ["期間", "2026-11 〜"],
-    ["担当", "設計、開発、運用(個人)"],
-    ["画面", "TypeScript, React, React Router, vanilla-extract"],
-    ["サーバー", "Java 25, Spring Boot, jOOQ"],
-    ["データ", "PostgreSQL, Flyway"],
-    ["動かす場所", "Raspberry Pi 5, Docker Compose, traefik, nginx"],
-    ["公開と控え", "Cloudflare Tunnel, Cloudflare Access, R2, restic"],
-    ["見張り", "Prometheus, Grafana, Loki"],
-    ["テスト", "Vitest, Playwright, ArchUnit, Testcontainers"],
+  const headings = screen.getAllByRole("heading").map((heading) => [heading.tagName, heading.textContent]);
+  expect(headings).toEqual([
+    ["H1", "実績"],
+    ["H2", "このホームページ"],
+    ["H3", "記事だけ、上書きしないで保存しています"],
+    ["H3", "サーバーを2台にして、更新中も止めない"],
+    ["H3", "バックアップから戻せることを確かめた"],
+    ["H3", "全体の構成"],
   ]);
 });
 
-test("GitHub のコードを別のタブで開くリンクを出す", () => {
+test("設計の判断に、記事 1 本ぶんの出来事を起きた順に並べ、コードの中の名前を添える", () => {
   renderWork();
 
-  const github = thisSite().getByRole("link", { name: "GitHub でコードを見る" });
-  expect(github).toHaveAttribute("href", "https://github.com/Yoshihiro-Yoneyama/homepage");
-  expect(github).toHaveAttribute("target", "_blank");
-  expect(github).toHaveAttribute("rel", "noopener noreferrer");
+  expect(screen.getAllByRole("listitem").map((event) => event.textContent)).toEqual([
+    "下書きを作った PostDrafted",
+    "本文を直した PostEdited",
+    "公開した PostPublished",
+    "タグを変えた PostEdited",
+  ]);
+  expect(screen.getByText("順に足すと、今の記事になる")).toBeVisible();
 });
 
-test("工夫したところを、見出しと説明で並べる", () => {
+test("コードを置いた GitHub を、別のタブで開く", () => {
   renderWork();
 
-  const details = thisSite().getAllByRole("heading", { level: 4 });
-  expect(details.map((detail) => detail.textContent)).toEqual([
-    "イベントソーシングと CQRS",
-    "Raspberry Pi で動かす",
-    "管理画面から書く",
-    "入口を開けずに公開する",
-    "止めずに入れ替える",
-  ]);
-  expect(details[1]?.nextElementSibling).toHaveTextContent(
-    "Raspberry Pi 5 で、Docker Compose のコンテナをまとめて動かします。",
-  );
+  const links = screen.getAllByRole("link", { name: "GitHub" });
+  expect(links).toHaveLength(2);
+  for (const link of links) {
+    expect(link).toHaveAttribute("href", "https://github.com/Yoshihiro-Yoneyama/homepage");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
 });
 
 test("構成図は、全部を載せた図と、狭い画面のための簡単な図を、どちらも文章の説明を付けて出す", () => {
   renderWork();
 
-  expect(thisSite().getByAltText(/^このサイトの構成図。/)).toHaveAttribute("src", expect.stringMatching(/site\.svg$/));
-  expect(thisSite().getByAltText(/^このサイトの構成図を簡単にしたもの。/)).toHaveAttribute(
+  expect(screen.getByAltText(/^このサイトの構成図。/)).toHaveAttribute("src", expect.stringMatching(/site\.svg$/));
+  expect(screen.getByAltText(/^このサイトの構成図を簡単にしたもの。/)).toHaveAttribute(
     "src",
     expect.stringMatching(/site-compact\.svg$/),
   );
@@ -95,7 +78,7 @@ test("構成図は、全部を載せた図と、狭い画面のための簡単�
 async function openWholeFigure() {
   renderWork();
   await userEvent.click(screen.getByText("監視やデプロイも入った全部の図を開く"));
-  return within(screen.getByRole("dialog", { name: "このサイトの構成" }));
+  return within(screen.getByRole("dialog", { name: "全体の構成" }));
 }
 
 test("全部の図を画面いっぱいに開き、閉じるボタンで元のページに戻る", async () => {

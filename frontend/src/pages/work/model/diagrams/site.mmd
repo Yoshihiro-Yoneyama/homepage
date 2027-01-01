@@ -19,29 +19,29 @@ flowchart TB
     prometheus["Prometheus<br/>メトリクスを集める"]
     loki[("Loki<br/>調べるときだけ")]
     backup["cron と restic<br/>毎晩 3:30 に暗号化して送る"]
-    grafana["Grafana<br/>見る、異常を見つける"]
+    grafana["Grafana<br/>グラフと異常の検知"]
   end
 
-  r2[("Cloudflare R2<br/>控え")]
-  hc["Healthchecks.io<br/>控えの成功と失敗"]
+  r2[("Cloudflare R2<br/>バックアップ")]
+  hc["Healthchecks.io<br/>バックアップの成否"]
   ntfy["ntfy<br/>異常を知らせる"]
   me["自分のスマホとメール"]
 
-  browser --> edge
+  browser ==> edge
   uptime -.-> edge
   repo --> actions
   repo --> deploy
-  edge --> cloudflared
-  cloudflared --> traefik
-  traefik --> web
-  traefik --> backend
+  edge ==> cloudflared
+  cloudflared ==> traefik
+  traefik ==> web
+  traefik ==> backend
   deploy -.-> migrate
   deploy -.-> web
   deploy -.-> backend
   migrate --> db
-  web --> images
+  web ==> images
   backend --> images
-  backend --> db
+  backend ==> db
   traefik -.-> prometheus
   backend -.-> prometheus
   node -.-> prometheus

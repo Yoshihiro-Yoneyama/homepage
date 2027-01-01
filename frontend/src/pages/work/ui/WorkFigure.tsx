@@ -8,9 +8,9 @@ export function WorkFigure({ title, figure }: { readonly title: string; readonly
 
   return (
     <figure className={styles.figure}>
+      <figcaption className={styles.caption}>{figure.caption}</figcaption>
       <img className={styles.full} src={figure.full.src} alt={figure.full.alt} loading="lazy" />
       <img className={styles.compact} src={figure.compact.src} alt={figure.compact.alt} loading="lazy" />
-      <figcaption className={styles.caption}>{figure.caption}</figcaption>
       <button type="button" className={styles.open} onClick={() => setOpen(true)}>
         {figure.openLabel}
       </button>

@@ -1,7 +1,7 @@
 import { style } from "@vanilla-extract/css";
 import { compactScreen, vars } from "@/shared/theme";
 
-export const figure = style({ margin: "0 0 44px" });
+export const figure = style({ margin: 0 });
 
 const captionRoom = "72px";
 
@@ -20,13 +20,7 @@ export const full = style([
 
 export const compact = style([image, { display: "none", "@media": { [compactScreen]: { display: "block" } } }]);
 
-export const caption = style({
-  marginTop: "12px",
-  textAlign: "center",
-  fontSize: "0.8125rem",
-  color: vars.color.muted,
-  "@media": { [compactScreen]: { display: "none" } },
-});
+export const caption = style({ margin: "4px 0 20px", color: vars.color.drawing.roomText });
 
 export const open = style({
   display: "none",

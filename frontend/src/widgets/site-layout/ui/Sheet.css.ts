@@ -40,14 +40,24 @@ export const aside = style({
   },
 });
 
-export const title = style({
-  margin: "0 0 28px",
+const titleBase = style({
+  marginTop: 0,
   fontFamily: vars.font.body,
-  fontSize: "clamp(1.625rem, 5vw, 2.125rem)",
   fontWeight: 400,
   lineHeight: 1.5,
-  letterSpacing: "0.02em",
-  color: vars.color.text,
   textWrap: "balance",
   wordBreak: "auto-phrase",
+});
+
+export const title = styleVariants({
+  large: [
+    titleBase,
+    {
+      marginBottom: "28px",
+      fontSize: "clamp(1.625rem, 5vw, 2.125rem)",
+      letterSpacing: "0.02em",
+      color: vars.color.text,
+    },
+  ],
+  small: [titleBase, { marginBottom: "4px", fontSize: "1rem", color: vars.color.muted }],
 });

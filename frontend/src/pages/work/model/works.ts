@@ -1,8 +1,5 @@
-import { SOURCE_REPOSITORY_URL } from "@/shared/config";
 import siteDiagram from "./diagrams/site.svg";
 import siteCompactDiagram from "./diagrams/site-compact.svg";
-
-export type Term = { readonly label: string; readonly value: string };
 
 export type Picture = { readonly src: string; readonly alt: string };
 
@@ -13,66 +10,67 @@ export type WorkFigure = {
   readonly openLabel: string;
 };
 
-export type Work = {
-  readonly number: string;
+export type Choice = { readonly title: string; readonly body: string };
+
+export type RecordedEvent = { readonly done: string; readonly name: string };
+
+export type Decision = {
   readonly title: string;
-  readonly lead: string;
-  readonly facts: readonly Term[];
-  readonly sourceUrl: string;
-  readonly materials: readonly Term[];
-  readonly figure: WorkFigure;
-  readonly details: readonly { readonly title: string; readonly body: string }[];
+  readonly reasons: readonly string[];
+  readonly events: readonly RecordedEvent[];
+  readonly result: string;
+  readonly note: string;
 };
 
-export const works: readonly Work[] = [
-  {
-    number: "W-01",
-    title: "このサイトの構成",
-    lead: "Raspberry Pi 5 の上で動かす、個人のホームページです。小さなサイトを、あえて本番に近い形で作っています。",
-    facts: [
-      { label: "期間", value: "2026-11 〜" },
-      { label: "担当", value: "設計、開発、運用(個人)" },
+export type Work = {
+  readonly title: string;
+  readonly lead: string;
+  readonly decision: Decision;
+  readonly choices: readonly Choice[];
+  readonly figure: WorkFigure;
+  readonly tools: string;
+};
+
+export const homepage: Work = {
+  title: "このホームページ",
+  lead: "DockerやTraefik、イベントソーシングを、実際に動かしながら学ぶために作りました。2026年11月から、設計から運用まで、個人でしています。",
+  decision: {
+    title: "記事だけ、上書きしないで保存しています",
+    reasons: [
+      "記事は「書いた」「直した」「公開した」を1件ずつ書き足して保存し、今の内容はそこから組み立てています（イベントソーシング）。前の内容は消えません。",
+      "その代わり、一度書いたものは消せなくなります。そこで、消せないと困る個人情報には使いませんでした。プロフィール、連絡先、管理者のアカウントは、ふつうのテーブルに上書きしています。",
+      "読者が見るのは、読みやすい形に作り直した別のテーブルです（CQRS）。形を変えたくなったら、最初の1件から流し直して作れます。",
     ],
-    sourceUrl: SOURCE_REPOSITORY_URL,
-    materials: [
-      { label: "画面", value: "TypeScript, React, React Router, vanilla-extract" },
-      { label: "サーバー", value: "Java 25, Spring Boot, jOOQ" },
-      { label: "データ", value: "PostgreSQL, Flyway" },
-      { label: "動かす場所", value: "Raspberry Pi 5, Docker Compose, traefik, nginx" },
-      { label: "公開と控え", value: "Cloudflare Tunnel, Cloudflare Access, R2, restic" },
-      { label: "見張り", value: "Prometheus, Grafana, Loki" },
-      { label: "テスト", value: "Vitest, Playwright, ArchUnit, Testcontainers" },
+    events: [
+      { done: "下書きを作った", name: "PostDrafted" },
+      { done: "本文を直した", name: "PostEdited" },
+      { done: "公開した", name: "PostPublished" },
+      { done: "タグを変えた", name: "PostEdited" },
     ],
-    figure: {
-      full: {
-        src: siteDiagram,
-        alt: "このサイトの構成図。ブラウザから Cloudflare と Tunnel を通って Raspberry Pi 5 の cloudflared、Traefik に届き、画面と画像は nginx、API は 2 台の backend が返す。backend は PostgreSQL と画像の保管場所を使う。毎晩 restic が Cloudflare R2 へ控えを送り、成否を Healthchecks.io に伝える。Prometheus がメトリクスを、Alloy と Loki がログを集め、Grafana が異常を見つけて ntfy からスマホに知らせる。UptimeRobot が外から見張る。deploy.sh が GitHub から取り込み、ビルドして 1 台ずつ入れ替える",
-      },
-      compact: {
-        src: siteCompactDiagram,
-        alt: "このサイトの構成図を簡単にしたもの。ブラウザから Cloudflare を通って Raspberry Pi 5 の Traefik に届き、nginx と 2 台の backend に分かれる。backend は PostgreSQL を使い、restic が毎晩 Cloudflare R2 へ送る。Prometheus と Grafana が見張り、異常を自分のスマホに知らせる",
-      },
-      caption: "実線 = リクエストとデータの流れ / 点線 = デプロイ、見張り、通知",
-      openLabel: "監視やデプロイも入った全部の図を開く",
-    },
-    details: [
-      {
-        title: "イベントソーシングと CQRS",
-        body: "記事の変更を出来事として積み、読むための写しを別に作ります。",
-      },
-      {
-        title: "Raspberry Pi で動かす",
-        body: "Raspberry Pi 5 で、Docker Compose のコンテナをまとめて動かします。",
-      },
-      { title: "管理画面から書く", body: "ログインした管理画面で、記事と自己紹介を書いて公開します。" },
-      {
-        title: "入口を開けずに公開する",
-        body: "Cloudflare Tunnel で外から入る口を開けずに公開し、管理画面の前には Cloudflare Access を置いています。",
-      },
-      {
-        title: "止めずに入れ替える",
-        body: "backend を 2 台並べて 1 台ずつ入れ替えるので、backend を更新しているあいだも記事を読めます。",
-      },
-    ],
+    result: "順に足すと、今の記事になる",
+    note: "記事1本ぶんの例。右はコードの中の名前です。",
   },
-];
+  choices: [
+    {
+      title: "サーバーを2台にして、更新中も止めない",
+      body: "記事を返すサーバーを2台置き、1台ずつ新しくしています。新しいほうが起動しなければ、前のイメージに自動で戻ります。",
+    },
+    {
+      title: "バックアップから戻せることを確かめた",
+      body: "記事と画像は毎晩、暗号化してCloudflare R2に送っています。2026年12月には空の環境へ戻してみて、中身がそろうことを確かめました。",
+    },
+  ],
+  figure: {
+    full: {
+      src: siteDiagram,
+      alt: "このサイトの構成図。ブラウザから Cloudflare と Tunnel を通って Raspberry Pi 5 の cloudflared、Traefik に届き、画面と画像は nginx、API は 2 台の backend が返す。backend は PostgreSQL と画像の保管場所を使う。毎晩 restic が Cloudflare R2 へバックアップを送り、成否を Healthchecks.io に伝える。Prometheus がメトリクスを、Alloy と Loki がログを集め、Grafana が異常を見つけて ntfy からスマホに知らせる。UptimeRobot が外から監視する。deploy.sh が GitHub から取り込み、ビルドして 1 台ずつ入れ替える",
+    },
+    compact: {
+      src: siteCompactDiagram,
+      alt: "このサイトの構成図を簡単にしたもの。ブラウザから Cloudflare を通って Raspberry Pi 5 の Traefik に届き、nginx と 2 台の backend に分かれる。backend は PostgreSQL を使い、restic が毎晩 Cloudflare R2 へ送る。Prometheus と Grafana が監視し、異常を自分のスマホに知らせる",
+    },
+    caption: "太い白の線が、記事を開いたときに通る道です。点線はデプロイ、監視、通知です。",
+    openLabel: "監視やデプロイも入った全部の図を開く",
+  },
+  tools: "画面はTypeScriptとReact、サーバーはJavaとSpring Boot、データベースはPostgreSQLです。",
+};

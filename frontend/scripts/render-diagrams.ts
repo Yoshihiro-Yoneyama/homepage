@@ -17,6 +17,14 @@ const rootStyle = /^(<svg[^>]*?) style="([^"]*)"/;
 
 const contrastFormula = "color(from ";
 
+type NodePaint = { readonly line: string; readonly lineWidth: string; readonly label: string };
+
+const routeNode: NodePaint = { line: palette.text, lineWidth: "2px", label: palette.text };
+
+const quietNode: NodePaint = { line: palette.drawing.furniture, lineWidth: "1px", label: palette.drawing.roomText };
+
+const nodeId = /^<g class="node [^>]*? data-id="([^"]*)"/;
+
 const reference = /^var\((--[\w-]+)(?:,([\s\S]*))?\)$/;
 
 export function layoutOf(path: string): Layout {
@@ -54,6 +62,48 @@ export function withNaturalSize(svg: string): string {
   );
 }
 
+export function withRoute(svg: string): string {
+  const parts = svg.split(/(?=<g class="(?:node|edge) )/);
+  const nodesOnRoute = new Set(parts.filter(isRouteEdge).flatMap(endsOf));
+  return parts
+    .map((part) => {
+      if (isRouteEdge(part)) {
+        return routeEdge(part);
+      }
+      const node = nodeId.exec(part)?.[1];
+      return node === undefined ? part : paintedNode(part, nodesOnRoute.has(node) ? routeNode : quietNode);
+    })
+    .join("");
+}
+
+function isRouteEdge(part: string): boolean {
+  return /^<g class="edge [^"]*edge-thickness-thick/.test(part);
+}
+
+function endsOf(edge: string): readonly string[] {
+  return /data-ast="e:([^"]+?)&gt;([^"]+?)"/.exec(edge)?.slice(1) ?? [];
+}
+
+function routeEdge(edge: string): string {
+  return edge
+    .replace(/<path (?!class="marker")[^>]*>/, (path) => painted(path, { stroke: palette.text, "stroke-width": "3px" }))
+    .replace(/<path class="marker"[^>]*>/, (marker) => painted(marker, { fill: palette.text }));
+}
+
+function paintedNode(node: string, { line, lineWidth, label }: NodePaint): string {
+  return node
+    .replace(/<(?:rect|path)[^>]*>/g, (shape) => painted(shape, { stroke: line, "stroke-width": lineWidth }))
+    .replace(/<text[^>]*>/, (text) => painted(text, { fill: label }));
+}
+
+function painted(tag: string, paint: Readonly<Record<string, string>>): string {
+  return Object.entries(paint).reduce(
+    (current, [name, value]) =>
+      current.replace(new RegExp(` ${name}="[^"]*"`), "").replace(/^<\w+/, `$& ${name}="${value}"`),
+    tag,
+  );
+}
+
 export async function renderDiagram(id: string, source: string, layout: Layout): Promise<string> {
   mermaid.initialize({
     theme: "base",
@@ -69,7 +119,7 @@ export async function renderDiagram(id: string, source: string, layout: Layout):
       fontSize: `${layout.fontSize}px`,
       primaryColor: palette.codeBackground,
       primaryTextColor: palette.text,
-      primaryBorderColor: palette.accent,
+      primaryBorderColor: palette.drawing.furniture,
       lineColor: palette.muted,
       textColor: palette.text,
       clusterBkg: "transparent",
@@ -79,7 +129,7 @@ export async function renderDiagram(id: string, source: string, layout: Layout):
     },
   });
   const { svg } = await mermaid.render(id, source);
-  return withNaturalSize(withPlainColors(svg));
+  return withNaturalSize(withRoute(withPlainColors(svg)));
 }
 
 if (import.meta.main) {

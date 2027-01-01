@@ -14,11 +14,11 @@ flowchart TB
   me["自分のスマホ"]
   r2[("Cloudflare<br/>R2")]
 
-  browser --> edge
-  edge --> traefik
-  traefik --> web
-  traefik --> backend
-  backend --> db
+  browser ==> edge
+  edge ==> traefik
+  traefik ==> web
+  traefik ==> backend
+  backend ==> db
   db --> backup
   backup --> r2
   backend -.-> monitoring
