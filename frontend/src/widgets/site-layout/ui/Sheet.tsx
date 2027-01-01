@@ -28,7 +28,7 @@ type PageProps = {
 export type SheetProps = PageProps & {
   readonly eyebrow?: string;
   readonly titleStyle?: keyof typeof styles.title;
-  readonly column?: "full" | "centered";
+  readonly column?: "full" | "reading";
 };
 
 export function Sheet({
@@ -43,7 +43,7 @@ export function Sheet({
 }: SheetProps) {
   return (
     <SheetFrame top={<Bar label={label} back={back} backSearch={backSearch} />}>
-      <div className={column === "centered" ? styles.centered : styles.body}>
+      <div className={column === "reading" ? styles.reading.alone : styles.body}>
         {eyebrow !== undefined && <p className={styles.eyebrow}>{eyebrow}</p>}
         <h1 className={styles.title[titleStyle]}>{title}</h1>
         {children}
