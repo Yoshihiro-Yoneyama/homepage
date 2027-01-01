@@ -5,7 +5,7 @@ import org.jooq.meta.jaxb.Property
 
 plugins {
   java
-  id("org.springframework.boot") version "4.2.0"
+  id("org.springframework.boot") version "4.2.1"
   id("io.spring.dependency-management") version "1.1.7"
   id("com.diffplug.spotless") version "8.12.0"
   id("nu.studer.jooq") version "10.2.1"
@@ -35,7 +35,7 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-security")
   implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
   implementation("org.jspecify:jspecify")
-  implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0")
+  implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.1")
   runtimeOnly("org.postgresql:postgresql")
   compileOnly("org.projectlombok:lombok")
   annotationProcessor("org.projectlombok:lombok")
