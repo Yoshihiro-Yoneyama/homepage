@@ -50,16 +50,18 @@ export const body = style({
   padding: "40px clamp(20px, 4vw, 48px) 48px",
 });
 
-const centeredBase = style([
-  body,
-  { display: "grid", justifyContent: "center", "@media": { [wideScreen]: { paddingBlock: "80px" } } },
-]);
-
-export const centered = style([centeredBase, { gridTemplateColumns: "minmax(0, 52em)" }]);
-
 const readingColumn = "minmax(0, 46em)";
 
-const readingBase = style([centeredBase, { gridTemplateColumns: readingColumn, columnGap: "44px" }]);
+const readingBase = style([
+  body,
+  {
+    display: "grid",
+    gridTemplateColumns: readingColumn,
+    columnGap: "44px",
+    justifyContent: "center",
+    "@media": { [wideScreen]: { paddingBlock: "80px" } },
+  },
+]);
 
 export const reading = styleVariants({
   alone: [readingBase],
