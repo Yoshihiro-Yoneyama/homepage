@@ -4,18 +4,14 @@ import { type SectionId, sectionOf } from "../model/sections";
 import * as styles from "./Sheet.css";
 
 export type SheetFrameProps = {
-  readonly lead: ReactNode;
-  readonly label: string;
+  readonly top: ReactNode;
   readonly children: ReactNode;
 };
 
-export function SheetFrame({ lead, label, children }: SheetFrameProps) {
+export function SheetFrame({ top, children }: SheetFrameProps) {
   return (
     <div className={styles.sheet}>
-      <div className={styles.bar}>
-        <div className={styles.lead}>{lead}</div>
-        <span className={styles.label}>{label}</span>
-      </div>
+      {top}
       {children}
     </div>
   );
@@ -33,7 +29,7 @@ export type SheetProps = PageProps & { readonly titleStyle?: keyof typeof styles
 
 export function Sheet({ label, back, backSearch = "", title, titleStyle = "document", children }: SheetProps) {
   return (
-    <SheetFrame label={label} lead={<BackLink to={back} search={backSearch} />}>
+    <SheetFrame top={<Bar label={label} back={back} backSearch={backSearch} />}>
       <div className={styles.body}>
         <h1 className={styles.title[titleStyle]}>{title}</h1>
         {children}
@@ -46,7 +42,7 @@ export type ReadingSheetProps = PageProps & { readonly aside?: ReactNode };
 
 export function ReadingSheet({ label, back, backSearch = "", title, aside, children }: ReadingSheetProps) {
   return (
-    <SheetFrame label={label} lead={<BackLink to={back} search={backSearch} />}>
+    <SheetFrame top={<Bar label={label} back={back} backSearch={backSearch} />}>
       <div className={aside === undefined ? styles.reading.alone : styles.reading.besideAside}>
         <h1 className={styles.title.document}>{title}</h1>
         <div className={styles.readingText}>{children}</div>
@@ -56,12 +52,17 @@ export function ReadingSheet({ label, back, backSearch = "", title, aside, child
   );
 }
 
-function BackLink({ to, search }: { readonly to: SectionId; readonly search: string }) {
-  const section = sectionOf(to);
+function Bar({ label, back, backSearch }: Required<Pick<PageProps, "label" | "back" | "backSearch">>) {
+  const section = sectionOf(back);
   return (
-    <Link className={styles.back} to={`${section.path}${search}`}>
-      <span aria-hidden="true">←</span>
-      {section.room}に戻る
-    </Link>
+    <div className={styles.bar}>
+      <div className={styles.lead}>
+        <Link className={styles.back} to={`${section.path}${backSearch}`}>
+          <span aria-hidden="true">←</span>
+          {section.room}に戻る
+        </Link>
+      </div>
+      <span className={styles.label}>{label}</span>
+    </div>
   );
 }

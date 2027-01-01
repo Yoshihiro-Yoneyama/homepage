@@ -55,11 +55,16 @@ beforeEach(() => {
   serveShelf({ number: 1, count: 1, books: [], tags: [] });
 });
 
-test("図面の帯に、肩書きと図面の番号を出す", () => {
+test("いちばん上の表題欄に、名称、職種、場所を出し、名称をページの見出しにする", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
-  expect(screen.getByText("Software Engineer · Rennes, FR")).toBeVisible();
-  expect(screen.getByText("SHEET A-100 — 1F PLAN / S=1:100")).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1, name: "米山佳宏のホームページ" })).toBeVisible();
+  const fields = screen.getAllByRole("term").map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+  expect(fields).toEqual([
+    ["名称", "米山佳宏のホームページ"],
+    ["職種", "ソフトウェアエンジニア"],
+    ["場所", "フランス"],
+  ]);
   expect(screen.queryByRole("link", { name: "最新の記事を読む" })).not.toBeInTheDocument();
 });
 
@@ -258,11 +263,16 @@ test("棚を読み込めなくても、空の棚で平面図を出す", async ()
   expect(drawnBooks(screen.getByRole("region", { name: "平面図" }))).toEqual([]);
 });
 
+test("部屋を押すとページに移ることを、平面図の中で伝える", () => {
+  renderRoutes([{ path: "/", Component: HomePage }], "/");
+
+  expect(plan().getByText("部屋をクリックすると、それぞれのページに移ります。")).toBeVisible();
+});
+
 test("平面図を切り替えるボタンは出さない", () => {
   renderRoutes([{ path: "/", Component: HomePage }], "/");
 
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  expect(screen.getByText(/^凡例:/)).toBeVisible();
 });
 
 afterEach(() => {

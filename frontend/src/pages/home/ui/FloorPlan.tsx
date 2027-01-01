@@ -33,6 +33,7 @@ export function FloorPlan({ shelf }: { readonly shelf: Shelf | undefined }) {
 
   return (
     <section className={styles.figure} aria-label="平面図" aria-busy={zoom === null ? undefined : true}>
+      <p className={styles.guide}>部屋をクリックすると、それぞれのページに移ります。</p>
       <div
         className={zoom === null ? styles.plan : `${styles.plan} ${styles.zooming}`}
         style={zoom === null ? undefined : { transformOrigin: zoom.transformOrigin }}
@@ -42,7 +43,6 @@ export function FloorPlan({ shelf }: { readonly shelf: Shelf | undefined }) {
           <RoomBox key={room.section} room={room} onEnter={enter} />
         ))}
       </div>
-      <p className={styles.legend}>凡例: 四角の部屋 = ページ(押すと中に入る) / 黄色の弧 = 扉(ページ同士のつながり)</p>
     </section>
   );
 }
