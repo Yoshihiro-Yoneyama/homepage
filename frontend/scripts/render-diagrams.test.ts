@@ -53,5 +53,5 @@ test.each([
   const svg = await renderDiagram("diagram", readFileSync(path, "utf8"), layoutOf(path));
 
   expect(svg.match(/<path [^>]*stroke-width="3px"/g)).toHaveLength(edges);
-  expect(svg.match(new RegExp(`<text fill="${palette.text}"`, "g"))).toHaveLength(nodes);
+  expect(svg.match(/stroke-width="2px"[^>]*><text/g)).toHaveLength(nodes);
 });
