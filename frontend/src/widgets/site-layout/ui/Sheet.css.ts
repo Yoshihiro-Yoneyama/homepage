@@ -1,5 +1,5 @@
 import { style, styleVariants } from "@vanilla-extract/css";
-import { compactScreen, roomyScreen, vars } from "@/shared/theme";
+import { compactScreen, roomyScreen, vars, wideScreen } from "@/shared/theme";
 
 const frameLine = `1px solid ${vars.color.accent}`;
 
@@ -54,7 +54,13 @@ const readingColumn = "minmax(0, 46em)";
 
 const readingBase = style([
   body,
-  { display: "grid", gridTemplateColumns: readingColumn, columnGap: "44px", justifyContent: "center" },
+  {
+    display: "grid",
+    gridTemplateColumns: readingColumn,
+    columnGap: "44px",
+    justifyContent: "center",
+    "@media": { [wideScreen]: { paddingBlock: "80px" } },
+  },
 ]);
 
 export const reading = styleVariants({
