@@ -193,11 +193,11 @@ test("書いた記事を公開すると読者に見え、非公開にすると�
     expect(cspViolations).toEqual([]);
   });
 
-  await test.step("ない画像と JS の 404 は、1 年間キャッシュさせない", async () => {
+  await test.step("ない画像と JS の 404 は、キャッシュさせない", async () => {
     for (const path of [`/images/${"0".repeat(64)}.png`, "/assets/missing.js"]) {
       const response = await page.request.get(path);
       expect(response.status()).toBe(404);
-      expect(response.headers()["cache-control"] ?? "").not.toContain("immutable");
+      expect(response.headers()["cache-control"]).toBe("no-store");
     }
   });
 
