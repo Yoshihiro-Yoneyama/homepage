@@ -1,11 +1,11 @@
 import { globalStyle, style } from "@vanilla-extract/css";
-import { vars } from "@/shared/theme";
+import { vars, wideScreen } from "@/shared/theme";
 
 const noteColor = `color-mix(in srgb, ${vars.color.text} 40%, ${vars.color.muted})`;
 
 export const bio = style({ maxWidth: "47em", marginBottom: "56px" });
 
-globalStyle(`${bio} > div`, { fontSize: "1.125rem", lineHeight: 2.1 });
+globalStyle(`${bio} > div`, { "@media": { [wideScreen]: { fontSize: "1.125rem", lineHeight: 2.1 } } });
 
 export const details = style({
   display: "grid",
