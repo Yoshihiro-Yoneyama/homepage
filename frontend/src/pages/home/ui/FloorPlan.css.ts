@@ -2,6 +2,7 @@ import { globalStyle, keyframes, style, styleVariants } from "@vanilla-extract/c
 import { compactScreen, motionAllowed, vars } from "@/shared/theme";
 import { planSize } from "../model/planSize";
 import { zoomTransitionMs } from "../model/zoom";
+import { inset } from "./homeSection.css";
 
 const planWidthForTextSizes = 1000;
 
@@ -31,11 +32,10 @@ export const zooming = style({
   transition: `transform ${zoomTransitionMs}ms cubic-bezier(0.7, 0, 0.2, 1), opacity ${zoomTransitionMs}ms ease`,
 });
 
-export const legend = style({
-  margin: "12px 0 0",
-  paddingInline: "clamp(20px, 4vw, 48px)",
-  fontSize: "0.75rem",
-  color: vars.color.muted,
+export const guide = style({
+  margin: "4px 0 12px",
+  paddingInline: inset,
+  color: vars.color.drawing.roomText,
 });
 
 export const drawing = style({
