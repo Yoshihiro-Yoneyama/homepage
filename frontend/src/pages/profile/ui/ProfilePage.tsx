@@ -1,5 +1,5 @@
 import type { Profile } from "@/entities/profile";
-import { Markdown } from "@/shared/ui";
+import { Markdown, TechStackTable } from "@/shared/ui";
 import { Sheet } from "@/widgets/site-layout";
 import { httpsLinksOf } from "../model/links";
 import { techStack } from "../model/techStack";
@@ -24,14 +24,7 @@ export function ProfilePage({ profile }: { readonly profile: Profile | null }) {
           <h2 id="profile-stack" className={styles.heading}>
             SKILLS — 技術スタック
           </h2>
-          <dl className={styles.stack}>
-            {techStack.map((row) => (
-              <div key={row.label} className={styles.stackRow}>
-                <dt className={styles.stackLabel}>{row.label}</dt>
-                <dd className={styles.stackValue}>{row.value}</dd>
-              </div>
-            ))}
-          </dl>
+          <TechStackTable rows={techStack} />
         </section>
         {career.length > 0 && (
           <section aria-labelledby="profile-career">

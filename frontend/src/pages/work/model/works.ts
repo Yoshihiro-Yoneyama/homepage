@@ -1,4 +1,5 @@
 import { SOURCE_REPOSITORY_URL } from "@/shared/config";
+import type { TechStackRow } from "@/shared/ui";
 import siteDiagram from "./diagrams/site.svg";
 import siteCompactDiagram from "./diagrams/site-compact.svg";
 
@@ -19,7 +20,7 @@ export type Work = {
   readonly lead: string;
   readonly facts: readonly Term[];
   readonly sourceUrl: string;
-  readonly materials: readonly Term[];
+  readonly techStack: readonly TechStackRow[];
   readonly figure: WorkFigure;
   readonly details: readonly { readonly title: string; readonly body: string }[];
 };
@@ -34,14 +35,17 @@ export const works: readonly Work[] = [
       { label: "担当", value: "設計、開発、運用(個人)" },
     ],
     sourceUrl: SOURCE_REPOSITORY_URL,
-    materials: [
-      { label: "画面", value: "TypeScript, React, React Router, vanilla-extract" },
-      { label: "サーバー", value: "Java 25, Spring Boot, jOOQ" },
-      { label: "データ", value: "PostgreSQL, Flyway" },
-      { label: "動かす場所", value: "Raspberry Pi 5, Docker Compose, traefik, nginx" },
-      { label: "公開と控え", value: "Cloudflare Tunnel, Cloudflare Access, R2, restic" },
-      { label: "見張り", value: "Prometheus, Grafana, Loki" },
-      { label: "テスト", value: "Vitest, Playwright, ArchUnit, Testcontainers" },
+    techStack: [
+      { label: "BACKEND", value: "Java 25, Spring Boot" },
+      { label: "FRONTEND", value: "TypeScript, React, React Router, vanilla-extract" },
+      { label: "DATA", value: "PostgreSQL, Flyway, jOOQ" },
+      {
+        label: "INFRA",
+        value: "Docker Compose, nginx, traefik, Raspberry Pi 5, Cloudflare Tunnel, Cloudflare Access",
+      },
+      { label: "BACKUP", value: "restic, Cloudflare R2" },
+      { label: "MONITORING", value: "Prometheus, Grafana, Loki" },
+      { label: "TEST", value: "Vitest, Playwright, ArchUnit, Testcontainers" },
     ],
     figure: {
       full: {

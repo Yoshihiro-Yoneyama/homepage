@@ -39,7 +39,7 @@ test("アトリエの図面に、見出し、Home への戻り道、図面の番
   expect(screen.getByText("SHEET A-102 — ATELIER / S=1:100")).toBeVisible();
 });
 
-test("1 件目の実績として、このサイトの期間、担当、使ったものを表で並べる", () => {
+test("1 件目の実績として、このサイトの期間、担当、技術スタックを表で並べる", () => {
   renderWork();
 
   expect(thisSite().getByRole("heading", { level: 2, name: "このサイトの構成" })).toBeVisible();
@@ -49,13 +49,13 @@ test("1 件目の実績として、このサイトの期間、担当、使った
   expect(rows).toEqual([
     ["期間", "2026-11 〜"],
     ["担当", "設計、開発、運用(個人)"],
-    ["画面", "TypeScript, React, React Router, vanilla-extract"],
-    ["サーバー", "Java 25, Spring Boot, jOOQ"],
-    ["データ", "PostgreSQL, Flyway"],
-    ["動かす場所", "Raspberry Pi 5, Docker Compose, traefik, nginx"],
-    ["公開と控え", "Cloudflare Tunnel, Cloudflare Access, R2, restic"],
-    ["見張り", "Prometheus, Grafana, Loki"],
-    ["テスト", "Vitest, Playwright, ArchUnit, Testcontainers"],
+    ["BACKEND", "Java 25, Spring Boot"],
+    ["FRONTEND", "TypeScript, React, React Router, vanilla-extract"],
+    ["DATA", "PostgreSQL, Flyway, jOOQ"],
+    ["INFRA", "Docker Compose, nginx, traefik, Raspberry Pi 5, Cloudflare Tunnel, Cloudflare Access"],
+    ["BACKUP", "restic, Cloudflare R2"],
+    ["MONITORING", "Prometheus, Grafana, Loki"],
+    ["TEST", "Vitest, Playwright, ArchUnit, Testcontainers"],
   ]);
 });
 
@@ -68,9 +68,10 @@ test("GitHub のコードを別のタブで開くリンクを出す", () => {
   expect(github).toHaveAttribute("rel", "noopener noreferrer");
 });
 
-test("工夫したところを、見出しと説明で並べる", () => {
+test("詳細を、見出しと説明で並べる", () => {
   renderWork();
 
+  expect(thisSite().getByRole("heading", { level: 3, name: "詳細" })).toBeVisible();
   const details = thisSite().getAllByRole("heading", { level: 4 });
   expect(details.map((detail) => detail.textContent)).toEqual([
     "イベントソーシングと CQRS",
